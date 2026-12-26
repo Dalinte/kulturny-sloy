@@ -104,7 +104,7 @@ export class World {
     const mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), list.length), m = new THREE.Matrix4()
     list.forEach((v, i) => mesh.setMatrixAt(i, m.compose(new THREE.Vector3(v.x, -1, v.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i), new THREE.Vector3(v.h * 0.95, v.h, v.h * 0.95))))
     this.group.add(mesh)
-    const cone = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 6.6, 6.4, 9, 2).translate(0, 3.2, 0), new THREE.MeshStandardMaterial({ color: '#6d5a5c', roughness: 1, flatShading: true }))
+    const cone = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 6.6, 6.4, 9, 2).translate(0, 3.2, 0), new THREE.MeshStandardMaterial({ color: '#a9826f', roughness: 1, flatShading: true, fog: false }))
     const lava = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.2, 9).translate(0, 6.35, 0), new THREE.MeshBasicMaterial({ color: '#ff8a3c', fog: false }))
     this.volcano.add(cone, lava)
     this.volcano.position.set(17, -1.1, -34)

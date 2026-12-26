@@ -14,7 +14,7 @@ import { Stage } from './stage.ts'
 import { World } from './world.ts'
 
 const DEF = new Map(BUILDINGS.map((b) => [b.id, b]))
-export const COLOR = { good: '#74dba6', bad: '#e2583e', ruin: '#ffc65c', idle: '#9fc4c9', legend: '#f7e08a', gold: '#ffd257', wall: '#d9c7a3' }
+export const COLOR = { good: '#74dba6', bad: '#e2583e', ruin: '#ffb23a', idle: '#9fc4c9', legend: '#f7e08a', gold: '#ffd257', wall: '#d9c7a3' }
 
 /** Куда вписан холм: середина между керном, лотками и колесом. */
 const PLAY: Region = { left: 0.178, right: 0.805, top: 0.1, bottom: 0.765 }
@@ -471,7 +471,9 @@ export class Hill implements HillView {
       this.show(copy, true)
     })
     const lift = this.lift(plot) + (hand?.kind === 'tray' && s.building && !this.sameBuilding(game, plot) ? LIFT : 0), head = new THREE.Vector3(x, y + 0.42 + lift, z)
-    for (const part of parts) this.beam(part, plot, head)
+    // Одна руина может дать и силу, и проценты: луч у неё один.
+    const lit = new Set<string>()
+    for (const part of parts) { const key = JSON.stringify(part.from); if (!lit.has(key)) { lit.add(key); this.beam(part, plot, head) } }
 
     if (hand?.kind === 'tray') this.ghostBuilding(this.state.trays[hand.tray]?.id, plot, !!refusal, y + lift)
     if (hand?.kind === 'tool' && hand.tool === 'move' && hand.from !== undefined) this.ghostBuilding(this.state.plots[hand.from]!.building?.id, plot, !!refusal, y)
@@ -498,9 +500,10 @@ export class Hill implements HillView {
 
   /** Луч от источника прибавки: снизу янтарный, от соседа мятный. */
   private beam(part: Part, plot: number, head: THREE.Vector3) {
-    const from = this.anchor(part.from)
-    if (!from) return
     const below = part.from.at === 'ruin' && part.from.plot === plot
+    // Чужая руина скрыта под землёй: пока слои сложены, дуга идёт от её участка.
+    const from = part.from.at === 'ruin' && !below && this.open < 0.5 ? this.at(part.from.plot, 0.05) : this.anchor(part.from)
+    if (!from) return
     const color = part.n < 0 ? COLOR.bad : part.from.at === 'ruin' ? COLOR.ruin : part.from.at === 'legend' ? COLOR.legend : part.from.at === 'terrain' ? COLOR.idle : COLOR.good
     if (below) this.show(ray(from, head, color))
     else if (part.from.at === 'building' && part.from.plot === plot) return

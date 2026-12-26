@@ -97,12 +97,13 @@ export class Fx {
 
 // ───────────────────────────── Лучи ─────────────────────────────
 
-const beamMaterial = (color: THREE.ColorRepresentation, opacity: number) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false })
+/** Нить красится обычным цветом, ореол складывается со светом: так луч не выгорает в белый. */
+const beamMaterial = (color: THREE.ColorRepresentation, opacity: number, glow: boolean) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending, depthTest: false, depthWrite: false, toneMapped: false })
 
 /** Прямой луч от руины вверх к зданию: яркая нить в мягком столбе света. */
 export function ray(from: THREE.Vector3, to: THREE.Vector3, color: THREE.ColorRepresentation): THREE.Object3D {
   const g = new THREE.Group(), len = Math.max(0.05, from.distanceTo(to)), dir = to.clone().sub(from).normalize()
-  for (const [r, o] of [[0.022, 0.95], [0.075, 0.28]] as const) g.add(new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.5, len, 8, 1, true).translate(0, len / 2, 0), beamMaterial(color, o)))
+  for (const [r, o, glow] of [[0.07, 0.2, true], [0.017, 0.95, false]] as const) g.add(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.8, r * 1.5, len, 8, 1, true).translate(0, len / 2, 0), beamMaterial(color, o, glow)))
   g.position.copy(from)
   g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)
   g.renderOrder = 20
@@ -114,7 +115,7 @@ export function arc(from: THREE.Vector3, to: THREE.Vector3, color: THREE.ColorRe
   const mid = from.clone().lerp(to, 0.5)
   mid.y += height
   const curve = new THREE.QuadraticBezierCurve3(from, mid, to), g = new THREE.Group()
-  for (const [r, o] of [[0.016, 0.95], [0.05, 0.25]] as const) g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 18, r, 6), beamMaterial(color, o)))
+  for (const [r, o, glow] of [[0.045, 0.2, true], [0.014, 0.95, false]] as const) g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 18, r, 6), beamMaterial(color, o, glow)))
   g.renderOrder = 20
   return g
 }
