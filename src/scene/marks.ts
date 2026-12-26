@@ -74,10 +74,10 @@ export class Marks {
       const box = { x: THREE.MathUtils.clamp(p.x - m.w / 2, 6, Math.max(6, W - m.w - 6)), y: p.y - m.h * 0.94, w: m.w, h: m.h * 0.86 }, home = box.y
       for (let i = 0; i < 12; i++) { const hit = taken.find((t) => cross(box, t, 8)); if (!hit) break; box.y = hit.y - box.h - 3 }
       taken.push(box)
-      m.push += (home - box.y - m.push) * (1 - Math.exp(-dt * 22))
+      m.push += (home - box.y - m.push) * (1 - Math.exp(-dt * 48))
       // Вытесненное за верхний край гаснет раньше.
       if (p.y - m.push < m.h && dt) m.age += dt * 1.5
-      const fade = k < 0.12 ? k / 0.12 : k > 0.65 ? (1 - k) / 0.35 : 1, pop = k < 0.18 ? 0.6 + (k / 0.18) * 0.5 : k < 0.3 ? 1.1 - ((k - 0.18) / 0.12) * 0.1 : 1
+      const fade = k < 0.12 ? (k / 0.12) ** 1.8 : k > 0.65 ? (1 - k) / 0.35 : 1, pop = k < 0.18 ? 0.6 + (k / 0.18) * 0.5 : k < 0.3 ? 1.1 - ((k - 0.18) / 0.12) * 0.1 : 1
       m.el.style.transform = `translate(${(box.x + m.w / 2).toFixed(1)}px, ${(p.y - m.push).toFixed(1)}px) translate(-50%, -100%) scale(${pop.toFixed(3)})`
       m.el.style.opacity = String(THREE.MathUtils.clamp(fade, 0, 1))
     }
