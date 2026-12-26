@@ -1,6 +1,6 @@
 /* Подписи, которые живут в сцене: прибавки, рост, монеты, имена легенд. */
 .marks{position:fixed;inset:0;pointer-events:none;overflow:hidden;font-family:var(--font-title,'Oranienbaum',serif)}
-.mark{position:absolute;left:0;top:0;white-space:nowrap;font-size:max(17px,1.7rem);line-height:1;color:#fff6df;text-shadow:0 .06em 0 #2a1d14,0 0 .5em #2a1d14cc,.05em 0 0 #2a1d14,-.05em 0 0 #2a1d14;will-change:transform,opacity}
+.mark{position:absolute;left:0;top:0;white-space:nowrap;font-size:max(17px,1.7rem);line-height:1;color:#fff6df;text-shadow:0 .06em 0 #2a1d14,0 0 .5em #2a1d14cc,.05em 0 0 #2a1d14,-.05em 0 0 #2a1d14,0 -.04em 0 #2a1d14;will-change:transform,opacity}
 .mark.glory{color:#ffe08a;font-size:max(20px,2.1rem)}
 .mark.big{font-size:max(26px,3rem)}
 .mark.plus{color:#9df0c4}.mark.minus{color:#ff9d8a}
@@ -8,3 +8,7 @@
 .mark.coin{color:#ffd55e;font-size:max(15px,1.5rem)}
 .mark.legend{color:#fbeeb0;font-size:max(18px,2rem);letter-spacing:.02em}
 .mark.zero{color:#c9b8a4}
+.mark.side{font-size:max(18px,1.95rem);padding:.12em .1em}
+.mark.ruin{color:#ffd07a}
+.mark.triumph{color:#ffe9a6;font-size:max(30px,3.7rem);text-shadow:0 .05em 0 #6e3b0c,0 0 .35em #ffb238aa,0 0 .9em #2a1d14}
+.hill-flash{position:fixed;inset:0;pointer-events:none;background:#fff8e6;opacity:0}

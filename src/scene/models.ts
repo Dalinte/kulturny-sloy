@@ -1,11 +1,14 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import { coated, flicker } from './matter.ts'
 
 /** Окна, фонари и огни: горят своим цветом без освещения. Яркость на всю игру меняется через glow.color. */
-export const glow = new THREE.MeshBasicMaterial({ name: 'glow', vertexColors: true })
+export const glow = flicker(new THREE.MeshBasicMaterial({ name: 'glow', vertexColors: true }))
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+/** Материалы с одним именем во всех файлах это один материал. */
+const shared = new Map<string, THREE.Material>([['glow', glow]])
 
 /** Наборы моделей: один .glb содержит много именованных узлов, каждый узел это модель. */
 export class Models {
@@ -21,7 +24,10 @@ export class Models {
           if (!(o instanceof THREE.Mesh)) return
           o.castShadow = o.receiveShadow = true
           // В glTF свечение не умеет брать цвет из вершин, поэтому материал подменяется здесь.
-          if ((o.material as THREE.Material).name === 'glow') o.material = glow
+          const m = o.material as THREE.MeshStandardMaterial
+          if (!shared.has(m.name)) shared.set(m.name, coated(m))
+          o.material = shared.get(m.name)!
+          if (m.name === 'glow') o.castShadow = false
         })
         this.nodes.set(node.name, node)
       }
@@ -41,6 +47,23 @@ export class Models {
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6).translate(0, 0.3, 0), new THREE.MeshStandardMaterial({ color: '#ff3df2' }))
     box.name = name
     return box
+  }
+
+  /** Много одинаковых копий одним вызовом отрисовки. */
+  many(name: string, places: readonly THREE.Matrix4[]): THREE.Group {
+    const out = new THREE.Group(), node = this.nodes.get(name)
+    if (!node || !places.length) return out
+    node.updateMatrixWorld(true)
+    const m = new THREE.Matrix4()
+    node.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return
+      const mesh = new THREE.InstancedMesh(o.geometry, o.material as THREE.Material, places.length)
+      places.forEach((p, i) => mesh.setMatrixAt(i, m.multiplyMatrices(p, o.matrixWorld)))
+      mesh.castShadow = o.castShadow
+      mesh.receiveShadow = true
+      out.add(mesh)
+    })
+    return out
   }
 }
 

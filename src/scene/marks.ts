@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Stage } from './stage.ts'
 import './scene.css'
 
-interface Mark { el: HTMLElement; at: THREE.Vector3; age: number; life: number; rise: number }
+interface Mark { el: HTMLElement; at: THREE.Vector3; age: number; life: number; rise: number; w: number; h: number; dx: number }
 
 /** Подписи над предметами сцены. Живут в DOM, поэтому буквы всегда чёткие. */
 export class Marks {
@@ -17,27 +17,43 @@ export class Marks {
     stage.canvas.after(this.layer)
   }
 
-  /** Подпись всплывает и гаснет сама. life = Infinity: стоит, пока её не снимут. */
-  add(at: THREE.Vector3, text: string, kind = '', life = 1.1, rise = 0.55): () => void {
+  /** Подпись всплывает и гаснет сама. life = Infinity: стоит, пока её не снимут. dx сдвигает её вправо в своих ширинах. */
+  add(at: THREE.Vector3, text: string, kind = '', life = 1.1, rise = 0.55, dx = 0): () => void {
     const el = document.createElement('div')
     el.className = `mark ${kind}`
     el.textContent = text
     this.layer.append(el)
-    const mark: Mark = { el, at: at.clone(), age: 0, life, rise }
+    const mark: Mark = { el, at: at.clone(), age: 0, life, rise, w: el.offsetWidth, h: el.offsetHeight, dx }
     this.list.add(mark)
-    this.place(mark)
+    if (Number.isFinite(life)) this.place(mark)
+    else this.sync()
     this.run()
-    return () => this.remove(mark)
+    return () => { this.remove(mark); this.sync() }
   }
   clear() { for (const m of [...this.list]) this.remove(m) }
-  /** Камера сдвинулась: подвинуть стоящие подписи. */
-  sync() { for (const m of this.list) this.place(m) }
+
+  /** Камера сдвинулась или подписей стало больше: стоящие подписи расходятся и не выходят за экран. */
+  sync() {
+    const W = this.stage.canvas.clientWidth, H = this.stage.canvas.clientHeight, taken: { x: number; y: number; w: number; h: number }[] = []
+    for (const m of this.list) {
+      if (Number.isFinite(m.life)) { this.place(m); continue }
+      const p = this.stage.project(m.at), box = { x: THREE.MathUtils.clamp(p.x - m.w / 2 + m.dx * m.w, 6, W - m.w - 6), y: THREE.MathUtils.clamp(p.y - m.h, 6, H - m.h - 6), w: m.w, h: m.h }
+      for (let i = 0; i < 12; i++) {
+        const hit = taken.find((t) => box.x < t.x + t.w + 4 && t.x < box.x + box.w + 4 && box.y < t.y + t.h + 2 && t.y < box.y + box.h + 2)
+        if (!hit) break
+        const up = hit.y - box.h - 3
+        box.y = up > 6 ? up : hit.y + hit.h + 3
+      }
+      taken.push(box)
+      m.el.style.transform = `translate(${box.x.toFixed(1)}px, ${box.y.toFixed(1)}px)`
+      m.el.style.opacity = '1'
+    }
+  }
 
   private remove(m: Mark) { m.el.remove(); this.list.delete(m) }
   private place(m: Mark) {
-    const k = Number.isFinite(m.life) ? m.age / m.life : 1, up = Number.isFinite(m.life) ? m.rise * (1 - (1 - k) ** 3) : 0
-    const p = this.stage.project(m.at.clone().add(new THREE.Vector3(0, up, 0)))
-    const fade = !Number.isFinite(m.life) ? 1 : k < 0.12 ? k / 0.12 : k > 0.65 ? (1 - k) / 0.35 : 1, pop = Number.isFinite(m.life) && k < 0.18 ? 0.6 + (k / 0.18) * 0.5 : 1
+    const k = m.age / m.life, p = this.stage.project(m.at.clone().add(new THREE.Vector3(0, m.rise * (1 - (1 - k) ** 3), 0)))
+    const fade = k < 0.12 ? k / 0.12 : k > 0.65 ? (1 - k) / 0.35 : 1, pop = k < 0.18 ? 0.6 + (k / 0.18) * 0.5 : k < 0.3 ? 1.1 - ((k - 0.18) / 0.12) * 0.1 : 1
     m.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%) scale(${pop.toFixed(3)})`
     m.el.style.opacity = String(Math.max(0, fade))
   }
@@ -47,7 +63,7 @@ export class Marks {
     this.stage.animate((dt) => {
       let live = false
       for (const m of [...this.list]) {
-        if (!Number.isFinite(m.life)) { this.place(m); continue }
+        if (!Number.isFinite(m.life)) continue
         live = true
         m.age += dt
         if (m.age >= m.life) this.remove(m)

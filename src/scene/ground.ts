@@ -1,15 +1,18 @@
 import * as THREE from 'three'
 import type { Era } from '../core/types.ts'
 import { GALLERY, LAYER, RECESS, ROCK, SHELF, type Layout } from './layout.ts'
-import { slope } from './slope.ts'
+import { coated } from './matter.ts'
 import type { Models } from './models.ts'
+import { slope } from './slope.ts'
 
 /** Цвет земли каждой эпохи, ART.md раздел 2. */
 export const SOIL: Record<Era, string> = { 1: '#4e3a30', 2: '#d8c29a', 3: '#77785c', 4: '#8a4a31', 5: '#a8b3b6' }
+/** Спокойный тон верха: к нему приглушён рисунок плиток, поэтому здания и границы участков видны сразу. */
+const CALM: Record<Era, [string, number]> = { 1: ['#7c9a42', 0.5], 2: ['#d3b88a', 0.6], 3: ['#8f9072', 0.68], 4: ['#96705a', 0.62], 5: ['#aeb4b2', 0.6] }
 
-const plain = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: 1 })
 const mats = new Map<string, THREE.MeshStandardMaterial>()
-const soilMaterial = (color: string) => mats.get(color) ?? mats.set(color, plain(color)).get(color)!
+const soilMaterial = (color: string) => mats.get(color) ?? mats.set(color, coated(new THREE.MeshStandardMaterial({ color, roughness: 1 }))).get(color)!
+const at = (x: number, y: number, z: number, turn = 0, sy = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn), new THREE.Vector3(1, sy, 1))
 
 /**
  * Один этаж холма: полка с плитками своей эпохи, под ней земля прошлой эпохи.
@@ -18,68 +21,83 @@ const soilMaterial = (color: string) => mats.get(color) ?? mats.set(color, plain
 export class Floor {
   readonly group = new THREE.Group()
   readonly things = new THREE.Group()
-  readonly tiles: THREE.Object3D[] = []
+  readonly era: Era
   /** Земля под полкой. Когда слои раздвинуты, она сжимается в тонкую корку. */
   private readonly cover = new THREE.Group()
-  readonly era: Era
+  private readonly slope: THREE.Object3D
+  private readonly layout: Layout
+  private tiles: THREE.InstancedMesh[] = []
+  private readonly turf: THREE.Object3D
+  private thin = 0
 
   constructor(era: Era, layout: Layout, models: Models) {
     this.era = era
-    const { w, h } = layout, own = SOIL[era]
-    for (let p = 0; p < layout.count; p++) {
-      const tile = models.has(`ground${era}`) ? models.make(`ground${era}`) : new THREE.Mesh(new THREE.BoxGeometry(0.98, SHELF, 0.98).translate(0, -SHELF / 2, 0), soilMaterial(era === 1 ? '#7f9b4a' : own))
-      tile.position.set(layout.x(p), 0, layout.z(p))
-      // Поворот плиток убирает повтор рисунка.
-      if (models.has(`ground${era}`)) tile.rotation.y = ((p * 7 + era * 3) % 4) * (Math.PI / 2)
-      tile.traverse((o) => { o.receiveShadow = true })
-      this.tiles.push(tile)
-    }
-    this.group.add(...this.tiles, this.things, this.cover, slope(era, layout))
+    this.layout = layout
+    this.slope = slope(era, layout)
+    this.pave(models)
+    this.turf = models.many('edge', Array.from({ length: layout.w }, (_, i) => at(i - (layout.w - 1) / 2, 0.012, layout.h / 2 - 0.012)))
+    this.group.add(...this.tiles, this.things, this.cover, this.slope, this.turf)
     this.cover.position.y = -SHELF
-    if (era === 1) this.rock(layout, models)
-    else {
-      const below = SOIL[(era - 1) as Era], depth = h - RECESS
-      const body = new THREE.Mesh(new THREE.BoxGeometry(w - 0.02, GALLERY, depth).translate(0, -GALLERY / 2, -RECESS / 2), soilMaterial(below))
-      body.receiveShadow = true
-      this.cover.add(body)
-      this.face(`soil${era - 1}`, layout, models)
-    }
+    if (era === 1) this.rock(models)
+    else this.gallery(models)
   }
 
-  /** Рельефные стенки галереи: спереди и по бокам. */
-  private face(name: string, layout: Layout, models: Models) {
-    if (!models.has(name)) return
-    const { w, h } = layout, put = (x: number, z: number, turn: number) => {
-      const m = models.make(name)
-      m.position.set(x, -GALLERY, z)
-      m.scale.y = GALLERY / 0.42
-      m.rotation.y = turn
-      this.cover.add(m)
-    }
-    for (let i = 0; i < w; i++) put(i - (w - 1) / 2, h / 2 - RECESS, 0)
-    const from = -h / 2 + 0.5, to = h / 2 - RECESS - 0.5, n = Math.max(1, Math.ceil(to - from) + 1)
-    for (let i = 0; i < n; i++) {
-      const z = Math.min(from + i, to)
-      put(-w / 2, z, -Math.PI / 2)
-      put(w / 2, z, Math.PI / 2)
-    }
+  /** Плитки участков. Поворот убирает повтор рисунка. */
+  private pave(models: Models) {
+    const { layout, era } = this, [calm, mute] = CALM[era], name = `ground${era}`, grid = { w: layout.w, h: layout.h, calm: new THREE.Color(calm), mute }
+    const node = models.has(name) ? models.make(name) : new THREE.Mesh(new THREE.BoxGeometry(1, SHELF, 1).translate(0, -SHELF / 2, 0), new THREE.MeshStandardMaterial({ color: calm }))
+    node.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return
+      const own = o.material as THREE.MeshStandardMaterial, m = coated(new THREE.MeshStandardMaterial({ vertexColors: own.vertexColors, color: own.vertexColors ? '#ffffff' : own.color, roughness: 0.95 }), grid)
+      const mesh = new THREE.InstancedMesh(o.geometry, m, layout.count)
+      mesh.receiveShadow = true
+      mesh.castShadow = true
+      this.tiles.push(mesh)
+    })
+    for (let p = 0; p < layout.count; p++) this.lay(p, 0)
+  }
+  /** Кладёт плитку на высоту lift над местом: новая земля падает сверху. */
+  lay(plot: number, lift: number) {
+    const m = at(this.layout.x(plot), lift, this.layout.z(plot), ((plot * 7 + this.era * 3) % 4) * (Math.PI / 2))
+    for (const t of this.tiles) { t.setMatrixAt(plot, m); t.instanceMatrix.needsUpdate = true }
   }
 
-  private rock(layout: Layout, models: Models) {
-    const { w, h } = layout
+  private gallery(models: Models) {
+    const { w, h } = this.layout, era = this.era as 2 | 3 | 4 | 5, below = SOIL[(era - 1) as Era]
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w - 0.02, GALLERY, h - RECESS).translate(0, -GALLERY / 2, -RECESS / 2), soilMaterial(below))
+    body.receiveShadow = body.castShadow = true
+    this.cover.add(body)
+    // Рельефные стенки галереи: спереди и по бокам.
+    const list: THREE.Matrix4[] = [], k = GALLERY / 0.42
+    for (let i = 0; i < w; i++) list.push(at(i - (w - 1) / 2, -GALLERY, h / 2 - RECESS, 0, k))
+    this.cover.add(models.many(`soil${era - 1}`, list))
+  }
+
+  private rock(models: Models) {
+    const { w, h } = this.layout
     const body = new THREE.Mesh(new THREE.BoxGeometry(w - 0.04, ROCK, h - 0.04).translate(0, -ROCK / 2, 0), soilMaterial('#5d534c'))
     body.receiveShadow = true
     this.cover.add(body)
-    if (!models.has('rock1')) return
-    const put = (i: number, x: number, z: number, turn: number) => { const m = models.make(`rock${(i % 3) + 1}`); m.position.set(x, 0, z); m.rotation.y = turn; this.cover.add(m) }
-    for (let i = 0; i < w; i++) put(i, i - (w - 1) / 2, h / 2, 0)
-    for (let i = 0; i < h; i++) { put(i + 1, -w / 2, i - (h - 1) / 2, -Math.PI / 2); put(i + 2, w / 2, i - (h - 1) / 2, Math.PI / 2) }
+    const lists: THREE.Matrix4[][] = [[], [], []]
+    for (let i = 0; i < w; i++) lists[i % 3]!.push(at(i - (w - 1) / 2, 0, h / 2, 0))
+    lists.forEach((l, i) => this.cover.add(models.many(`rock${i + 1}`, l)))
   }
 
-  /** open от 0 до 1: земля под полкой сжимается, чтобы не закрывать нижний этаж. */
-  squeeze(open: number) { if (this.era > 1) this.cover.scale.y = 1 - open * 0.82 }
+  /** Верхний этаж носит дерновую кромку, погребённые этажи нет. */
+  crown(on: boolean) { this.turf.visible = on }
 
-  dispose() { this.group.removeFromParent() }
+  /** open от 0 до 1: земля под полкой сжимается, чтобы не закрывать нижний этаж. */
+  squeeze(open: number) { this.thin = open; if (this.era > 1) this.cover.scale.y = 1 - open * 0.82 }
+
+  /** Земля нового этажа поднимается снизу: k от 0 до 1. */
+  grow(k: number) {
+    const s = Math.max(0.001, k)
+    if (this.era > 1) { this.cover.scale.y = s * (1 - this.thin * 0.82); this.cover.position.y = -SHELF - GALLERY * (1 - s) }
+    this.slope.scale.y = s
+    this.slope.position.y = -LAYER * (1 - s)
+  }
+
+  dispose() { this.group.removeFromParent(); for (const t of this.tiles) { t.dispose(); (t.material as THREE.Material).dispose() } }
 }
 
 /** Насыпь под зданием, которое построили поверх другого: внутри лежит свежая руина. */
@@ -93,5 +111,3 @@ export function mound(era: Era, steps: number): THREE.Object3D {
   }
   return g
 }
-
-export { LAYER }

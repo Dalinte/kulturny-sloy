@@ -3,7 +3,7 @@ import type { Side } from '../core/types.ts'
 
 // Размеры холма. Слой это полка, под ней галерея, где на прошлом слое стоят руины. Спереди галерея открыта.
 export const SHELF = 0.14
-export const GALLERY = 0.55
+export const GALLERY = 0.6
 export const LAYER = SHELF + GALLERY
 export const RECESS = 0.62
 export const ROCK = 0.9

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Era } from '../core/types.ts'
 import { LAYER, ROCK, type Layout } from './layout.ts'
+import { coated } from './matter.ts'
 
 // Склоны холма. Нижние слои шире верхних, поэтому вместе они складываются в холм, а спереди он срезан, как торт.
 const RIM: Record<Era, string> = { 1: '#73883f', 2: '#9c9152', 3: '#6b7a41', 4: '#7d7244', 5: '#7f8c58' }
@@ -27,6 +28,21 @@ function outline(layout: Layout, out: number, seed: number, wobble: number): P[]
 /** Ближайшая точка на границе участков: от неё идёт трава до кромки. */
 const inner = (layout: Layout, p: P): P => ({ x: THREE.MathUtils.clamp(p.x, -layout.w / 2, layout.w / 2), z: THREE.MathUtils.clamp(p.z, -layout.h / 2, layout.h / 2) })
 
+const skin = coated(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, side: THREE.DoubleSide, shadowSide: THREE.BackSide }))
+const leaf = coated(new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true })), bark = coated(new THREE.MeshStandardMaterial({ color: '#5f4029', roughness: 1 }))
+/** Поверхность холма на расстоянии out от крайних участков: по ней поднимаются пришельцы и текут ручьи. */
+export function hillside(out: number, top: Era): number {
+  let y = 0
+  for (let e = top as number; e >= 1; e--) {
+    const from = margin(e as Era), to = e === 1 ? from + 0.5 : margin((e - 1) as Era)
+    if (out <= from) return y
+    if (out <= to) return y - LAYER * ((out - from) / (to - from))
+    y -= LAYER
+  }
+  const foot = margin(1) + 0.5
+  return y - Math.min(1, (out - foot) / 0.9) * ROCK
+}
+
 class Faces {
   private readonly pos: number[] = []
   private readonly col: number[] = []
@@ -42,7 +58,7 @@ class Faces {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3))
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3))
     g.computeVertexNormals()
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, side: THREE.DoubleSide }))
+    const m = new THREE.Mesh(g, skin)
     m.castShadow = m.receiveShadow = true
     return m
   }
@@ -93,8 +109,8 @@ function grove(era: Era, layout: Layout, g: THREE.Group) {
     const p = t < layout.h ? { x: -layout.w / 2 - out, z: layout.h / 2 - 0.2 - t } : t < layout.h + layout.w ? { x: -layout.w / 2 + (t - layout.h), z: -layout.h / 2 - out } : { x: layout.w / 2 + out, z: -layout.h / 2 + (t - layout.h - layout.w) - 0.2 }
     if (p.z < layout.h / 2 - 0.1) spots.push({ ...p, k: 0.42 + rnd() * 0.4 })
   }
-  const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.34, 0).translate(0, 0.52, 0), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), spots.length)
-  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.045, 0.06, 0.34, 5).translate(0, 0.17, 0), new THREE.MeshStandardMaterial({ color: '#5f4029', roughness: 1 }), spots.length)
+  const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.34, 0).translate(0, 0.52, 0), leaf, spots.length)
+  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.045, 0.06, 0.34, 5).translate(0, 0.17, 0), bark, spots.length)
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color()
   spots.forEach((p, i) => {
     m.compose(new THREE.Vector3(p.x, -0.02, p.z), q.setFromAxisAngle(up, rnd() * 6), new THREE.Vector3(p.k, p.k * (0.9 + rnd() * 0.5), p.k))

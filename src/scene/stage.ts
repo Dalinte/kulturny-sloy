@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { clock } from './matter.ts'
 
 export interface StageOptions {
   background?: THREE.ColorRepresentation | null
@@ -26,9 +27,13 @@ export class Stage {
   maxPixelRatio = 2
   private readonly tasks = new Set<(dt: number, time: number) => boolean | void>()
   private readonly resizeHooks = new Set<(w: number, h: number) => void>()
+  private readonly slow = new Set<(dt: number, time: number) => boolean | void>()
+  private slowDebt = 0
   private dirty = true
   private last = 0
-  private time = 0
+  time = 0
+  /** Своя отрисовка кадра вместо обычной: землетрясение рисует холм двумя половинами. */
+  draw: ((r: THREE.WebGLRenderer) => void) | null = null
 
   constructor(canvas: HTMLCanvasElement, o: StageOptions = {}) {
     this.canvas = canvas
@@ -71,6 +76,12 @@ export class Stage {
     return () => { this.tasks.delete(task); this.dirty = true }
   }
 
+  /** Медленная жизнь: дым, облака, птицы. Не чаще тридцати кадров в секунду и не быстрее от настройки скорости. */
+  ambient(task: (dt: number, time: number) => boolean | void): () => void {
+    this.slow.add(task)
+    return () => { this.slow.delete(task); this.dirty = true }
+  }
+
   onResize(hook: (w: number, h: number) => void) { this.resizeHooks.add(hook); hook(this.canvas.clientWidth, this.canvas.clientHeight) }
 
   /** Точка сцены в пикселях окна: сюда ставятся подписи интерфейса. */
@@ -79,7 +90,19 @@ export class Stage {
     return { x: ((v.x + 1) / 2) * this.canvas.clientWidth, y: ((1 - v.y) / 2) * this.canvas.clientHeight, visible: v.z < 1 }
   }
 
-  renderNow() { this.renderer.render(this.scene, this.camera); this.dirty = false }
+  /** Для снимков: пока hold включён, время идёт только через advance, и кадр снимается в точный момент. */
+  hold = false
+  async advance(seconds: number, step = 1 / 60) {
+    for (let t = 0; t < seconds - 1e-6; t += step) { this.run(step, step * this.speed); await null; await null; await null; await null }
+    this.renderNow()
+  }
+
+  renderNow() {
+    clock.value = this.time
+    if (this.draw) this.draw(this.renderer)
+    else this.renderer.render(this.scene, this.camera)
+    this.dirty = false
+  }
 
   private resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight
@@ -93,15 +116,24 @@ export class Stage {
 
   private frame = (now: number) => {
     requestAnimationFrame(this.frame)
-    const dt = Math.min(0.05, (now - this.last) / 1000) * this.speed
+    const real = Math.min(0.05, (now - this.last) / 1000), dt = real * this.speed
     this.last = now
-    if (document.hidden) return
+    if (document.hidden || this.hold) return
+    this.run(real, dt)
+    if (this.dirty) this.renderNow()
+  }
+  private run(real: number, dt: number) {
+    this.time += this.tasks.size ? dt : real
+    this.slowDebt += real
+    if (this.slow.size && this.slowDebt >= 0.031) {
+      for (const task of [...this.slow]) if (task(this.slowDebt, this.time) === false) this.slow.delete(task)
+      this.slowDebt = 0
+      this.dirty = true
+    }
     if (this.tasks.size) {
-      this.time += dt
       for (const task of [...this.tasks]) if (task(dt, this.time) === false) this.tasks.delete(task)
       this.dirty = true
     }
-    if (this.dirty) this.renderNow()
   }
 }
 
