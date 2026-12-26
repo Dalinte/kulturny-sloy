@@ -63,7 +63,8 @@ export async function open(o: { page?: string; size?: [number, number]; skipBuil
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push('Ошибка: ' + e.message))
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text()) })
-  page.on('requestfailed', (r) => errors.push('Не загрузилось: ' + r.url()))
+  // Запрос, который отменила сама страница, например при перезагрузке, это не ошибка.
+  page.on('requestfailed', (r) => { const why = r.failure()?.errorText ?? 'причина неизвестна'; if (why !== 'net::ERR_ABORTED') errors.push(`Не загрузилось: ${r.url()} (${why})`) })
   page.on('response', (r) => { if (r.status() >= 400) errors.push(r.status() + ': ' + r.url()) })
   await page.goto(base + (o.page ?? ''), { waitUntil: 'load' })
   return { page, url: base, errors, async finish() { await browser.close(); await close() } }
