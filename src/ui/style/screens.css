@@ -20,7 +20,7 @@ h1,h2{margin:0;font:400 var(--fs-xl)/1.06 var(--title);text-wrap:balance}h2{font
 .epoch-card h1{text-align:center;font-size:max(30px,3.7rem);color:#ffe7b5;margin-bottom:.7rem}
 .epoch-row{display:grid;grid-template-columns:4rem 1fr;gap:1rem;align-items:center;min-height:4rem;padding:.3rem 0;font-size:var(--fs-m)}.epoch-row>.ic{width:3.4rem;height:3.4rem;justify-self:center}.epoch-row b.num{font-size:1.35em;color:#ffe08a;font-weight:400}
 .epoch-doom{width:4rem;height:5.2rem;object-fit:contain}.epoch-row .fates{margin-top:.2rem}.epoch-row .fate.lose .fate-sign{color:#ff9d80}.epoch-row .fate.gain .fate-sign{color:#9af0bd}
-.epoch-skip{position:absolute;bottom:2.4rem;opacity:.8}
+.epoch-skip{position:absolute;left:50%;top:calc(44% + 24.4rem);translate:-50% 0;padding:.45rem 1.6rem .55rem;color:var(--ink);font:400 var(--fs-m)/1 var(--title);border-image:url(/ui/plates/strip.webp) 30 60 fill/.8rem 1.3rem stretch;background:linear-gradient(#e6bc7e,#e6bc7e) center/calc(100% - 1.5rem) calc(100% - .6rem) no-repeat;filter:drop-shadow(0 .3rem .4rem #000a)}
 
 /* ── Выбор находки ── */
 .find-screen{background:radial-gradient(circle at 50% 60%,#2a160acc,#120804ee 70%)}
@@ -39,8 +39,9 @@ h1,h2{margin:0;font:400 var(--fs-xl)/1.06 var(--title);text-wrap:balance}h2{font
 .find-set{margin-top:.35rem;padding-top:.35rem;border-top:1px dashed #a98450;color:var(--ink-2)}
 .find-sell{margin-top:auto;padding-top:.4rem;font-weight:650;color:var(--minus-ink)}
 .find-item:hover{translate:0 -.7rem}.find-item:hover .find-pic img{scale:1.08;rotate:-3deg}.find-item:hover .find-label{filter:drop-shadow(0 .5rem .7rem #000a) brightness(1.06)}.find-item:active{translate:0 -.2rem}
-.swap{display:grid;grid-template-columns:15rem auto;gap:2.4rem;align-items:center}.swap-new{display:grid;justify-items:center;gap:.4rem;text-align:center;font:400 var(--fs-m)/1.1 var(--title)}.swap-new img{width:14rem;filter:drop-shadow(0 0 1.4rem #ffd98a)}
-.find-row.small .find-item{width:16.6rem}.find-row.small .find-pic{width:9.4rem;height:9.4rem}
+.swap{display:grid;grid-template-columns:13rem auto;gap:1.8rem;align-items:center}.swap-new{display:grid;justify-items:center;gap:.4rem;text-align:center;font:400 var(--fs-m)/1.1 var(--title)}.swap-new img{width:12.4rem;filter:drop-shadow(0 0 1.4rem #ffd98a)}
+/* Рядом с новой находкой помещается вся витрина, сколько бы в ней ни было мест. */
+.find-row.small{gap:1rem}.find-row.small .find-item{width:min(16.6rem,calc((97rem - 1rem*(var(--n) - 1))/var(--n)))}.find-row.small .find-pic{width:9rem;height:9rem}.find-row.small .find-label{padding-left:.95rem;padding-right:.6rem}
 
 /* ── Итог эпохи и развилка ── */
 .ending{position:absolute;left:12%;right:12%;top:4.5%;display:grid;justify-items:center;gap:1.1rem;text-align:center}
@@ -96,7 +97,7 @@ button.niche:hover:not(:disabled) .find-pic img{scale:1.08}button.niche:hover:no
 .ended .hud{opacity:0;visibility:hidden}
 .opened{position:absolute;right:3.4%;top:15%;width:21rem;padding:.5rem .7rem .7rem .9rem;font-size:var(--fs-s);line-height:1.3;rotate:1.6deg;filter:drop-shadow(0 .5rem .7rem #0009);animation:ask .4s 1.2s backwards}.opened h2{font-size:var(--fs-m);padding-left:1.5rem}.opened ul{margin:.3rem 0 0;padding-left:1.3rem}
 .city-tag{position:absolute;left:0;top:0;display:grid;grid-template-columns:3.6rem 1fr 2.6rem;gap:.6rem;align-items:center;min-width:19rem;padding:.35rem 1.2rem .4rem .8rem;color:var(--ink);font-size:var(--fs-s);opacity:0;transition:opacity .4s;border:solid #0000;border-width:0;border-image:url(/ui/plates/strip.webp) 30 60 fill/.8rem 1.3rem stretch;filter:drop-shadow(0 .3rem .4rem #000a)}
-.city-tag.on{opacity:1}.city-tag>img{width:3.6rem;height:3.6rem;object-fit:contain}.city-tag .city-doom{width:2.6rem;height:3.4rem}.city-tag b{display:block;font:400 max(15px,1.45rem)/1.05 var(--title)}.city-tag .num{display:inline-flex;align-items:center;font-size:max(17px,1.7rem);line-height:1.1}.city-tag .ic{width:1.6rem;height:1.6rem}.city-tag i{font-style:normal;font-size:.8em;margin-left:.35rem;color:var(--minus-ink)}
+.city-tag.on{opacity:1}.city-tag>img{width:3.6rem;height:3.6rem;object-fit:contain}.city-tag .city-doom{width:2.6rem;height:3.4rem}.city-tag b{display:block;font:400 max(15px,1.45rem)/1.05 var(--title)}.city-tag .num{display:inline-flex;align-items:center;gap:.2rem;font-size:max(17px,1.7rem);line-height:1.1}.city-tag .ic{width:1.6rem;height:1.6rem}.city-tag i{font-style:normal;font-size:.8em;margin-left:.35rem;color:var(--minus-ink)}
 .city-tag.failed .num{color:var(--minus-ink)}
 .result-foot{position:absolute;left:4.2%;right:4.2%;bottom:1.1%;height:14.6%;display:grid;grid-template-columns:1.2fr .95fr 1.75fr 1fr;gap:2.4rem;align-items:center;font-size:var(--fs-s)}
 .result-best{display:flex;align-items:center;gap:1rem}.best-pic{flex:none;width:8.6rem}.best-pic img{width:100%;aspect-ratio:1;filter:drop-shadow(0 .4rem .4rem #000a)}

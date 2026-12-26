@@ -23,11 +23,14 @@ export interface View {
   hired: number
 }
 
+/** Мест в витрине: номер эпохи с поправками, но не меньше одного. Так же считает ядро. */
+export const slotsOf = (game: Game, s: GameState) => Math.max(1, s.epoch + game.core.rule(s, 'slots'))
+
 export function viewOf(game: Game, s: GameState): View {
   return {
     epoch: s.epoch, epochs: s.epochs, generation: s.generation, generations: game.core.rule(s, 'generations'),
     glory: s.glory, goal: s.goal, coins: s.coins, labor: s.labor, built: s.built, trays: s.trays, finds: s.finds,
-    slots: Math.max(0, s.epoch + game.core.rule(s, 'slots')), doom: s.doom, raids: s.raids, walls: s.walls, hired: s.hired,
+    slots: slotsOf(game, s), doom: s.doom, raids: s.raids, walls: s.walls, hired: s.hired,
   }
 }
 
@@ -45,7 +48,7 @@ export function patch(v: View, e: GameEvent): boolean {
     case 'findTaken': v.finds = Object.assign([...v.finds], { [e.slot]: e.id }); return true
     case 'findSold': v.finds = v.finds.filter((x) => x !== e.id); return true
     case 'generationStarted': v.generation = e.generation; v.generations = e.generation + e.left; v.built = false; v.hired = 0; v.trays = []; v.labor = 0; return true
-    case 'epochStarted': Object.assign(v, { epoch: e.epoch, goal: e.goal, glory: 0, doom: e.doom, raids: e.raids, walls: [], generation: 1, slots: v.slots + Math.max(0, e.epoch - v.epoch) }); return true
+    case 'epochStarted': Object.assign(v, { epoch: e.epoch, goal: e.goal, glory: 0, doom: e.doom, raids: e.raids, walls: [], generation: 1 }); return true
     default: return false
   }
 }

@@ -4,6 +4,7 @@ import { icon, pic, thumb } from '../art.ts'
 import { h, num, plural } from '../dom.ts'
 import { building, buildingTip, find, findTip, tradition } from '../info.ts'
 import { sellText } from '../hud/showcase.ts'
+import { slotsOf } from '../view.ts'
 import { pulse } from '../hud/ctx.ts'
 import { tip } from '../tip.ts'
 import { findCard, peek, plate, stage, type Desk, type Sheet } from './sheet.ts'
@@ -54,7 +55,7 @@ export function shopScreen(desk: Desk): Sheet {
     const again = plate('leather', 'Обновить товар', () => void game.send({ type: 'refreshShop' }), { icon: 'refresh', cls: 'again' })
     again.append(h('span', { class: 'price num' }, String(s.shop.refreshPrice), icon('coin')))
     again.toggleAttribute('disabled', !!game.core.check(s, { type: 'refreshShop' }))
-    const slots = Math.max(0, s.epoch + game.core.rule(s, 'slots')), before = had
+    const slots = slotsOf(game, s), before = had
     had = s.finds
     counter.replaceChildren(
       h('div', { class: 'counter-purse' }, icon('purse'), h('b', { class: 'num' }, num(s.coins)), h('span', null, plural(s.coins, 'монета', 'монеты', 'монет'))),

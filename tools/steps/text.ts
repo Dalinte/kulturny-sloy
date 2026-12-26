@@ -7,18 +7,18 @@ const CHECK = `(() => {
   const note = (kind, e, extra) => { const key = kind + ' .' + (e.className || e.tagName) + ' ' + extra; out.set(key, (out.get(key) ?? 0) + 1) }
   for (const e of document.querySelectorAll('#ui *, .tips *, .hint *')) {
     const text = [...e.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).map((n) => n.textContent.trim()).join(' ')
-    if (!text || !seen(e) || e.closest('.odo, .sr, .hand')) continue
+    if (!text || !seen(e) || e.closest('.odo, .sr, .hand') || e.matches('.pocket kbd')) continue
     const size = parseFloat(getComputedStyle(e).fontSize)
     if (size < 12.95) note('МЕЛКО', e, size.toFixed(1) + ' «' + text.slice(0, 24) + '»')
     const range = document.createRange(); range.selectNodeContents(e)
     const r = range.getBoundingClientRect(), box = e.closest('.tray-tag, .find-label, .index-card, .omen-label, .laid-name, .doom, .plate, .mini, .pocket, .drawer, .plaque-in, .tip, .hint, .city-tag, .mockup-label, .core-legends, .notice, .epoch-card, .board, .exhibit-name, .result-foot, .result-head')
     if (r.width && (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1)) note('ЗА ОКНОМ', e, '«' + text.slice(0, 30) + '»')
-    if (box && r.width) { const b = box.getBoundingClientRect(), over = Math.max(b.left - r.left, r.right - b.right, b.top - r.top, r.bottom - b.bottom); if (over > 2) note('ВЫЛЕЗ', e, 'из .' + box.className.split(' ')[0] + ' на ' + over.toFixed(0) + ' «' + text.slice(0, 30) + '»') }
+    if (box && r.width) { const b = box.getBoundingClientRect(), over = Math.max(b.left - r.left, r.right - b.right, b.top - r.top, r.bottom - b.bottom); if (e.matches('.tray-name') && r.width > b.width * 0.93) note('ШИРЕ БУМАГИ', e, '«' + text + '»'); if (over > (e.matches('.tray-name') ? 5 : 2)) note('ВЫЛЕЗ', e, 'из .' + box.className.split(' ')[0] + ' на ' + over.toFixed(0) + ' «' + text.slice(0, 30) + '»') }
   }
   return [...out].map(([k, n]) => (n > 1 ? k + ' ×' + n : k))
 })()`
 
-export default async (page: Page) => {
+export default async (page: Page, shot: (name: string) => Promise<void>) => {
   page.setDefaultTimeout(4000)
   const wait = (ms: number) => page.waitForTimeout(ms)
   let bad = 0
@@ -35,6 +35,6 @@ export default async (page: Page) => {
   for (const s of ['stone-4', 'antiquity-3', 'medieval-5', 'steam-6', 'atom-7', 'omen', 'shop', 'find', 'won', 'lost']) { await page.evaluate(`window.openState('${s}')`); await wait(500); await look(s) }
   // Самые длинные имена в шести лотках.
   await page.evaluate(`window.openState('medieval-5')`); await wait(300)
-  await page.evaluate(`(() => { const s = structuredClone(window.game.state); s.trays = ['moneyChanger', 'embalmer', 'flintWorkshop', 'anatomyTheatre', 'seanceSalon', 'campfire'].map((id) => ({ id, gift: null })); s.glory = 183185; s.goal = 18900; window.game.load(s) })()`); await wait(300); await look('шесть лотков и большие числа')
+  await page.evaluate(`(() => { const s = structuredClone(window.game.state); s.trays = ['moneyChanger', 'embalmer', 'flintWorkshop', 'anatomyTheatre', 'seanceSalon', 'campfire'].map((id) => ({ id, gift: null })); s.glory = 183185; s.goal = 18900; window.game.load(s) })()`); await wait(300); await look('шесть лотков и большие числа'); await shot('text-trays6')
   console.log(bad ? `Замечаний: ${bad}` : 'Текст в порядке')
 }

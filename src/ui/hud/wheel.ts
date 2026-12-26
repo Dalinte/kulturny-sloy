@@ -76,7 +76,11 @@ export function createWheel(confirm: (text: string, ok: string, act: () => void,
       keyed(face, `${view.epoch}/${view.generation}/${view.generations}`, () => [disc(view.epoch), rim(view.generation, view.generations) as unknown as Node])
       hub.replaceChildren(h('b', null, view.generation), h('small', null, `из ${view.generations}`))
       word.textContent = c.scoring ? 'Пропустить показ' : state.phase === 'shop' ? 'Вернуться в лавку' : last ? 'Встретить катастрофу' : 'Завершить поколение'
-      button.classList.toggle('ready', !game.playing && view.built)
+      // Между эпохами колесо молчит. Табличка нужна только реставрации, она возвращает в лавку.
+      const restoring = state.phase === 'shop' && game.hand?.kind === 'tool' && game.hand.tool === 'restore', live = state.phase === 'build' || restoring || c.scoring
+      plate.classList.toggle('off', !live)
+      button.toggleAttribute('disabled', !live)
+      button.classList.toggle('ready', !game.playing && (restoring || (state.phase === 'build' && view.built)))
       button.classList.toggle('busy', c.scoring)
 
       keyed(sign, JSON.stringify([view.doom.id, left]), () => {

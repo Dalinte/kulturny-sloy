@@ -37,7 +37,7 @@ export function resultScreen(desk: Desk, result: RunResult, best: Best | null): 
         h('div', null, h('span', null, 'Легенды места'), h('b', { class: 'num' }, legends, h('small', null, ` из ${LEGENDS.length}`)))),
       h('div', { class: 'result-tickets' },
         h('ul', null, result.tickets.map((t, i) => h('li', { style: { '--i': i } }, h('span', null, t.reason), h('b', { class: 'num' }, `+${t.n}`)))),
-        h('div', { class: 'tickets-total' }, h('span', null, result.total ? `${plural(result.total, 'Билет', 'Билета', 'Билетов')} в музей` : 'Билетов в этот раз нет'), result.total > 0 && h('b', { class: 'num' }, result.total, icon('ticket')))),
+        h('div', { class: 'tickets-total' }, h('span', null, result.total ? 'Билеты в музей' : 'Билетов в этот раз нет'), result.total > 0 && h('b', { class: 'num' }, result.total, icon('ticket')))),
       h('div', { class: 'result-go' }, plate('enamel', 'В музей', () => desk.go('museum'), { cls: 'big' }), plate('leather', 'Новый забег', () => desk.go('camp')))))
 
   document.documentElement.classList.add('ended')

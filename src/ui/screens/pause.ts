@@ -19,11 +19,12 @@ export function pauseScreen(desk: Desk, relearn: () => void): Sheet {
     const b = h('button', { class: 'pref switch', role: 'switch', 'aria-checked': String(settings[key]), onclick: () => { set({ [key]: !settings[key] } as Partial<Settings>); b.setAttribute('aria-checked', String(settings[key])) } }, h('span', null, name, h('small', null, text)), h('i', { class: 'lever' }))
     return b
   }
-  const learn = plate('leather', 'Пройти обучение заново', () => { relearn(); learn.querySelector('span')!.textContent = 'Подсказки вернутся'; learn.setAttribute('disabled', '') }, { cls: 'small' })
+  const hints = toggle('Подсказки обучения', 'Объясняют новое, когда оно появляется.', 'hints')
+  const learn = plate('leather', 'Пройти обучение заново', () => { relearn(); hints.setAttribute('aria-checked', 'true'); learn.querySelector('span')!.textContent = 'Подсказки вернутся'; learn.setAttribute('disabled', '') }, { cls: 'small' })
   const board = h('div', { class: 'board prefs' },
     h('h1', null, run ? 'Перерыв в раскопках' : 'Настройки'),
     fader('Музыка', 'music'), fader('Звуки', 'sfx'), h('div', { class: 'pref' }, h('span', null, 'Скорость показа'), speeds),
-    toggle('Меньше движения', 'Убирает тряску, полёты и долгие переходы.', 'calm'), toggle('Подсказки обучения', 'Объясняют новое, когда оно появляется.', 'hints'),
+    toggle('Меньше движения', 'Убирает тряску, полёты и долгие переходы.', 'calm'), hints,
     learn,
     h('div', { class: 'prefs-go' },
       run ? [
@@ -33,7 +34,7 @@ export function pauseScreen(desk: Desk, relearn: () => void): Sheet {
         plate('leather', 'Закончить забег', () => desk.confirm('Город останется под землёй, а забег закончится. Билеты за пройденные эпохи останутся у тебя.', 'Закончить', () => { desk.back(); game.abandon() }, board.querySelector('.prefs-go')!)),
       ] : [
         plate('enamel', 'Готово', () => desk.back(), { cls: 'big' }),
-        plate('leather', 'Стереть весь прогресс', () => desk.confirm('Музей опустеет, рекорды и билеты пропадут. Вернуть их будет нельзя.', 'Стереть', () => { desk.back(); game.resetProfile() }, board.querySelector('.prefs-go')!), { cls: 'small' }),
+        plate('leather', 'Стереть весь прогресс', () => desk.confirm('Музей опустеет, рекорды и билеты пропадут. Вернуть их будет нельзя.', 'Стереть', () => { desk.back(); game.resetProfile(); relearn() }, board.querySelector('.prefs-go')!), { cls: 'small' }),
       ]))
   return { el: h('div', { class: 'pause' }, board), closable: true }
 }

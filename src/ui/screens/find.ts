@@ -26,7 +26,7 @@ export function findScreen(desk: Desk): Sheet {
       const id = choice.options[taken]!
       body.replaceChildren(h('h2', null, shop ? 'Витрина полна. Выбери находку, которую продашь.' : 'Витрина полна. Выбери находку, которую уберёшь.'),
         h('div', { class: 'swap' }, h('div', { class: 'swap-new' }, pic(`finds/${id}`), h('b', null, find(id).name)),
-          h('div', { class: 'find-row small', 'data-n': owned.length }, owned.map((old, i) => h('button', { class: 'find-item', style: { '--i': i }, onclick: () => take(taken, i) }, findCard(old, owned, shop && h('span', { class: 'find-sell' }, `Продать за ${sellText(old)}`)))))),
+          h('div', { class: 'find-row small', style: { '--n': owned.length } }, owned.map((old, i) => h('button', { class: 'find-item', style: { '--i': i }, onclick: () => take(taken, i) }, findCard(old, owned, shop && h('span', { class: 'find-sell' }, `Продать за ${sellText(old)}`)))))),
         plate('leather', 'Вернуться к выбору', () => { taken = null; draw() }, { cls: 'find-skip' }))
     }
   }

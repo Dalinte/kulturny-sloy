@@ -4,7 +4,7 @@ import type { GameEvent, GameState } from '../../core/types.ts'
 import { h } from '../dom.ts'
 import { buildingTip } from '../info.ts'
 import { hideTip, showTip, tip } from '../tip.ts'
-import { patch, viewOf, type View } from '../view.ts'
+import { patch, slotsOf, viewOf, type View } from '../view.ts'
 import { createBelt, blocked, slots, useDeed } from './belt.ts'
 import { createCore, sums } from './core.ts'
 import { pulse, type Ctx, type Thing } from './ctx.ts'
@@ -57,6 +57,7 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
     if (!view) return
     if (event.type === 'generationEnded') { scoring = true; draw() }
     const changed = patch(view, event)
+    if (event.type === 'epochStarted') view.slots = slotsOf(game, game.state!)
     if (changed && event.type !== 'scored') for (const t of things) if (t !== plaque) t.draw(ctx)
     if (event.type === 'epochStarted') plaque.draw(ctx)
     for (const t of things) t.event?.(event, ctx, skipped)

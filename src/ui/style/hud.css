@@ -58,7 +58,7 @@
 
 /* ── Лотки ── */
 .trays{position:absolute;left:21.2rem;right:23.6rem;bottom:7rem;height:12rem;display:flex;justify-content:center;align-items:flex-end;gap:.7rem;transition:translate .35s cubic-bezier(.3,.9,.3,1),opacity .3s}
-.tray{--w:min(16.4rem,calc((75.2rem - .7rem*(var(--n) - 1))/var(--n)));position:relative;flex:none;width:var(--w);height:calc(var(--w)*.745);transition:translate .2s cubic-bezier(.3,1.3,.5,1),filter .2s;text-align:center}
+.tray{--w:min(16.4rem,calc((75.2rem - .7rem*(var(--n) - 1))/var(--n)));position:relative;flex:none;width:var(--w);height:max(calc(var(--w)*.745),10.5rem);transition:translate .2s cubic-bezier(.3,1.3,.5,1),filter .2s;text-align:center}
 .tray-box{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 .5rem .5rem #0009)}
 .tray-model{position:absolute;left:21%;bottom:44%;width:58%;aspect-ratio:1;filter:drop-shadow(0 .25rem .2rem #0007);transition:translate .2s cubic-bezier(.3,1.3,.5,1),scale .2s}
 .tray-model.no-model{scale:.6}
@@ -134,7 +134,8 @@ button.tray[aria-pressed=true] .tray-model{translate:0 -.5rem;scale:1.07}
 .wheel-hub{position:absolute;inset:0;margin:auto;width:5.4rem;height:5.4rem;display:grid;place-content:center;text-align:center;color:#2c1804;line-height:.92;text-shadow:0 1px 0 #ffe7a8a0}
 .wheel-hub b{font-size:max(24px,2.9rem);font-weight:400}.wheel-hub small{font-size:var(--fs-s)}
 .wheel-plate{position:absolute;left:50%;bottom:-2.75rem;translate:-50% 0;white-space:nowrap;padding:0 .2rem;font-size:max(16px,1.55rem)}
-.wheel:hover .wheel-face{scale:1.03}.wheel:active .wheel-face{scale:.98}
+.wheel-plate.off{visibility:hidden}
+.wheel:hover:not(:disabled) .wheel-face{scale:1.03}.wheel:active .wheel-face{scale:.98}
 .wheel:hover .wheel-plate{filter:brightness(1.1)}
 .wheel.ready .wheel-plate{animation:ready 1.5s ease-in-out infinite}
 @keyframes ready{50%{filter:drop-shadow(0 0 .8rem #ffc65c) brightness(1.28)}}

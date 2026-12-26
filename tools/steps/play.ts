@@ -57,5 +57,26 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
     await ok('экспонат куплен', `window.game.profile.exhibits.includes('restorer') && window.game.profile.tickets === 9`)
     await page.keyboard.press('Escape'); await wait(350); await page.getByRole('button', { name: 'Новый забег' }).click(); await wait(200); if (await page.locator('.ask').count()) await page.locator('.ask .enamel').click(); await wait(400); await page.getByRole('button', { name: 'Начать раскопки' }).click(); await idle(); await ok('забег со сборов начался', `window.game.state?.config.hill === 'ore'`)
   })
+  // Перезагрузка посреди выбора: экран должен открыться снова.
+  const again = async () => { await page.reload(); await page.waitForFunction('window.ready === true'); await page.getByRole('button', { name: 'Продолжить' }).click(); await wait(600) }
+  await step('перезагрузка в лавке', async () => { await open('shop'); await page.locator('.again').click(); await idle(); await again(); await ok('лавка открылась после перезагрузки', `window.game.state?.phase === 'shop' && !!document.querySelector('.shelf')`) })
+  await step('перезагрузка перед находкой', async () => {
+    await open('antiquity-3'); const plot = await get<number>('window.game.state.plots.findIndex((p) => !p.building && p.ruins.length)')
+    await page.keyboard.press('KeyQ'); await click(plot); await idle(); await ok('раскоп предложил находку', `!!window.game.state.choice && !!document.querySelector('.find-screen')`)
+    await again(); await ok('выбор находки открылся после перезагрузки', `!!document.querySelector('.find-screen')`); await page.keyboard.press('Digit1'); await idle(); if (await page.locator('.swap').count()) { await page.keyboard.press('Digit1'); await idle() }
+    await ok('клавиша 1 берёт находку', '!window.game.state.choice')
+  })
+  await step('конец забега', async () => {
+    await open('medieval-5'); await page.keyboard.press('Escape'); await wait(300); await page.getByRole('button', { name: 'Закончить забег' }).click(); await wait(80); await page.locator('.ask .enamel').click(); await wait(900)
+    await ok('забег закончился итогом', `!!document.querySelector('.result.lost') && !document.querySelector('.pause.on')`); await shot('play-end')
+    await page.getByRole('button', { name: 'В музей' }).click(); await wait(700); await ok('из итога попали в музей', `!window.game.state && !!document.querySelector('.stage.museum.on') && !document.querySelector('.result.on')`)
+    await page.keyboard.press('Escape'); await wait(350); await ok('из музея вышли на фасад, продолжать нечего', `!!document.querySelector('.stage.title') && !document.querySelector('.stage.museum.on') && !window.game.hasSave`)
+    await open('lost'); await get('window.game.abandon()'); await wait(900); await page.getByRole('button', { name: 'Новый забег' }).click(); await wait(700); await ok('из итога попали на сборы', `!window.game.state && !!document.querySelector('.stage.camp.on')`)
+  })
+  await step('меньше движения', async () => {
+    await get(`localStorage.setItem('settings', JSON.stringify({ music: 0, sfx: 0, speed: 1, calm: true, hints: false }))`); await page.reload(); await page.waitForFunction('window.ready === true')
+    await open('omen'); await shot('play-calm-omen'); await open('medieval-5'); await get('window.game.abandon()'); await wait(700)
+    await ok('без движения всё видно', `[...document.querySelectorAll('.result h1, .result .city-tag, .result-tickets li, .opened, .result-go button')].every((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))`); await shot('play-calm-end')
+  })
   console.log(bad ? `Ошибок: ${bad}` : 'Всё работает')
 }

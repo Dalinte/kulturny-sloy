@@ -36,6 +36,16 @@ export function createTrays(): Thing {
   }
   const twin = (id: string) => ctx.state.plots.some((p) => p.building?.id === id && !p.building.star)
 
+  /** Длинное имя сжимаем до ширины бумаги на бирке: мельче 13 пикселей буквы делать нельзя. */
+  function fitNames() {
+    for (const name of el.querySelectorAll<HTMLElement>('.tray-name')) {
+      const room = name.parentElement!.clientWidth * 0.9, width = name.offsetWidth
+      name.style.transform = width > room ? `scaleX(${Math.max(0.76, room / width).toFixed(3)})` : ''
+    }
+  }
+  addEventListener('resize', fitNames)
+  void document.fonts.ready.then(fitNames)
+
   // Перетаскивание: потянул лоток на холм и отпустил над участком.
   let dragged = false
   function grab(down: PointerEvent, i: number) {
@@ -69,6 +79,7 @@ export function createTrays(): Thing {
         el.style.setProperty('--n', String(Math.max(3, count)))
         el.dataset.n = String(count)
         el.replaceChildren(...Array.from({ length: count }, (_, i) => tray(i)))
+        fitNames()
       }
       const hand = game.hand
       for (const btn of el.querySelectorAll<HTMLElement>('[data-tray]')) {

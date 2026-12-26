@@ -31,7 +31,7 @@ export function rich(text: string, found?: Set<string>): Node[] {
 }
 
 const layer = h('div', { class: 'tips', 'aria-hidden': 'true' })
-let timer = 0, owner: unknown = null
+let timer = 0, watch = 0, owner: unknown = null
 
 function put(place: Place) {
   const gap = 14, w = layer.offsetWidth, hgt = layer.offsetHeight, bw = place.w ?? 0, bh = place.h ?? 0
@@ -44,6 +44,9 @@ function put(place: Place) {
 /** Показать подсказку у точки или прямоугольника экрана. Для предметов сцены вызывай её сам. */
 export function showTip(tip: Tip, place: Place, by: unknown = null) {
   owner = by
+  // Предмет могли перерисовать прямо под мышью, тогда pointerleave не придёт.
+  clearInterval(watch)
+  if (by instanceof Element) watch = window.setInterval(() => { if (!by.isConnected) hideTip(by) }, 200)
   if (!layer.isConnected) document.body.append(layer)
   const found = new Set<string>()
   const text = tip.text ? tip.text.split('\n').map((line) => h('p', null, rich(line, found))) : null
@@ -56,6 +59,7 @@ export function showTip(tip: Tip, place: Place, by: unknown = null) {
 export function hideTip(by: unknown = null) {
   if (by !== null && by !== owner) return
   clearTimeout(timer)
+  clearInterval(watch)
   layer.classList.remove('on')
   owner = null
 }

@@ -22,6 +22,7 @@ export class Guide {
   enabled = true
   private queue: Step[] = []
   private now: Step | null = null
+  private dropped: Step | null = null
   private frame = 0
   private readonly bubble = h('div', { class: 'hint', role: 'status' })
   private readonly ring = h('div', { class: 'spot' })
@@ -36,17 +37,23 @@ export class Guide {
     this.queue.push(...steps.filter((s) => !this.seen.has(s.id) && s !== this.now && !this.queue.some((q) => q.id === s.id)))
     if (!this.now) this.next()
   }
-  /** Игра сообщает о действии: 'placed', 'launched'. */
-  did(action: string) { if (this.now?.until === action) this.done() }
+  /** Игра сообщает о действии: 'placed', 'launched'. Оно приходит после показа, а подсказку на время показа снимают, поэтому помним и снятую. */
+  did(action: string) {
+    if (this.now?.until === action) return this.done()
+    if (this.dropped?.until !== action) return
+    this.seen.add(this.dropped.id)
+    this.dropped = null
+    this.save([...this.seen])
+  }
   has(id: string) { return this.seen.has(id) }
   get active() { return this.now?.id ?? null }
   /** Повод прошёл, а игрок ничего не сделал: подсказка уходит и вернётся при следующем поводе. */
-  drop() { this.now = null; this.queue = []; this.hide() }
+  drop() { this.dropped = this.now ?? this.dropped; this.now = null; this.queue = []; this.hide() }
   /** Кнопка внутри подсказки, которая выключает обучение. */
   onQuiet: () => void = () => {}
   /** Пропустить обучение целиком. */
   skip() { for (const s of [...(this.now ? [this.now] : []), ...this.queue]) this.seen.add(s.id); this.save([...this.seen]); this.queue = []; this.now = null; this.hide() }
-  reset() { this.seen.clear(); this.save([]) }
+  reset() { this.dropped = null; this.seen.clear(); this.save([]) }
 
   private done() {
     if (this.now) { this.seen.add(this.now.id); this.save([...this.seen]) }
@@ -59,6 +66,7 @@ export class Guide {
     if (this.now) return
     const step = (this.now = this.queue.shift() ?? null)
     if (!step) return
+    this.dropped = null
     this.bubble.replaceChildren(...(step.face ? [h('img', { class: 'hint-face', src: step.face, alt: '' })] : []), h('p', null, rich(step.text)), h('div', { class: 'hint-row' }, step.until ? null : h('button', { class: 'plate enamel small hint-ok', onclick: () => this.done() }, 'Понятно'), h('button', { class: 'hint-off', onclick: () => this.onQuiet() }, 'Не подсказывать')))
     this.ring.classList.toggle('dim', !!step.spot)
     document.body.append(this.ring, this.bubble)

@@ -47,7 +47,7 @@ export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; 
     pick: { on: (s) => s.epoch === 1 && s.stats.built === 0 && game.hand === null, at: () => box('.trays .tray:nth-child(2)') },
     place: { on: (s) => s.epoch === 1 && s.stats.built === 0 && game.hand?.kind === 'tray', at: (s) => plot(middle(s)) },
     end: { on: (s) => s.epoch === 1 && s.generation === 1 && s.built, at: () => box('.wheel') },
-    beside: { on: (s) => s.epoch === 1 && s.generation >= 2 && !s.built, at: (s) => { const home = s.plots.findIndex((p) => p.building); return plot(near(s, home).find((i) => !s.plots[i]!.building)) } },
+    beside: { on: (s) => s.epoch === 1 && s.generation >= 2 && !s.built && s.plots.some((p) => p.building), at: (s) => { const home = s.plots.findIndex((p) => p.building); return plot(near(s, home).find((i) => !s.plots[i]!.building)) } },
     goal: { on: (s) => s.epoch === 1 && s.generation >= 3, at: () => box('.plaque') },
     labor: { on: (s) => s.epoch === 1 && s.generation >= 4 && s.labor > 0, at: () => box('.belt-pockets') },
     star: { on: (s) => !s.built && !!root.querySelector('.tray.twin'), at: (s) => plot(same(s)) ?? box('.tray.twin') },
@@ -69,12 +69,13 @@ export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; 
     shop: { on: () => !!root.querySelector('.shelf'), at: () => box('.shelf .niche') },
     omens: { on: () => !!root.querySelector('button.omen'), at: () => box('button.omen') },
   }
+  const hidden = () => !!root.querySelector('.pause, .stage.catalog, .screen.peek')
   const due = (id: string): boolean => {
-    if (screens[id]) return screens[id].on()
+    if (screens[id]) return !hidden() && screens[id].on()
     const s = game.state
     return !!s && s.phase === 'build' && !s.choice && !game.playing && !o.covered() && !!cues[id]?.on(s)
   }
-  const where = (id: string): Place | null => screens[id] ? screens[id].at() : game.state && !o.covered() ? cues[id]!.at(game.state) : null
+  const where = (id: string): Place | null => screens[id] ? (hidden() ? null : screens[id].at()) : game.state && !o.covered() ? cues[id]!.at(game.state) : null
 
   /** Что подсказка не должна закрыть: лотки над поясом или прогноз над участком, пока здание в руке. */
   const above = (id: string): Place | null => {

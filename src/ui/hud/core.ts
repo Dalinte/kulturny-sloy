@@ -45,6 +45,7 @@ export function createCore(): Thing {
       if (aim && 'plot' in aim) plot = aim.plot
       const p = state.plots[plot] ?? state.plots[0]!, aimed = !!aim && 'plot' in aim
       layers.setAttribute('aria-pressed', String(game.layersOpen))
+      layers.lastElementChild!.textContent = game.layersOpen ? 'Сложить слои' : 'Раздвинуть слои'
 
       const forecast = game.forecast, command = game.command
       const ghost = command?.type === 'build' && command.plot === plot ? state.trays[command.tray]?.id : undefined
