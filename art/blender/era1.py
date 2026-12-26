@@ -89,7 +89,7 @@ def _(m):
     for i in (0, 2, 4, 6):
         a, b = (math.radians(360 * (i + k) / n - 90) for k in (.0, 1.0))
         with m.part('lintel'): m.beam('boulderDark', (math.cos(a) * .36, math.sin(a) * .36, .4), (math.cos(b) * .36, math.sin(b) * .36, .4), .085, bevel=.012)
-    with m.part('keep'): rock(m, 'boulderDark', (.3, .22, .12), at=(0, 0, 0), sides=7, top=.95); face(m, 'glow:glow', [(.06 * math.cos(q * 1.0472), .045 * math.sin(q * 1.0472)) for q in range(6)], 0) if False else m.cyl('glow:glow', .055, .012, at=(0, 0, .118), sides=7)
+    with m.part('keep'): rock(m, 'boulderDark', (.3, .22, .12), at=(0, 0, 0), sides=7, top=.95); m.cyl('glow:glow', .055, .012, at=(0, 0, .118), sides=7)
 
 
 @building('flintWorkshop', height=.24, stay=['heap', 'bench'], drop=['roof'], rubble=2)
@@ -112,12 +112,11 @@ def pot(m, s, at, paint='clay', band='bone'):
     with m.move(at, scale=s): m.lathe(paint, [(.28, 0), (.5, .4), (.44, .7), (.3, .85), (.38, 1)], 7); m.lathe(band, [(.5, .42), (.515, .5), (.48, .58)], 7)
 
 
-@building('potteryPit', height=.3, stay=['pots'], fallen={'big': dict(at=(.26, .16), rot=30, tilt=(80, 0), scale=1)}, rubble=5, wedges=4, budget=300)
+@building('potteryPit', height=.3, stay=['pots'], fallen={'big': dict(at=(.26, .16), rot=30, tilt=(80, 0), scale=1)}, rubble=1, wedges=3, budget=130)
 def _(m):
-    patch(m, 'soil', .43)
+    patch(m, 'soil', .43, sides=9)
     m.lathe('clay', [(.31, 0), (.32, .12), (.27, .3), (.17, .42), (.11, .45), (.12, .55), (.085, .55)], 10, at=(-.08, .1, 0)); m.cyl('dark', .08, .01, at=(-.08, .1, .545), sides=8)
     hoop(m, 'boulder', .11, .055, .12, at=(-.08, -.2, .06), sides=7, a0=-20, a1=200); face(m, 'glow:fire', [(x * 1.05, z) for x, z in arch(.23, .19)], -.225, (-.08, 0, 0)); face(m, 'glow:fireHot', arch(.13, .12), -.231, (-.08, 0, 0))
-    for i, _a in m.ring(5, 0): pass
     puffs(m, (-.08, .1, .63), 3, .065, .11, (.04, 0))
     with m.part('pots'):
         for i, (s, p) in enumerate(((.15, 'clay'), (.12, 'ochre'), (.16, 'clay'), (.13, 'hide'))): pot(m, s, (-.31 + i * .17 + (.05 if i > 1 else 0), -.36, 0), p)

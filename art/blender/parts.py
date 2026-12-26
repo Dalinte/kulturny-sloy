@@ -52,6 +52,10 @@ def thing(name, ground=True):
 
 def finish(path, limit=(1500, 700), width=.93):
     for o in K.MODELS:
+        n = o.name; hang = n.startswith(('ground', 'edge')) or n in ('rock1', 'rock2', 'rock3')
+        for v in o.data.vertices:
+            if not hang and v.co.z < 0: v.co.z = 0   # наклонённые камни не уходят под землю
+            if n.startswith('soil'): v.co.x = max(-.5, min(.5, v.co.x)); v.co.y = max(-.08, v.co.y); v.co.z = min(.42, v.co.z)
         co = [v.co for v in o.data.vertices]; lo, hi = ([f(c[k] for c in co) for k in range(3)] for f in (min, max)); t = K.triangles(o); cap = limit[1] if o.name.endswith('_ruin') else limit[0]
         note = [f'треугольников {t} > {cap}'] * (t > cap) + [f'ширина {hi[0] - lo[0]:.2f}×{hi[1] - lo[1]:.2f}'] * (max(-lo[0], hi[0], -lo[1], hi[1]) > width / 2 + .02) + [f'высота'] * (o.name.endswith('_ruin') and hi[2] > .4) + [f'низ {lo[2]:.2f}'] * (lo[2] < -.03)
         print(f'{o.name:22} h={hi[2]:.2f} т={t}', '  ВНИМАНИЕ: ' + ', '.join(note) if note else '')
@@ -190,6 +194,11 @@ def skull(m, at=(0, 0, 0), s=.1, rot=0, paint='bone', tusks=False, tilt=(0, 0)):
         for x in (-.2, .2): m.box('dark', (.2, .1, .2), at=(x, -.36, .42), bevel=0)
         if tusks:
             for x in (-.25, .25): tusk(m, (x, -.4, .15), (x * 3, -1.1, .55), -.3, .12, (x, -.2, 0))
+
+
+def mini(m, x, z, y, s=.1):
+    """Дешёвый череп для стен и флагов."""
+    m.ball('bone', s * .5, at=(x, y, z + s * .5), sides=6, rows=3, jitter=.05); [m.poly('dark', [(x + q - s * .13, y - s * .5, z + s * .4), (x + q + s * .13, y - s * .5, z + s * .4), (x + q + s * .1, y - s * .46, z + s * .68), (x + q - s * .1, y - s * .46, z + s * .68)], [(0, 1, 2, 3)]) for q in (-s * .2, s * .2)]; m.box('bone', (s * .5, s * .3, s * .25), at=(x, y - s * .22, z), bevel=0)
 
 
 def tent(m, r, h, at=(0, 0, 0), paint='hide', sides=8, open_=.3, poles=5):

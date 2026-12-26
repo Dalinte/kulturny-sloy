@@ -21,7 +21,6 @@ def _(m):
         m.banner('banner', at=(0, -.105, .34), size=(.2, .36)); disc(m, 'metal:gold', .05, .01, at=(0, -.112, .54), sides=8)
         m.cyl('woodDark', .012, .32, at=(0, .08, .8), sides=5); m.poly('banner', [(0, .08, .95), (.22, .07, 1.0), (.17, .08, 1.035), (.22, .09, 1.07), (0, .08, 1.11), (0, .092, .95), (.22, .082, 1.0), (.17, .092, 1.035), (.22, .102, 1.07), (0, .092, 1.11)], [(0, 1, 2, 3, 4), (9, 8, 7, 6, 5), (0, 1, 6, 5), (1, 2, 7, 6), (2, 3, 8, 7), (3, 4, 9, 8), (4, 0, 5, 9)])
     for x in (-.1, .1): win(m, (x, -.092, .62), (.045, .08), arched=True, frame='castleDark')
-    wins(m, 2, -.1, .1, -.172, .5, (.045, .08), rot=90, frame='castleDark', arched=True) if False else None
 
 
 @building('windmill', height=.24, fallen={'sails': dict(at=(.0, -.12), z=.1, rot=12, tilt=(-62, 0), scale=.78, sink=.02)}, drop=['cap', 'deck'], budget=300)
@@ -80,7 +79,7 @@ def _(m):
     m.steps('castle', .26, 2, .015, .04, at=(0, -.35, 0))
 
 
-@building('monastery', height=.2, fallen={'belfry': dict(at=(.05, -.02), rot=60, tilt=(84, 0), scale=.85)}, drop=['roofs'], budget=330, rubble=5, wedges=4)
+@building('monastery', height=.15, fallen={'belfry': dict(at=(.0, -.04), z=.1, rot=58, tilt=(84, 0), scale=.95)}, drop=['roofs'], budget=330, rubble=5, wedges=4)
 def _(m):
     m.box('grass', (.86, .86, .025), bevel=0)
     for y, w in ((-.32, .82), (.32, .82)): m.box('plaster', (w, .2, .19), at=(0, y, .02), bevel=0)
@@ -161,7 +160,6 @@ def _(m):
 @building('moneyChanger', height=.24, fallen={'coin': dict(at=(.12, -.22), rot=-25, tilt=(-52, 0), scale=.95, sink=.04)}, budget=300, rubble=5, extra=lambda m: [m.cyl('metal:gold', .032, .014, at=(x, y, .03), sides=7) for x, y in ((-.2, -.3), (-.26, -.25), (-.15, -.36), (-.3, -.33))])
 def _(m):
     patch(m, 'castleDark', .4); m.box('castle', (.42, .46, .06), at=(0, .1, 0), bevel=0)
-    timber(m, (.36, .42, .34), at=(0, .1, .06), roof=None, pitch=.01) if False else None
     for w, d, z, h in ((.36, .4, .06, .26), (.42, .46, .32, .26)):
         m.box('plaster', (w, d, h), at=(0, .1, z), bevel=0); f = .1 - d / 2
         for x in (-w / 2, 0 if z > .1 else w / 2, w / 2): m.box('timber', (.03, .03, h), at=(x, f, z), bevel=0)
@@ -188,7 +186,7 @@ def _(m):
     for i, (x, y, h, r, t) in enumerate(((-.27, -.13, .24, 8, -8), (-.05, -.18, .28, -5, 9), (.18, -.14, .22, 10, -10), (.03, .1, .24, -8, -6), (.27, .12, .27, 5, 8))):
         with m.part('tomb' if i in (0, 1, 4) else ''): stone(x, y, h, r, t, i)
     with m.part('tree'):
-        B = '#4a3a30'; tube(m, B, [(-.25, .22, 0), (-.23, .22, .2), (-.28, .2, .42), (-.24, .2, .6)], [.06, .045, .035, .02], 6)
+        B = '#7d6552'; tube(m, B, [(-.25, .22, 0), (-.23, .22, .2), (-.28, .2, .42), (-.24, .2, .6)], [.06, .045, .035, .02], 6)
         for a, b, c in (((-.27, .2, .4), (-.4, .14, .56), (-.42, .12, .72)), ((-.25, .21, .32), (-.08, .16, .5), (.02, .14, .56)), ((-.12, .17, .46), (-.08, .18, .6), (-.03, .2, .7)), ((-.24, .2, .55), (-.3, .24, .72), (-.26, .24, .84)), ((-.24, .2, .58), (-.14, .2, .74), (-.12, .2, .84))): tube(m, B, [a, b, c], [.024, .016, 0], 4)
     with m.part('fence'):
         for a, b in (((-.41, -.4, 0), (-.1, -.4, 0)), ((.1, -.4, 0), (.41, -.4, 0)), ((-.41, -.4, 0), (-.41, .38, 0)), ((.41, -.4, 0), (.41, .38, 0))): m.fence('metal:iron', a, b, .15, .11)
@@ -197,11 +195,7 @@ def _(m):
     m.ball('glow:glow', .03, at=(.0, -.4, .38), sides=6, rows=4); m.box('glow:glow', (.03, .03, .04), at=(.12, -.24, .02), bevel=0)
 
 
-def mini(m, x, z, y, s=.1):
-    m.ball('bone', s * .5, at=(x, y, z + s * .5), sides=6, rows=3, jitter=.05); [m.poly('dark', [(x + q - s * .13, y - s * .5, z + s * .4), (x + q + s * .13, y - s * .5, z + s * .4), (x + q + s * .1, y - s * .46, z + s * .68), (x + q - s * .1, y - s * .46, z + s * .68)], [(0, 1, 2, 3)]) for q in (-s * .2, s * .2)]; m.box('bone', (s * .5, s * .3, s * .25), at=(x, y - s * .22, z), bevel=0)
-
-
-@building('ossuary', height=.42, stay=['wall'], fallen={'steeple': dict(at=(.22, .1), rot=-60, tilt=(80, 0), scale=.9, z=.05)}, drop=['roof', 'high'], budget=180, rubble=3)
+@building('ossuary', height=.42, stay=['wall'], fallen={'steeple': dict(at=(.22, .1), rot=-60, tilt=(80, 0), scale=.9, z=.05)}, drop=['roof', 'high'], budget=120, rubble=1, wedges=3)
 def _(m):
     m.box('castleDark', (.82, .86, .03), bevel=0); W = '#a8a294'; m.box(W, (.54, .56, .36), at=(0, .1, .03), bevel=0)
     with m.part('roof'): m.gable('slateDark', (.66, .66, .3), at=(0, .1, .39), rot=90, wall=W)

@@ -352,12 +352,12 @@ def drop(ob):
     MODELS.remove(ob); mesh = ob.data; bpy.data.objects.remove(ob); bpy.data.meshes.remove(mesh)
 
 
-def ruin(source, name, limit=690, budget=430, wedges=5, **k):
+def ruin(source, name, limit=690, budget=430, wedges=5, rubble=6, **k):
     """Собирает руину и повторяет с меньшим числом мелочей, пока она не уложится в limit треугольников."""
     for cell in (.22, .3, .45, .6, .8):
-        ob = _ruin(source, name, budget=budget, wedges=wedges, cell=cell, **k)
+        ob = _ruin(source, name, budget=budget, wedges=wedges, cell=cell, rubble=rubble, **k)
         if triangles(ob) <= limit: break
-        if cell < .8: drop(ob); budget *= .78; wedges = max(3, wedges - 1)
+        if cell < .8: drop(ob); budget *= .78; wedges = max(3, wedges - 1); rubble = max(0, rubble - 2)
     return ob
 
 

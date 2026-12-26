@@ -41,7 +41,7 @@ def rails(m, x, y0, y1, z=.0):
     for q in (-.07, .07): m.box('metal:metal', (.018, y1 - y0, .025), at=(x + q, (y0 + y1) / 2, z + .012), bevel=0)
 
 
-@building('railStation', height=.24, stay=['engine'], drop=['glass', 'clock', 'way'], budget=150, rubble=4, wedges=3, extra=lambda m: [m.box('metal:iron', (.018, .8, .02), at=(x, 0, .03), bevel=0) for x in (-.07, .07)] and [hoop(m, 'green4', .33, .03, .05, at=(0, y, .02), sides=10, a0=a, a1=b) for y, a, b in ((.3, 0, 60), (.05, 125, 180))])
+@building('railStation', height=.24, stay=['engine'], drop=['glass', 'clock', 'way'], budget=100, rubble=2, wedges=3, extra=lambda m: [m.box('metal:iron', (.018, .8, .02), at=(x, 0, .03), bevel=0) for x in (-.07, .07)] and [hoop(m, 'green4', .33, .03, .05, at=(0, y, .02), sides=10, a0=a, a1=b) for y, a, b in ((.3, 0, 60), (.05, 125, 180))])
 def _(m):
     m.box('stoneDark', (.88, .86, .025), bevel=0); N = 8; R = .3
     for x in (-.37, .37): m.box('brick', (.12, .62, .26), at=(x, .11, .02), bevel=0); m.box('cream', (.14, .64, .03), at=(x, .11, .27), bevel=0)
@@ -58,7 +58,7 @@ def _(m):
     with m.part('engine'): loco(m, (0, -.18, .03), .8)
 
 
-@building('brewery', height=.24, stay=['kettle', 'casks'], drop=['roof', 'neck'], budget=200, rubble=5, wedges=4)
+@building('brewery', height=.24, stay=['kettle', 'casks'], drop=['roof', 'neck'], budget=200, rubble=3, wedges=4)
 def _(m):
     m.box('stoneDark', (.88, .84, .025), bevel=0); hall(m, (.4, .52, .34), at=(.22, .12, .02))
     with m.part('roof'): m.gable('roof4', (.6, .45, .2), at=(.21, .12, .37), rot=90, wall='brick')
@@ -86,7 +86,7 @@ def _(m):
         for s in (-1, 1): m.hip('roof4', (.3, .3, .1), at=(s * .27, .24, .4), ridge=.3)
     m.box(B, (.3, .3, .5), at=(0, .2, .02), bevel=0); m.box('cream', (.33, .33, .03), at=(0, .2, .5), bevel=0)
     with m.part('dome'):
-        m.cyl('cream', .175, .1, at=(0, .2, .53), sides=12); m.dome('teal' if False else '#4f9a8c', .185, at=(0, .2, .63), sides=12, rows=4); m.box('dark', (.06, .18, .17), at=(0, .1, .64), bevel=0, taper=(1, .6)); tube(m, BR, [(0, .14, .72), (0, -.06, .88)], [.045, .036], 8); tube(m, BR, [(0, -.05, .87), (0, -.08, .895)], .05, 8)
+        m.cyl('cream', .175, .1, at=(0, .2, .53), sides=12); m.dome('#4f9a8c', .185, at=(0, .2, .63), sides=12, rows=4); m.box('dark', (.06, .18, .17), at=(0, .1, .64), bevel=0, taper=(1, .6)); tube(m, BR, [(0, .14, .72), (0, -.06, .88)], [.045, .036], 8); tube(m, BR, [(0, -.05, .87), (0, -.08, .895)], .05, 8)
         for i, a in m.ring(6, .0, 30): m.beam(BR, (0, -.178, .56), (0, -.178, .62), .02, bevel=0)
     face(m, 'cream', arch(.2, .27), .046, (0, 0, .02)); face(m, 'glow:glow', arch(.14, .22), .04, (0, 0, .02)); wins(m, 2, -.09, .09, .045, .34, (.055, .1), arched=True, frame='cream'); m.steps('cream', .2, 2, .025, .04, at=(0, .05, .02))
     m.box('cream', (.09, .09, .1), at=(0, -.22, .02), bevel=0); m.lathe(BR, [(.035, .12), (.02, .2), (.035, .23), (0, .28)], 7, at=(0, -.22, 0)); m.tree(at=(-.09, -.35, .02), r=.06, height=.2); m.tree(at=(.1, -.33, .02), r=.06, height=.2)
@@ -159,7 +159,7 @@ def _(m):
     for x in (-.27, -.09, .09, .27): column(m, .36, .036, (x, -.24, z), paint=S, sides=8)
     with m.part('ped'): m.box('cream', (.72, .16, .045), at=(0, -.23, z + .36), bevel=0); m.box(S, (.4, .12, .07), at=(0, -.22, z + .4), bevel=0)
     wins(m, 3, -.18, .18, -.142, .1, (.09, .2), arched=True, frame='cream')
-    with m.part('dome'): m.cyl(S, .235, .1, at=(0, .12, z + .4), sides=12); m.dome('metal:gold', .24, at=(0, .12, z + .5), sides=12, rows=4, squash=.95); m.lathe('metal:gold', [(.05, .76), (.05, .84), (.065, .85), (0, .93)], 8, at=(0, .12, .03)); [win(m, (0, -.228, z + .42), (.05, .05), frame='cream') for i, a in m.ring(1, 0, 0)] if False else None
+    with m.part('dome'): m.cyl(S, .235, .1, at=(0, .12, z + .4), sides=12); m.dome('metal:gold', .24, at=(0, .12, z + .5), sides=12, rows=4, squash=.95); m.lathe('metal:gold', [(.05, .76), (.05, .84), (.065, .85), (0, .93)], 8, at=(0, .12, .03))
     for i, a in ((0, -30), (1, 0), (2, 30)):
         with m.move((0, .12, 0), rot=a): win(m, (0, -.23, z + .42), (.06, .055), frame='cream')
     with m.part('coins'):
@@ -192,7 +192,7 @@ def _(m):
     for x in (-.4, .4): m.cyl('metal:iron', .012, .2, at=(x, -.38, .02), sides=5); m.ball('glow:glow', .03, at=(x, -.38, .24), sides=6, rows=3)
 
 
-@building('funeralHome', height=.26, stay=['hearse'], limit=710, fallen={'wreath': dict(at=(-.1, -.2), rot=20, tilt=(-55, 0), sink=.02)}, drop=['roof'], budget=120, rubble=3, wedges=3)
+@building('funeralHome', height=.26, stay=['hearse'], limit=710, fallen={'wreath': dict(at=(-.1, -.2), rot=20, tilt=(-55, 0), sink=.02)}, drop=['roof', 'gone'], budget=120, rubble=2, wedges=3)
 def _(m):
     D, T, R = '#3f3a44', '#cfc3a8', '#2b2831'; patch(m, 'castleDark', .45); m.box('stoneDark', (.68, .5, .05), at=(-.03, .14, 0), bevel=0)
     m.box(D, (.62, .44, .38), at=(-.03, .14, .04), bevel=0); m.box(T, (.66, .48, .03), at=(-.03, .14, .41), bevel=0)
@@ -206,7 +206,8 @@ def _(m):
         m.box(R, (.4, .16, .05), at=(0, 0, .09), bevel=0); m.box(R, (.42, .19, .025), at=(0, 0, .27), bevel=0); [m.box(T, (.016, .016, .14), at=(x, y, .135), bevel=0) for x in (-.18, .18) for y in (-.07, .07)]
         m.extrude('wood', [(-.15, -.03), (-.08, -.05), (.15, -.028), (.15, .028), (-.08, .05), (-.15, .03)], .06, at=(0, 0, .14), flat=True); m.box('metal:gold', (.12, .015, .012), at=(0, 0, .2), bevel=0); [m.lathe('gold', [(0, .26), (.022, .3), (0, .36)], 5, at=(x, y, .02)) for x in (-.19, .19) for y in (-.08, )]
         for x in (-.14, .14):
-            for y in (-.095, .095): hoop(m, T, .052, .018, .016, at=(x, y, .07), sides=7); m.beam(T, (x - .05, y, .07), (x + .05, y, .07), .012, bevel=0); m.beam(T, (x, y, .02), (x, y, .12), .012, bevel=0)
+            for y in (-.095, .095):
+              with m.part('hearse' if y < 0 else 'gone'): hoop(m, T, .052, .018, .016, at=(x, y, .07), sides=7); m.beam(T, (x - .05, y, .07), (x + .05, y, .07), .012, bevel=0); m.beam(T, (x, y, .02), (x, y, .12), .012, bevel=0)
 
 
 def skeleton(m, at, s=1):

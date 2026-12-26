@@ -4,7 +4,7 @@ begin(2)
 
 
 
-@building('temple', height=.2, stay=['base'], fallen={'pediment': dict(at=(.1, -.12), z=.13, rot=14, tilt=(-58, 0), scale=.62, sink=.02)}, drop=['roof'], budget=230, floor=.13, rubble=7,
+@building('temple', height=.2, stay=['base'], fallen={'pediment': dict(at=(.1, -.12), z=.13, rot=14, tilt=(-58, 0), scale=.62, sink=.02)}, drop=['roof'], budget=230, floor=.13, rubble=5,
     extra=lambda m: [column(m, h, .036, (x, y, .13)) for x, y, h in ((-.3, -.27, .26), (-.17, -.27, .2), (.3, .2, .25), (-.3, .22, .16), (.06, .24, .12))] and m.lathe('marbleDark', [(.034, 0), (.03, .26)], 8, at=(-.2, -.02, .165), rot=25, tilt=(90, 0)))
 def _(m):
     with m.part('base'):
@@ -51,7 +51,7 @@ def _(m):
     for x, y, r in ((-.06, .02, 'bordeaux'), (.07, -.04, 'azure')): m.cyl(r, .022, .07, at=(x, y, .025), sides=6, top=.014); m.ball('metal:gold', .02, at=(x, y, .11), sides=6, rows=3); m.cyl('metal:brass', .028, .008, at=(x + .02, y - .02, .05), sides=7)
 
 
-@building('tabletLibrary', height=.3, rubble=4, budget=380, floor=.02, drop=['top'], extra=lambda m: [m.box('clay', (.09, .03, .12), at=(x, y, .02), rot=r, tilt=(t, 0), bevel=0) for x, y, r, t in ((-.3, -.38, 20, 70), (-.16, -.4, -30, 60), (.3, -.38, 60, 75), (.2, -.33, 10, 30), (.02, -.4, 80, 80))])
+@building('tabletLibrary', height=.39, rubble=2, budget=200, floor=.02, stay=['niches'], wedges=4, seed=2, drop=['top'], extra=lambda m: [m.box('clay', (.09, .03, .12), at=(x, y, .02), rot=r, tilt=(t, 0), bevel=0) for x, y, r, t in ((-.3, -.36, 20, 70), (-.16, -.37, -30, 60), (.3, -.36, 60, 75), (.2, -.36, 10, 30), (.02, -.37, 80, 80))])
 def _(m):
     C = '#dca06a'
     for i, (w, z, h) in enumerate(((.86, 0, .24), (.62, .24, .21), (.38, .45, .19))):
@@ -62,7 +62,8 @@ def _(m):
             face(m, 'dark', [(-w / 2, 0), (w / 2, 0), (w / 2, h), (-w / 2, h)], y, (x, 0, z))
             for r in range(2):
                 for k in range(3): m.box(('clay', 'bone', 'terra')[(k + r) % 3], (w * .22, .03, h * .36), at=(x + (k - 1) * w * .29, y, z + .008 + r * h * .48), bevel=0)
-    for x in (-.29, .29): niche(x, -.392, .035, .19, .165)
+    with m.part('niches'):
+      for x in (-.29, .29): niche(x, -.392, .035, .19, .165)
     for x in (-.2, .2): niche(x, -.268, .27, .14, .15)
     niche(-.0, -.42, .04, .24, .15, 90); 
     m.steps(C, .2, 8, .056, .032, at=(0, -.17, 0)); 
@@ -73,7 +74,7 @@ def _(m):
         flame(m, (0, .04, .64), .2, .055)
 
 
-@building('oracle', height=.27, stay=['base', 'legs'], fallen={'bowl': dict(at=(.2, -.2), z=.08, rot=30, tilt=(60, 0))}, drop=['ring'], rubble=7, floor=.09, mound=.3, extra=lambda m: hoop(m, 'marble', .27, .07, .06, at=(-.06, .1, .12), sides=9, a0=20, a1=150, rot=0, tilt=(55, 0)))
+@building('oracle', height=.27, stay=['base', 'legs'], fallen={'bowl': dict(at=(.2, -.2), z=.08, rot=30, tilt=(60, 0))}, drop=['ring'], rubble=4, floor=.09, mound=.3, extra=lambda m: hoop(m, 'marble', .27, .07, .06, at=(-.06, .1, .12), sides=7, a0=20, a1=150, rot=0, tilt=(55, 0)))
 def _(m):
     with m.part('base'):
         for i, r in enumerate((.43, .385)): m.cyl('marble' if i else 'marbleDark', r, .045, at=(0, 0, i * .045), sides=14)
@@ -81,7 +82,7 @@ def _(m):
     for i, a in m.ring(8, .32, 22.5): column(m, .46, .031, (0, 0, .09), sides=6)
     with m.part('ring'):
         m.lathe('marble', [(.27, .55), (.375, .55), (.375, .61), (.39, .61), (.39, .64), (.27, .64), (.27, .55)], 16, open=True)
-        for i, a in m.ring(8, .345, 22.5): m.ball('metal:gold', .033, at=(0, 0, .665), sides=6, rows=3)
+        for i, a in m.ring(8, .345, 22.5): m.ball('metal:gold', .033, at=(0, 0, .665), sides=5, rows=3)
     with m.part('legs'):
         for i, a in m.ring(3, 0, 0): tube(m, 'metal:gold', [(0, -.16, .09), (0, -.1, .22), (0, -.13, .38)], .018, 5)
     with m.part('bowl'): m.lathe('metal:gold', [(.05, .33), (.13, .38), (.165, .44), (.18, .44), (.15, .4), (.05, .36)], 10); m.cyl('glow:fire', .145, .012, at=(0, 0, .42), sides=10)
@@ -95,7 +96,7 @@ def _(m):
     m.box('dark', (.3, .24, .32), at=(-.08, -.1, 0), bevel=0)
     with m.part('frame'):
         for x in (-.25, .09): m.box('wood', (.055, .07, .34), at=(x, -.24, 0), bevel=0)
-        m.box('wood', (.46, .08, .065), at=(-.08, -.24, .33), bevel=.008); face(m, 'black' if False else 'dark', [(-.15, 0), (.15, 0), (.15, .33), (-.15, .33)], -.225, (-.08, 0, 0))
+        m.box('wood', (.46, .08, .065), at=(-.08, -.24, .33), bevel=.008); face(m, 'dark', [(-.15, 0), (.15, 0), (.15, .33), (-.15, .33)], -.225, (-.08, 0, 0))
     lampat = (-.08, -.3, .27); m.box('metal:iron', (.012, .012, .05), at=(-.08, -.27, .29), bevel=0); m.ball('glow:glow', .03, at=(-.08, -.28, .265), sides=6, rows=3)
     with m.part('pit'): m.lathe('stoneDark', [(.13, 0), (.13, .07), (.095, .07), (.09, .0)], 8, open=True, at=(.24, -.26, 0)); m.cyl('dark', .1, .03, at=(.24, -.26, 0), sides=8)
     with m.part('winch'):
@@ -179,7 +180,7 @@ def jackal(m, at, s=1):
         for x in (-.036, .036): m.poly('#26272e', [(x - .02, .01, .19), (x + .02, .01, .19), (x + .02, .045, .19), (x - .02, .045, .19), (x * 1.35, .03, .34)], [(3, 2, 1, 0), (0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)]); m.poly('metal:gold', [(x - .011, .006, .2), (x + .011, .006, .2), (x * 1.3, .018, .3)], [(0, 1, 2)]); m.box('glow:glow', (.022, .02, .014), at=(x, -.062, .155), bevel=0)
 
 
-@building('embalmer', height=.26, stay=['sarc', 'dog'], fallen={'dog2': dict(at=(.29, -.2), rot=50, tilt=(70, 0), sink=.03)}, rubble=5, budget=260, floor=.02)
+@building('embalmer', height=.26, stay=['sarc', 'dog'], fallen={'dog2': dict(at=(.24, -.2), rot=50, tilt=(70, 0), sink=.03)}, rubble=2, budget=230, floor=.02)
 def _(m):
     m.box('stoneDark', (.88, .84, .025), bevel=0); C = 'plaster2'
     m.box(C, (.62, .42, .44), at=(0, .18, .025), taper=.93, bevel=.01); m.box('terra', (.6, .4, .03), at=(0, .18, .45), bevel=0); m.box(C, (.66, .46, .05), at=(0, .18, .48), taper=1.06, bevel=0); m.box('azure', (.5, .32, .02), at=(0, .18, .525), bevel=0)
