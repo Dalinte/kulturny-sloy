@@ -11,7 +11,9 @@ import type { Page } from 'playwright-core'
 const file = `.shots/tester/${process.env.SAVE ?? 'save'}.json`
 
 export default async function (page: Page, shot: (name: string) => Promise<void>) {
-  const list = (process.env.ACT ?? 'shot now').split(';').map((s) => s.trim()).filter(Boolean)
+  // Пока заявка ждёт очередь, список можно переписать в .shots/tester/plan.
+  const plan = '.shots/tester/plan', list = (existsSync(plan) ? readFileSync(plan, 'utf8') : process.env.ACT ?? 'shot now').split(/[;\n]/).map((s) => s.trim()).filter(Boolean)
+  rmSync(plan, { force: true })
   if (list[0] === 'new') list.shift()
   else if (existsSync(file)) {
     await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v as string) }, JSON.parse(readFileSync(file, 'utf8')))
@@ -29,6 +31,14 @@ export default async function (page: Page, shot: (name: string) => Promise<void>
   const spot = (n: number) => page.evaluate((n) => { const p = (window as any).hill.place({ at: 'plot', plot: n }); return [p.x + (p.w ?? p.width) / 2, p.y + (p.h ?? p.height) * 0.76] as [number, number] }, n)
   const run = async (list: string[]) => {
     for (const line of list) {
+      await page.evaluate(() => { // журнал показа со временем: по нему считаем темп
+        const w = window as any, g = w.game
+        if (w.testerLog || !g) return
+        w.testerLog = []
+        let was = false
+        g.on('journal', ({ event }: any) => w.testerLog.push({ at: performance.now(), type: event.type }))
+        g.on('change', () => { if (g.playing !== was) { was = g.playing; w.testerLog.push({ at: performance.now(), type: was ? 'ПОКАЗ' : 'КОНЕЦ' }) } })
+      })
       const [verb, ...rest] = line.split(' ')
       const arg = rest.join(' ')
       if (verb === 'click' || verb === 'over') {
@@ -56,7 +66,58 @@ export default async function (page: Page, shot: (name: string) => Promise<void>
       else if (verb === 'say') say('--- ТЕКСТ\n' + (await page.evaluate(() => document.body.innerText)).replace(/\n+/g, ' | '))
       else if (verb === 'probe') say('--- СОСТОЯНИЕ ' + await page.evaluate((p) => JSON.stringify(p ? eval(p) : Object.keys((window as any).game.state ?? {})), arg))
       else if (verb === 'plots') say('--- УЧАСТКИ ' + await page.evaluate(() => JSON.stringify(Array.from({ length: 40 }, (_, i) => { try { const p = (window as any).hill.place({ at: 'plot', plot: i }); return p && [i, Math.round(p.x), Math.round(p.y)] } catch { return null } }).filter(Boolean))))
-      if (verb === 'cell' || verb === 'overcell') { // участок по номеру: ряд за рядом слева направо
+      if (verb === 'do') { // do b 1 14, station 3, end: ходы из sim.ts настоящей мышью
+        const idle = async () => { await page.waitForTimeout(150); for (let i = 0; i < 400 && await page.evaluate(() => (window as any).game.playing); i++) await page.waitForTimeout(80) }
+        const tap = async (n: number) => { const at = await spot(n); await page.mouse.move(at[0], at[1], { steps: 3 }); await page.waitForTimeout(120); await page.mouse.down(); await page.mouse.up(); await idle() }
+        const key: Record<string, string> = { dig: 'q', move: 'w', refresh: 'e', fort: 'r', station: 't', shaft: 't', cap: 'y', hire: 'h' }
+        for (const x of arg.split(',').map((t) => t.trim())) {
+          const [v, a, b] = x.split(/\s+/), before = await page.evaluate(() => JSON.stringify([(window as any).game.state.nextUid, (window as any).game.state.labor, (window as any).game.state.generation, (window as any).game.state.coins, (window as any).game.state.finds, (window as any).game.state.phase, !!(window as any).game.state.choice]))
+          if (v === 'b') { await page.keyboard.press(a!); await page.waitForTimeout(150); await tap(+b!) }
+          else if (v === 'end') { await page.keyboard.press('Space'); await page.waitForTimeout(300); await idle() }
+          else if (key[v!]) { await page.keyboard.press(key[v!]!); await page.waitForTimeout(150); if (a) await tap(+a); if (b) await tap(+b); await idle(); if (a) { await page.keyboard.press(key[v!]!); await page.waitForTimeout(120) } }
+          else say('НЕ УМЕЮ', x)
+          const after = await page.evaluate(() => JSON.stringify([(window as any).game.state.nextUid, (window as any).game.state.labor, (window as any).game.state.generation, (window as any).game.state.coins, (window as any).game.state.finds, (window as any).game.state.phase, !!(window as any).game.state.choice]))
+          if (after === before) { say('НЕ СРАБОТАЛО', x, after); await shot('tester/fail-' + v) }
+        }
+      } else if (verb === 'reload') { // выйти и открыть игру заново, забег остаётся в браузере
+        await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(2500)
+      } else if (verb === 'load') { // load имя: сохранение из .shots/tester/saves, дальше настоящая мышь
+        await page.evaluate((x) => {
+          (window as any).game.load(x)
+        }, JSON.parse(readFileSync(`.shots/tester/saves/${arg}.json`, 'utf8')))
+        await page.waitForTimeout(1800)
+      } else if (verb === 'speed') { // speed 1|2|4: щёлкать клавишей F, пока не станет нужная
+        for (let i = 0; i < 4; i++) { if (await page.evaluate((n) => [...document.querySelectorAll('button')].some((b) => b.textContent === '×' + n && b.offsetParent), arg)) break; await page.keyboard.press('f'); await page.waitForTimeout(200) }
+      } else if (verb === 'best') { // прогноз над всеми участками для каждого лотка, лучшие шесть
+        const n = await page.evaluate(() => { const s = (window as any).game.state; return { t: s.trays.map((t: any) => t.id + (t.gift ? '(' + t.gift.kind + ')' : '')), p: s.width * s.height } })
+        for (let t = 0; t < n.t.length; t++) {
+          await page.keyboard.press(String(t + 1)); await page.waitForTimeout(150)
+          const got: [number, string][] = []
+          for (let i = 0; i < n.p; i++) {
+            const at = await spot(i)
+            await page.mouse.move(at[0], at[1]); await page.waitForTimeout(70)
+            const text = await page.evaluate(() => document.body.innerText)
+            const m = /принесёт\s+[\d\s]+?\s*([+−])([\d\u00a0\u202f ]+)/.exec(text), f = /Финал добавит\s+[\d\s]+?\s*([+−])([\d\u00a0\u202f ]+)/.exec(text)
+            if (m) got.push([(m[1] === '−' ? -1 : 1) * Number(m[2].replace(/\D/g, '')), `${i}: ${m[1]}${m[2].trim()}${f ? ` (финал ${f[1]}${f[2].trim()})` : ''}`])
+          }
+          await page.keyboard.press(String(t + 1)); await page.waitForTimeout(100)
+          say(`${t + 1} ${n.t[t]} → ` + got.sort((a, b) => b[0] - a[0]).slice(0, 6).map((x) => x[1]).join(', '))
+        }
+        await page.mouse.move(800, 40)
+      } else if (verb === 'end') { // end [имя шаг_мс снимков]: завершить поколение, засечь показ, сверить табло
+        const read = () => page.evaluate(() => { const s = (window as any).game.state, t = document.body.innerText; return { glory: s.glory, epoch: s.epoch, gen: s.generation, phase: s.phase, plaque: /принесёт\s+([\d\s]+)/i.exec(t)?.[1]?.replace(/\D/g, ''), finale: /Финал добавит\s+([\d\s]+)/.exec(t)?.[1]?.replace(/\D/g, ''), n: (window as any).testerLog?.length ?? 0 } })
+        await page.mouse.move(800, 40); await page.waitForTimeout(250)
+        const a = await read()
+        await page.keyboard.press('Space')
+        for (let i = 0; i < +(rest[2] ?? 0); i++) { await page.waitForTimeout(+rest[1]); await shot(`tester/${rest[0]}-${i}`) }
+        await page.waitForTimeout(300)
+        for (let i = 0; i < 600 && await page.evaluate(() => (window as any).game.playing); i++) await page.waitForTimeout(100)
+        const b = await read()
+        const log = await page.evaluate((n) => { const l = (window as any).testerLog ?? []; return l.slice(n).map((x: any) => [x.at, x.type]) }, a.n) as [number, string][]
+        const t0 = log.find((x) => x[1] === 'ПОКАЗ')?.[0] ?? 0, marks = log.filter((x, i) => i === 0 || log[i - 1]![1] !== x[1]).map((x) => `${x[1]} ${((x[0] - t0) / 1000).toFixed(1)}`)
+        say(`эпоха ${a.epoch}, поколение ${a.gen}: было ${a.glory}, табло ${a.plaque}, финал ${a.finale ?? 'нет'}; стало ${b.glory} (${b.phase}, эпоха ${b.epoch}, поколение ${b.gen})\n   ` + marks.join(', '))
+        await page.waitForTimeout(600)
+      } else if (verb === 'cell' || verb === 'overcell') { // участок по номеру: ряд за рядом слева направо
         const at = await spot(+rest[0])
         await page.mouse.move(at[0], at[1], { steps: 4 })
         if (verb === 'cell') { await page.waitForTimeout(120); await page.mouse.down(); await page.waitForTimeout(40); await page.mouse.up() }
@@ -117,13 +178,14 @@ export default async function (page: Page, shot: (name: string) => Promise<void>
       if (['cell', 'click', 'plot', 'text', 'key'].includes(verb)) await page.waitForTimeout(700)
     }
   }
-  const start = Date.now()
+  const start = Date.now(), quick = !!process.env.QUICK // на быстрой дорожке команду снимают через 45 секунд
   let quiet = start
   rmSync('.shots/tester/in', { force: true })
   writeFileSync('.shots/tester/alive', String(process.pid))
   try {
-    await run(list); await save(); answer()
-    while (Date.now() - start < 165_000 && Date.now() - quiet < 40_000) {
+    try { await run(list) } catch (e) { say('СБОЙ', String(e).slice(0, 300)) }
+    await save(); answer()
+    while (Date.now() - start < (quick ? 24_000 : 165_000) && Date.now() - quiet < (quick ? 12_000 : 40_000)) {
       if (!existsSync('.shots/tester/in')) { await page.waitForTimeout(100); continue }
       const next = readFileSync('.shots/tester/in', 'utf8')
       rmSync('.shots/tester/in')
