@@ -45,7 +45,7 @@ export function createDirector(desk: Desk, screens: Screens) {
 
   game.on('journal', ({ event: e }) => {
     const s = game.state!
-    if (run !== s.config.seed) { run = s.config.seed; best = null }
+    fresh()
     if (e.type === 'doomStruck') { laid = []; lost = [] }
     if (e.type === 'buried' && e.reason === 'doom') laid.push(e.ruin)
     if (e.type === 'buildingLost') { const id = names.get(e.uid); if (id) lost.push(id) }
@@ -56,7 +56,9 @@ export function createDirector(desk: Desk, screens: Screens) {
   })
   // Номер предмета говорит, какое здание погибло: к этому моменту в состоянии его уже нет.
   const names = new Map<number, string>(), at = new Map<number, string>()
-  const remember = () => { if (game.playing) return; at.clear(); game.state?.plots.forEach((p, i) => { if (p.building) { names.set(p.building.uid, p.building.id); at.set(i, p.building.id) } }) }
+  /** Новый забег: рекорд здания считаем заново. */
+  const fresh = () => { const seed = game.state?.config.seed ?? ''; if (run !== seed) { run = seed; best = null } }
+  const remember = () => { if (game.playing) return; fresh(); at.clear(); for (const b of game.city) { const id = game.state?.plots[b.plot]?.building?.id; if (id && b.glory > (best?.glory ?? 0)) best = { id, glory: b.glory, era: game.state!.epoch } } game.state?.plots.forEach((p, i) => { if (p.building) { names.set(p.building.uid, p.building.id); at.set(i, p.building.id) } }) }
 
   // Реставрация: лавка уступает место холму, после покупки возвращается.
   let restored = 0

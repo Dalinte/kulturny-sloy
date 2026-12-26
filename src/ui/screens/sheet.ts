@@ -41,3 +41,13 @@ export function findCard(id: FindId, owned: readonly FindId[], ...foot: Paramete
       set && h('span', { class: 'find-set' }, `Набор «${set.name}», ${have} из 3. `, rich(describe(set.text, set.effects))), ...foot),
   ]
 }
+
+/** Выбор зависит от города, а экран его закрыл: кнопка убирает экран, пока игрок рассматривает холм и керн. */
+export function peek(sheet: () => HTMLElement) {
+  return plate('leather', 'Посмотреть на холм', () => {
+    const el = sheet(), back = plate('enamel', 'Вернуться к выбору', () => { el.classList.remove('peek'); back.remove() }, { cls: 'peek-back' })
+    el.classList.add('peek')
+    el.parentElement?.append(back)
+    back.focus({ preventScroll: true })
+  }, { cls: 'small peek-go', icon: 'layers' })
+}

@@ -96,7 +96,8 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
   addEventListener('keydown', (e) => {
     if (!game.state || hud.covered() || confirm.open || e.ctrlKey || e.metaKey || e.altKey) return
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { if (!e.repeat) game.openLayers(true); return }
-    if (e.repeat) return
+    // Игрок только подсматривает за холмом с экрана выбора: дела ждут, пока он не вернётся.
+    if (e.repeat || root.querySelector('.peek')) return
     if (/^Digit[1-9]$/.test(e.code)) { const i = Number(e.code.slice(5)) - 1; if (view?.trays[i] && !game.playing) game.take({ kind: 'tray', tray: i }); return }
     // Фокус снимаем: иначе пробел заодно нажмёт кнопку, по которой щёлкнули раньше.
     if (e.code === 'Space') { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); (el.querySelector('.wheel') as HTMLButtonElement).click(); return }

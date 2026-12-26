@@ -12,7 +12,7 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
     await page.mouse.move(p.x - 5, p.y); await page.mouse.move(p.x, p.y); await wait(220)
   }
   await page.waitForFunction('window.ready === true')
-  await page.evaluate(`localStorage.setItem('settings', JSON.stringify({ music: 0, sfx: 0, speed: 1, calm: false, hints: false }))`)
+  await page.evaluate(`localStorage.setItem('settings', JSON.stringify({ music: 0, sfx: 0, speed: 1, calm: false, hints: false }))`); await page.reload(); await page.waitForFunction('window.ready === true')
   await part('legend', async () => { await page.evaluate(`void window.playJournal('legend')`); await wait(1500) })
   await part('raid', async () => { await page.evaluate(`void window.playJournal('raid')`); await wait(1900) })
   await part('layers', async () => { await open('medieval-5'); await page.keyboard.down('Shift'); await wait(1100) })

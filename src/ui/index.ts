@@ -56,7 +56,7 @@ export const createUi: CreateUi = (root, game, hill) => {
     else for (const name of ['camp', 'museum', 'title'] as const) { const s = open.get(name); if (s) screens.close(s.el) }
   }
   game.on('change', () => { settle(); for (const s of open.values()) s.draw?.() })
-  hud.covered = () => screens.open
+  hud.covered = () => screens.open && !root.querySelector('.peek')
   hud.onPause = () => go('pause')
   hud.onCatalog = () => go('catalog')
   screens.onEscape = () => { if (game.state) go('pause') }

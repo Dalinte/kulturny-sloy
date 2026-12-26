@@ -102,7 +102,7 @@ button.tray[aria-pressed=true] .tray-model{translate:0 -.5rem;scale:1.07}
 .pocket-tool{position:absolute;left:50%;top:-1.55rem;width:3.7rem;height:3.7rem;margin-left:-1.85rem;transition:translate .18s cubic-bezier(.3,1.4,.5,1),rotate .18s;filter:drop-shadow(0 .15rem .15rem #0008)}
 .pocket-name{position:absolute;left:0;right:0;bottom:1.12rem;text-align:center;font-size:var(--fs-s);font-weight:600;line-height:1;text-shadow:0 1px 2px #2a0f00,0 0 4px #2a0f00}
 .pocket-cost .ic{position:absolute;right:.15rem;top:-.35rem;width:1.45rem;height:1.45rem;filter:drop-shadow(0 .1rem .1rem #000)}
-.pocket-cost i{position:absolute;left:50%;bottom:-.28rem;translate:-50% 0;font-style:normal;font-size:var(--fs-s);line-height:1.1;padding:0 .5rem .08rem;border-radius:.6rem;background:#2f6b48;color:#e9ffe9;box-shadow:0 .1rem .2rem #0009}
+.pocket-cost i{position:absolute;left:50%;bottom:-.1rem;translate:-50% 0;font-style:normal;font-size:var(--fs-s);line-height:1.1;padding:0 .5rem .08rem;border-radius:.6rem;background:#2f6b48;color:#e9ffe9;box-shadow:0 .1rem .2rem #0009}
 .pocket kbd{position:absolute;left:.3rem;top:-.1rem;opacity:.85;text-shadow:0 1px 2px #000,0 0 4px #000}
 .pocket:hover .pocket-tool{translate:0 -.6rem;rotate:-4deg}.pocket:active .pocket-tool{translate:0 .1rem}
 .pocket[aria-pressed=true] .pocket-tool{translate:0 -1.3rem;filter:drop-shadow(0 0 .5rem #ffd76a) drop-shadow(0 0 .2rem #fff2b8)}

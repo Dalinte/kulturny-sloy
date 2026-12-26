@@ -4,7 +4,7 @@ import { pic } from '../art.ts'
 import { h, plural } from '../dom.ts'
 import { find } from '../info.ts'
 import { sellText } from '../hud/showcase.ts'
-import { byNumber, findCard, plate, type Desk, type Sheet } from './sheet.ts'
+import { byNumber, findCard, peek, plate, type Desk, type Sheet } from './sheet.ts'
 
 /** Ящик с соломой: выбрать одну находку. Витрина полна: сначала решить, что продать. */
 export function findScreen(desk: Desk): Sheet {
@@ -31,6 +31,7 @@ export function findScreen(desk: Desk): Sheet {
     }
   }
   draw()
+  el.append(peek(() => el))
   byNumber(el, '.find-item')
   return { el, closable: false, done: () => game.state?.choice !== choice && !game.playing }
 }

@@ -91,7 +91,7 @@ button.niche:hover:not(:disabled) .find-pic img{scale:1.08}button.niche:hover:no
 .result-frame{position:absolute;inset:0;background:url(/ui/screens/victory.webp) center/100% 100% no-repeat}
 .lost .result-frame{filter:saturate(.35) brightness(.72)}
 /* Заголовок высечен на плите поверх карниза: ниша целиком остаётся холму. */
-.result-head{position:absolute;left:50%;top:.6%;translate:-50% 0;min-width:44rem;max-width:66rem;padding:.7rem 2.4rem .9rem;text-align:center;filter:drop-shadow(0 .5rem .6rem #000a)}
+.result-head{position:absolute;left:50%;top:.4%;translate:-50% 0;min-width:44rem;max-width:66rem;padding:.7rem 2.4rem .9rem;text-align:center;filter:drop-shadow(0 .5rem .6rem #000a)}
 .result-head h1{font-size:max(28px,3.5rem);color:#5a3d1d;text-shadow:0 .1rem 0 #fff2d0,0 -.06rem 0 #3a2410}.result-head p{font-size:var(--fs-m);margin-top:.15rem}.lost .result-head{filter:saturate(.45) drop-shadow(0 .5rem .6rem #000a)}
 .ended .hud{opacity:0;visibility:hidden}
 .opened{position:absolute;right:3.4%;top:15%;width:21rem;padding:.5rem .7rem .7rem .9rem;font-size:var(--fs-s);line-height:1.3;rotate:1.6deg;filter:drop-shadow(0 .5rem .7rem #0009);animation:ask .4s 1.2s backwards}.opened h2{font-size:var(--fs-m);padding-left:1.5rem}.opened ul{margin:.3rem 0 0;padding-left:1.3rem}
@@ -107,4 +107,8 @@ button.niche:hover:not(:disabled) .find-pic img{scale:1.08}button.niche:hover:no
 .tickets-total{display:flex;justify-content:space-between;align-items:center;margin-top:.45rem;padding-top:.35rem;border-top:.1rem solid #b98a3d;font:400 var(--fs-m)/1 var(--title)}.tickets-total b{display:inline-flex;align-items:center;gap:.3rem;font-size:max(26px,2.8rem)}.tickets-total .ic{width:3rem;height:3rem}
 .result-go{display:grid;gap:.6rem}.plate.big{min-height:4.4rem;font-size:max(18px,1.9rem)}
 .instant{opacity:1;transition:none}
-.result-face{position:absolute;left:-5.4rem;top:50%;width:9.4rem;height:9.4rem;margin-top:-4.7rem;filter:drop-shadow(0 .4rem .5rem #000a)}
+.result-head:has(.result-face){padding-left:5.6rem}.result-face{position:absolute;left:-4.6rem;top:50%;width:9.4rem;height:9.4rem;margin-top:-4.7rem;filter:drop-shadow(0 .4rem .5rem #000a)}
+.peek-go{position:absolute;right:2.2%;top:3%;z-index:3}.omens .peek-go{right:13.5%}
+.screen.peek{opacity:0;pointer-events:none}.screen.peek *{pointer-events:none!important}
+.peek-back{position:absolute;left:50%;top:1rem;transform:translateX(-50%);z-index:70}
+#ui:has(.screen.peek) :is(.trays,.belt,.wheel,.summon,.corner) *,#ui:has(.screen.peek) :is(.wheel,.summon){pointer-events:none!important}

@@ -4,7 +4,7 @@ import { h, num, plural } from '../dom.ts'
 import { GIFT_ICON, giftText } from '../hud/trays.ts'
 import { building, doom, doomSigns, doomTip, era, ruinTip } from '../info.ts'
 import { tip } from '../tip.ts'
-import { byNumber, plate, stage, type Desk, type Sheet } from './sheet.ts'
+import { byNumber, peek, plate, stage, type Desk, type Sheet } from './sheet.ts'
 
 export interface EpochEnd {
   record: EpochRecord
@@ -62,5 +62,6 @@ export function omensScreen(desk: Desk, end: EpochEnd, finish: () => void): Shee
   draw()
   byNumber(el, 'button.omen')
   const choosing = game.state!.phase === 'omen'
+  if (choosing) el.append(peek(() => el))
   return { el, closable: false, done: () => choosing && game.state?.phase !== 'omen' }
 }

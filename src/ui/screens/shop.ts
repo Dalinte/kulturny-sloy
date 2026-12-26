@@ -6,7 +6,7 @@ import { building, buildingTip, find, findTip, tradition } from '../info.ts'
 import { sellText } from '../hud/showcase.ts'
 import { pulse } from '../hud/ctx.ts'
 import { tip } from '../tip.ts'
-import { findCard, plate, stage, type Desk, type Sheet } from './sheet.ts'
+import { findCard, peek, plate, stage, type Desk, type Sheet } from './sheet.ts'
 
 /** Лавка антиквара: пять ниш с товаром, на прилавке звонок, кошелёк и своя витрина. */
 export function shopScreen(desk: Desk): Sheet {
@@ -68,5 +68,6 @@ export function shopScreen(desk: Desk): Sheet {
       again, plate('enamel', 'Начать новую эпоху', () => void game.send({ type: 'leaveShop' }), { cls: 'leave' }))
   }
   draw()
+  el.append(peek(() => el))
   return { el, draw, closable: false, done: () => game.state?.phase !== 'shop' }
 }
