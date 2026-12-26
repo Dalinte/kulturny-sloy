@@ -10,6 +10,31 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 /** Материалы с одним именем во всех файлах это один материал. */
 const shared = new Map<string, THREE.Material>([['glow', glow]])
 
+/**
+ * Сжатые модели хранят вершины целыми числами, а настоящий размер и место лежат во вложенном узле.
+ * Сцена местами берёт геометрию без узлов, поэтому сразу переводим вершины в координаты самой модели.
+ */
+function unpack(root: THREE.Object3D) {
+  root.updateMatrixWorld(true)
+  const home = root.matrixWorld.clone().invert(), own = new THREE.Matrix4(), v = new THREE.Vector3(), same = new THREE.Matrix4()
+  const list: THREE.Mesh[] = []
+  root.traverse((o) => { if (o instanceof THREE.Mesh && o !== root) list.push(o) })
+  for (const mesh of list) {
+    own.multiplyMatrices(home, mesh.matrixWorld)
+    const from = mesh.geometry.attributes.position!
+    if (!own.equals(same) || !(from.array instanceof Float32Array)) {
+      const to = new Float32Array(from.count * 3), g = mesh.geometry.clone()
+      for (let i = 0; i < from.count; i++) v.fromBufferAttribute(from, i).applyMatrix4(own).toArray(to, i * 3)
+      g.setAttribute('position', new THREE.BufferAttribute(to, 3))
+      g.computeBoundingBox()
+      g.computeBoundingSphere()
+      mesh.geometry = g
+    }
+    mesh.position.set(0, 0, 0); mesh.quaternion.identity(); mesh.scale.set(1, 1, 1)
+    if (mesh.parent !== root) root.add(mesh)
+  }
+}
+
 /** Наборы моделей: один .glb содержит много именованных узлов, каждый узел это модель. */
 export class Models {
   private readonly nodes = new Map<string, THREE.Object3D>()
@@ -20,6 +45,7 @@ export class Models {
       const { scene } = await loader.loadAsync(url)
       for (const node of [...scene.children]) {
         node.position.set(0, 0, 0)
+        unpack(node)
         node.traverse((o) => {
           if (!(o instanceof THREE.Mesh)) return
           o.castShadow = o.receiveShadow = true
