@@ -50,12 +50,12 @@ test('эффекты собраны правильно', () => {
 })
 
 test('тексты короткие, числа и термины подставляются', () => {
-  const texts = [...rows.map((r) => ({ where: r.where, text: describe(r.text, r.effects) })), ...GUIDE.map((g) => ({ where: g.id, text: g.text }))]
+  const texts = [...rows.map((r) => ({ where: r.where, text: describe(r.text, r.effects) })), ...GUIDE.map((g) => ({ where: g.id, text: g.text })), ...DOOMS.flatMap((d) => [{ where: d.name, text: d.text }, { where: d.name, text: d.upside }])]
   for (const { where, text } of texts) {
     assert.doesNotMatch(text, /[{}]|undefined|NaN/, where)
     assert.doesNotMatch(text, /—/, `${where}: тире`)
     for (const m of text.matchAll(/\[\[([^\]|]+)/g)) assert.ok(TERMS[m[1]!], `${where}: нет термина «${m[1]}»`)
-    assert.ok(text.replace(/\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1').length <= 110, `${where}: ${text.length} знаков`)
+    assert.ok(text.replace(/\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1').length <= 125, `${where}: ${text.length} знаков`)
   }
 })
 

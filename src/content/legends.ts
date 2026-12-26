@@ -51,7 +51,7 @@ export const LEGENDS: readonly LegendDef[] = [
     effects: [{ do: 'fortify', n: 1 }, { do: 'power', n: 6 }],
   },
   {
-    id: 'virginSoil', name: 'Нетронутая земля', need: 'Ни одной руины под зданием с третьей эпохи',
+    id: 'virginSoil', name: 'Нетронутая земля', need: 'Третья эпоха или позже, под зданием нет руин',
     text: 'Здание получает +{0}% славы и ещё +{1}% за каждую раскопанную руину.',
     if: [{ count: { stat: 'epoch' }, min: 3 }, { count: { of: 'ruins' }, max: 0 }],
     effects: [{ do: 'bonus', n: 20 }, { do: 'bonus', n: 10, per: { stat: 'dug' } }],

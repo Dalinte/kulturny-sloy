@@ -21,9 +21,9 @@ export const HILLS: readonly HillDef[] = [
 
 /** Ступень включает все предыдущие. Открывается победой на прошлой ступени того же холма. */
 export const STEPS: readonly StepDef[] = [
-  { step: 1, name: 'Придирчивый смотритель', text: 'Цели эпох выше на {0}%.', effects: [{ do: 'rule', rule: 'goal', n: 15 }] },
+  { step: 1, name: 'Придирчивый смотритель', text: 'Цели эпох выше на {0}%.', effects: [{ do: 'rule', rule: 'goal', n: 8 }] },
   { step: 2, name: 'Скупые поставщики', text: 'Дары в лотках попадаются вдвое реже, неистраченный труд не приносит монет.', effects: [{ do: 'rule', rule: 'giftChance', n: -18 }, { do: 'rule', rule: 'laborCoins', n: -1 }] },
   { step: 3, name: 'Смутные времена', text: 'Набеги идут сразу с двух сторон, цены в лавке выше на {1}%.', effects: [{ do: 'rule', rule: 'raidSides', n: 1 }, { do: 'rule', rule: 'prices', n: 25 }] },
   { step: 4, name: 'Воля неба', text: 'Катастрофу больше нельзя выбрать.', effects: [{ do: 'rule', rule: 'omens', n: -1 }] },
-  { step: 5, name: 'Суд истории', text: 'Цели эпох выше ещё на {0}%, витрина вмещает на одну [[находка|находку]] меньше.', effects: [{ do: 'rule', rule: 'goal', n: 25 }, { do: 'rule', rule: 'slots', n: -1 }] },
+  { step: 5, name: 'Суд истории', text: 'Цели эпох выше ещё на {0}%, витрина вмещает на одну [[находка|находку]] меньше.', effects: [{ do: 'rule', rule: 'goal', n: 12 }, { do: 'rule', rule: 'slots', n: -1 }] },
 ]

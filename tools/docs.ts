@@ -15,7 +15,7 @@ const parts = [
   table('Находки', ['Находка', 'Редкость', 'Набор', 'Что делает'], FINDS.map((f) => [f.name, RARITY[f.rarity], FIND_SETS.find((s) => s.id === f.set)?.name ?? '', say(f)])),
   table('Наборы находок', ['Набор', 'Когда собраны все три'], FIND_SETS.map((s) => [s.name, say(s)])),
   table('Легенды места', ['Легенда', 'Что собрать', 'Что даёт'], LEGENDS.map((l) => [l.name, l.need, say(l)])),
-  table('Катастрофы', ['Катастрофа', 'Что случится', 'Чем полезна'], DOOMS.map((d) => [d.name, d.text, d.upside])),
+  table('Катастрофы', ['Катастрофа', 'Что случится', 'Чем полезна'], DOOMS.map((d) => [d.name, plain(d.text), plain(d.upside)])),
   table('Рельеф', ['Рельеф', 'Что даёт'], TERRAIN.map((t) => [t.name, say(t)])),
   table('Ступени сложности', ['Ступень', 'Имя', 'Что меняет'], STEPS.map((s) => [s.step, s.name, say(s)])),
   ...HALLS.map((h) => table(h.name, ['Экспонат', 'Билеты', 'После чего', 'Что открывает'], EXHIBITS.filter((x) => x.hall === h.id).map((x) => [x.name, x.price, x.after.map((a) => EXHIBITS.find((y) => y.id === a)!.name).join(', ') || 'сразу', x.text]))),

@@ -51,6 +51,8 @@ export const SHOP_FINDS = 3
 export const FIND_WEIGHT: Record<Rarity, number> = { common: 60, rare: 30, legendary: 10 }
 /** Раскоп даёт выбор из стольких находок, сколько эпох прошло, но не больше этого числа. */
 export const DIG_CHOICE_MAX = 3
+/** Монеты за раскоп, когда все находки уже выпали. */
+export const DIG_EMPTY_COINS = 3
 
 /** Монеты за эпоху: основа и по одной за каждые OVER_STEP процентов сверх цели. */
 export const EPOCH_COINS = { base: 4, overStep: 20, overMax: 5 }
