@@ -43,7 +43,7 @@ export function campScreen(desk: Desk): Sheet {
       const open = owned(x.from), best = game.profile.hills[x.id], on = x.id === hill
       const b = h('button', { class: `mockup${open ? '' : ' locked'}`, 'aria-pressed': String(on), 'aria-disabled': String(!open), style: { left: `${STANDS[i]}%` }, onclick: () => { if (open) { hill = x.id; draw() } } },
         h('span', { class: 'mockup-light' }), pic(`exhibits/${['hillKnoll', 'hillRiver', 'hillOre'][i]}`),
-        h('span', { class: 'mockup-label' }, h('b', null, x.name), open
+        h('span', { class: 'mockup-label' }, on && h('span', { class: 'mockup-seal' }, icon('star')), h('b', null, x.name), open
           ? [h('span', null, `${x.epochs} ${plural(x.epochs, 'эпоха', 'эпохи', 'эпох')} и ${x.width * x.height} ${plural(x.width * x.height, 'участок', 'участка', 'участков')}`), best && h('span', { class: 'mockup-best' }, best.won && icon('star'), `Рекорд ${num(best.best)}`)]
           : h('span', null, 'Откроется в музее')))
       tip(b, () => ({ title: x.name, text: open ? `${x.text} Эпоха длится ${x.generations} поколений.` : where(x.from!), foot: open ? `Победа принесёт ${x.tickets} ${plural(x.tickets, 'билет', 'билета', 'билетов')}.` : undefined }))
