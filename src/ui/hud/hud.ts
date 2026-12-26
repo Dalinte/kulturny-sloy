@@ -3,12 +3,12 @@ import { settings, set } from '../../app/settings.ts'
 import type { GameEvent } from '../../core/types.ts'
 import { h } from '../dom.ts'
 import { buildingTip } from '../info.ts'
-import { hideTip, showTip } from '../tip.ts'
+import { hideTip, showTip, tip } from '../tip.ts'
 import { patch, viewOf, type View } from '../view.ts'
 import { createBelt, blocked, slots, useDeed } from './belt.ts'
 import { createCore, sums } from './core.ts'
 import { pulse, type Ctx, type Thing } from './ctx.ts'
-import { createAim, createNotices, type Confirm } from './notes.ts'
+import { createAim, createHand, createNotices, type Confirm } from './notes.ts'
 import { createPlaque } from './plaque.ts'
 import { createShowcase } from './showcase.ts'
 import { createTrays } from './trays.ts'
@@ -25,9 +25,9 @@ export interface Hud {
 
 /** Стол археолога вокруг холма: предметы, клавиши и связь с журналом. */
 export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm: Confirm): Hud {
-  const notices = createNotices(), aim = createAim(), core = createCore(), trays = createTrays(), belt = createBelt()
+  const notices = createNotices(), aim = createAim(), hand = createHand(), core = createCore(), trays = createTrays(), belt = createBelt()
   const wheel = createWheel(confirm), plaque = createPlaque(), showcase = createShowcase(confirm)
-  const things: Thing[] = [showcase, core, trays, belt, wheel, plaque, aim, notices as unknown as Thing]
+  const things: Thing[] = [showcase, core, trays, belt, wheel, plaque, aim, hand, notices as unknown as Thing]
   const speed = h('button', { class: 'round speed', 'aria-label': 'Скорость показа' }), undo = h('button', { class: 'round undo', 'aria-label': 'Отменить' }), menu = h('button', { class: 'round menu', 'aria-label': 'Пауза' })
   const el = h('div', { class: 'hud' }, h('div', { class: 'desk' }), things.map((t) => t.el), h('div', { class: 'corner' }, undo, speed, menu))
   let view: View | null = null, playingWas = false
@@ -82,6 +82,9 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
 
   // ───── Клавиши ─────
   undo.addEventListener('click', () => game.undo())
+  tip(undo, () => ({ title: 'Отменить', text: 'Возвращает холм на шаг назад. Раскоп, новые лотки и конец поколения отменить нельзя.', foot: 'Клавиша Z' }))
+  tip(speed, () => ({ title: 'Скорость показа', text: 'Ускоряет подсчёт славы и катастрофы.', foot: 'Клавиша F' }))
+  tip(menu, () => ({ title: 'Пауза', foot: 'Клавиша Esc' }))
   const nextSpeed = () => set({ speed: settings.speed === 1 ? 2 : settings.speed === 2 ? 4 : 1 })
   speed.addEventListener('click', nextSpeed)
   menu.addEventListener('click', () => hud.onPause())

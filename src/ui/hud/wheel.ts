@@ -47,6 +47,8 @@ export function createWheel(confirm: (text: string, ok: string, act: () => void,
   function end() {
     const { game, state } = ctx
     if (game.playing) return game.skip()
+    // Реставрация идёт из лавки: колесо возвращает к прилавку.
+    if (state.phase !== 'build') return game.take(null)
     if (!state.built && state.trays.length) return confirm('Здание ещё не поставлено. Завершить поколение без постройки?', 'Завершить', () => void game.send({ type: 'endGeneration' }), button)
     void game.send({ type: 'endGeneration' })
   }
@@ -57,6 +59,7 @@ export function createWheel(confirm: (text: string, ok: string, act: () => void,
   })
   tip(button, () => {
     const { view } = ctx, last = view.generation >= view.generations
+    if (ctx.state.phase !== 'build') return null
     return { title: `${eraName(view.epoch)}, поколение ${view.generation} из ${view.generations}`, text: last ? 'Город в последний раз принесёт [[слава|славу]], и придёт катастрофа.' : 'Заверши поколение, и город принесёт [[слава|славу]].', foot: 'Клавиша Пробел' }
   }, 420)
   tip(sign, () => doomTip(ctx.view.doom.id, ctx.view.epoch === ctx.view.epochs ? 'Это последняя катастрофа забега.' : undefined))
@@ -72,7 +75,7 @@ export function createWheel(confirm: (text: string, ok: string, act: () => void,
       const { view, game, state } = c, left = view.generations - view.generation, last = left <= 0
       keyed(face, `${view.epoch}/${view.generation}/${view.generations}`, () => [disc(view.epoch), rim(view.generation, view.generations) as unknown as Node])
       hub.replaceChildren(h('b', null, view.generation), h('small', null, `из ${view.generations}`))
-      word.textContent = game.playing ? 'Пропустить показ' : last ? 'Встретить катастрофу' : 'Завершить поколение'
+      word.textContent = game.playing ? 'Пропустить показ' : state.phase === 'shop' ? 'Вернуться в лавку' : last ? 'Встретить катастрофу' : 'Завершить поколение'
       button.classList.toggle('ready', !game.playing && view.built)
       button.classList.toggle('busy', game.playing)
 

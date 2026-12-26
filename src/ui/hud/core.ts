@@ -78,6 +78,7 @@ export function createCore(): Thing {
       for (const q of parts) if (q.from.at === 'ruin' && q.from.plot === plot) by.set(q.from.layer, [...(by.get(q.from.layer) ?? []), q])
       soil.style.setProperty('--rows', String(size))
       soil.classList.toggle('tight', size > 5)
+      soil.classList.toggle('empty', full === 0)
       const key = JSON.stringify([plot, rows.map((r) => [r.n, r.ruin?.uid, r.ruin?.star, by.has(r.layer)]), p.shaft])
       keyed(soil, key, () => rows.map((r) => {
         const b = r.ruin && building(r.ruin.id), helps = by.has(r.layer)

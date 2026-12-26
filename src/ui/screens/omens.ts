@@ -4,7 +4,7 @@ import { h, num, plural } from '../dom.ts'
 import { GIFT_ICON, giftText } from '../hud/trays.ts'
 import { building, doom, doomSigns, doomTip, era, ruinTip } from '../info.ts'
 import { tip } from '../tip.ts'
-import { plate, stage, type Desk, type Sheet } from './sheet.ts'
+import { byNumber, plate, stage, type Desk, type Sheet } from './sheet.ts'
 
 export interface EpochEnd {
   record: EpochRecord
@@ -60,6 +60,7 @@ export function omensScreen(desk: Desk, end: EpochEnd, finish: () => void): Shee
     else altar.replaceChildren(h('h2', null, `${era(s.epoch).name} закончится так`), h('div', { class: 'omen-row' }, omen(s.doom, null)), plate('enamel', s.phase === 'shop' ? 'Зайти к антиквару' : 'Начать новую эпоху', finish, { cls: 'omen-go' }))
   }
   draw()
+  byNumber(el, 'button.omen')
   const choosing = game.state!.phase === 'omen'
   return { el, closable: false, done: () => choosing && game.state?.phase !== 'omen' }
 }

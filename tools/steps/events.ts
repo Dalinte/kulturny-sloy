@@ -1,0 +1,22 @@
+import type { Page } from 'playwright-core'
+
+// Живые моменты: легенда, набег, раздвинутые слои, инструмент в руке, прицел над руинами, покупка в музее. EVENTS=layers,tool выбирает часть.
+export default async (page: Page, shot: (name: string) => Promise<void>) => {
+  page.setDefaultTimeout(4000)
+  const prefix = process.env.SHOT_PREFIX ?? '', wait = (ms: number) => page.waitForTimeout(ms), only = process.env.EVENTS?.split(',')
+  const part = async (name: string, act: () => Promise<void>) => { if (!only || only.includes(name)) { await act(); await shot(`${prefix}ui-${name}`) } }
+  const open = async (name: string) => { await page.evaluate('window.game.skip()'); await page.waitForFunction('!window.game.playing'); await page.evaluate(`window.openState('${name}')`); await wait(350) }
+  const over = async (plot: number) => {
+    const p = (await page.evaluate(`(() => { const p = window.hill.place({ at: 'plot', plot: ${plot} }); return p && { x: p.x + (p.w ?? 0) / 2, y: p.y + (p.h ?? 0) / 2 } })()`)) as { x: number; y: number }
+    await page.mouse.move(p.x - 5, p.y); await page.mouse.move(p.x, p.y); await wait(220)
+  }
+  await page.waitForFunction('window.ready === true')
+  await page.evaluate(`localStorage.setItem('settings', JSON.stringify({ music: 0, sfx: 0, speed: 1, calm: false, hints: false }))`)
+  await part('legend', async () => { await page.evaluate(`void window.playJournal('legend')`); await wait(1500) })
+  await part('raid', async () => { await page.evaluate(`void window.playJournal('raid')`); await wait(1900) })
+  await part('layers', async () => { await open('medieval-5'); await page.keyboard.down('Shift'); await wait(1100) })
+  if (!only || only.includes('layers')) await page.keyboard.up('Shift')
+  await part('tool', async () => { await open('medieval-5'); await page.keyboard.press('KeyW'); await over(1) })
+  await part('aim', async () => { await open('medieval-5'); await page.keyboard.press('Digit1'); await over(12) })
+  await part('look', async () => { await open('medieval-5'); await over(0); await wait(700) })
+}

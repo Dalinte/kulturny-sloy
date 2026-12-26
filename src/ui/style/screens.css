@@ -61,7 +61,7 @@ h1,h2{margin:0;font:400 var(--fs-xl)/1.06 var(--title);text-wrap:balance}h2{font
 .omen-doom{position:relative;height:16.4rem;width:auto;filter:drop-shadow(0 .8rem .7rem #000b);transition:rotate .2s,filter .2s}
 .omen-gift{position:absolute;right:1.2rem;top:11rem;display:flex;align-items:center;font-size:max(24px,2.6rem);color:#fff1c8;text-shadow:0 .12rem .3rem #000,0 0 .5rem #000}.omen-gift .ic{width:6rem;height:6rem;filter:drop-shadow(0 .4rem .4rem #000b)}
 .omen-label{position:relative;width:25rem;margin-top:2.3rem;padding:1rem 1.2rem 1.05rem;color:var(--ink);font-size:var(--fs-s);line-height:1.3;border:solid #0000;border-width:0;border-image:url(/ui/plates/strip.webp) 30 60 fill/.8rem 1.4rem stretch;filter:drop-shadow(0 .35rem .5rem #0009)}
-.omen-name{display:block;font:400 max(20px,2.1rem)/1 var(--title);margin-bottom:.35rem;text-align:center}.omen-label .fates{justify-content:center}.omen-gift-text{display:block;margin-top:.35rem;text-align:center;font-weight:650;color:var(--ray-ink)}
+.omen-name{display:block;font:400 max(20px,2.1rem)/1 var(--title);margin-bottom:.35rem;text-align:center}.omen-label .fates{justify-items:center}.omen-label .fate{justify-content:center}.omen-gift-text{display:block;margin-top:.35rem;text-align:center;font-weight:650;color:var(--ray-ink)}
 button.omen:hover{translate:0 -.6rem}button.omen:hover .omen-doom{rotate:-2deg;filter:drop-shadow(0 0 1.3rem #ffb347) brightness(1.1)}button.omen:active{translate:0 0}
 .omen-go{position:absolute;left:50%;bottom:4.6%;transform:translateX(-50%);min-height:4.4rem;font-size:max(18px,1.9rem)}
 

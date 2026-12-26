@@ -17,3 +17,13 @@ button.plate:disabled{filter:grayscale(.75) brightness(.62)}
 .board{border:solid #0000;border-width:1rem;color:var(--paper);background:url(/ui/plates/wood.webp) center/cover border-box;border-radius:.9rem;border-image:url(/ui/plates/walnut.webp) 34/.95rem stretch}
 .slab{border:solid #0000;border-width:1rem;color:var(--ink);border-image:url(/ui/plates/stone.webp) 60 70 fill/1.5rem 1.75rem stretch}
 .sheet{border:solid #0000;border-width:1rem;color:var(--ink);border-image:url(/ui/desk/label.webp) 150 48 48 150 fill/2.55rem .8rem .8rem 2.55rem stretch}
+/* Между растянутыми кусками видны щели в доли пикселя: под ними лежит цвет самого материала. */
+.sheet,.find-label{background:linear-gradient(#f4d9a3,#f4d9a3) center/calc(100% - 1.3rem) calc(100% - 1.3rem) no-repeat}
+.plate.strip,.laid-name,.omen-label,.city-tag,.mockup-label,.hand-text{background:linear-gradient(#e6bc7e,#e6bc7e) center/calc(100% - 1.5rem) calc(100% - .8rem) no-repeat}
+.plate.stone,.slab,.doom{background:linear-gradient(#c4a37b,#c4a37b) center/calc(100% - 1.6rem) calc(100% - 1.6rem) no-repeat}
+.plate.brass{background:linear-gradient(#a98440,#a98440) center/calc(100% - 1.2rem) calc(100% - 1rem) no-repeat}
+.plate.enamel{background:linear-gradient(#43000d,#43000d) center/calc(100% - 1rem) calc(100% - 1rem) no-repeat border-box}
+.plate.leather{background:linear-gradient(#6b3518,#6b3518) center/calc(100% - 1rem) calc(100% - 1rem) no-repeat border-box}
+/* Бумага без люверса: подсказки, записки, бирки. */
+.tip,.hint,.ask,.notice,.aim,.core-legends{border-image:url(/ui/desk/paper.webp) 36 fill/.72rem stretch;background:linear-gradient(#f6dda9,#f6dda9) center/calc(100% - 1rem) calc(100% - 1rem) no-repeat;box-shadow:none;border-radius:0}
+.tip{filter:drop-shadow(0 .45rem .7rem #0009)}.hint{filter:drop-shadow(0 .6rem 1rem #000b)}.ask,.notice{filter:drop-shadow(0 .45rem .7rem #0009)}.aim,.core-legends{filter:drop-shadow(0 .25rem .35rem #0009)}

@@ -7,7 +7,7 @@ import { SIDE_NAME, disc } from '../hud/wheel.ts'
 import type { Sheet } from './sheet.ts'
 
 /** Начало эпохи: колесо поворачивается, видны цель, катастрофа и набеги. Гаснет само, щелчок торопит. */
-export function epochScreen(e: Extract<GameEvent, { type: 'epochStarted' }>, close: () => void): Sheet {
+export function epochScreen(e: Extract<GameEvent, { type: 'epochStarted' }>, newcomer: boolean, close: () => void): Sheet {
   const wheel = h('div', { class: 'big-wheel' }), d = doom(e.doom.id), info = era(e.epoch)
   const el = h('div', { class: 'epoch-screen', onclick: () => close() },
     wheel, h('div', { class: 'epoch-pointer' }),
@@ -25,7 +25,8 @@ export function epochScreen(e: Extract<GameEvent, { type: 'epochStarted' }>, clo
     old.style.setProperty('--turn', now.style.getPropertyValue('--turn'))
     old.querySelectorAll('.wheel-sign').forEach((s, i) => { s.className = now.querySelectorAll('.wheel-sign')[i]!.className })
   }))
-  const time = settings.calm ? 2600 : 3600 / Math.min(2, settings.speed)
-  const timer = window.setTimeout(close, time)
+  // Новичок успевает прочитать цель, опытный игрок не ждёт.
+  const timer = window.setTimeout(close, (newcomer ? 7000 : 3000) / Math.min(2, settings.speed))
+  el.addEventListener('keydown', (x) => { if (x.code === 'Space' || x.code === 'Enter') { x.preventDefault(); close() } })
   return { el, closable: true, onClose: () => clearTimeout(timer) }
 }

@@ -21,6 +21,11 @@ export interface Sheet { el: HTMLElement; draw?: () => void; done?: () => boolea
 /** Нарисованный фон 16:9, который закрывает окно целиком. Предметы на нём стоят в процентах. */
 export const stage = (picture: string, ...kids: Parameters<typeof h>[2][]) => h('div', { class: `stage ${picture}`, style: { 'background-image': css(`screens/${picture}`) } }, ...kids)
 
+/** Клавиши 1–9 нажимают предметы экрана по порядку. */
+export function byNumber(el: HTMLElement, selector: string) {
+  el.addEventListener('keydown', (e) => { if (/^Digit[1-9]$/.test(e.code)) el.querySelectorAll<HTMLElement>(selector)[Number(e.code.slice(5)) - 1]?.click() })
+}
+
 type Look = 'brass' | 'leather' | 'sign' | 'stone' | 'enamel'
 export const plate = (look: Look, text: string, onclick: () => void, extra: { key?: string; cls?: string; icon?: string } = {}) =>
   h('button', { class: `plate ${look} ${extra.cls ?? ''}`, onclick }, extra.icon && icon(extra.icon), h('span', null, text), extra.key && h('kbd', null, extra.key))

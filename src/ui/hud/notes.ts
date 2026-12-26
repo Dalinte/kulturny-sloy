@@ -1,6 +1,7 @@
 import { REFUSALS } from '../../content/index.ts'
 import type { GameEvent, LegendId } from '../../core/types.ts'
-import { icon, pic } from '../art.ts'
+import type { Tool } from '../../app/contract.ts'
+import { art, icon, pic } from '../art.ts'
 import { h, num } from '../dom.ts'
 import { building, doom, findSet, legend, legendText, tradition } from '../info.ts'
 import { rich } from '../tip.ts'
@@ -44,11 +45,13 @@ export function createAim(): Thing {
     draw(c) {
       ctx = c
       const { game } = c, f = game.forecast, no = game.refusal, out: (Node | string)[] = []
+      if (!game.playing && game.hand?.kind === 'tool' && game.hand.tool === 'move' && game.hand.from === undefined && game.aim && 'plot' in game.aim) out.push(h('span', null, c.state.plots[game.aim.plot]!.building ? 'Взять это здание' : 'Сначала выбери здание'))
       if (!game.playing && game.aim && game.command) {
         if (no) out.push(h('span', { class: 'aim-no' }, REFUSALS[no]))
         else if (f) {
           const d = f.after - f.before + f.glory
-          out.push(h('span', { class: `aim-glory num ${d > 0 ? 'up' : d < 0 ? 'down' : ''}` }, icon('glory'), `${d > 0 ? '+' : d < 0 ? '−' : ''}${num(Math.abs(d))}`))
+          // Прибавку одного здания сцена пишет сама. Здесь итог города, когда меняется не только оно.
+          if (f.changes.length > 1 || f.glory || (d === 0 && !f.coins && !f.legends.length)) out.push(h('span', { class: `aim-glory num ${d > 0 ? 'up' : d < 0 ? 'down' : ''}` }, h('small', null, 'Весь город'), icon('glory'), `${d > 0 ? '+' : d < 0 ? '−' : ''}${num(Math.abs(d))}`))
           if (f.coins) out.push(h('span', { class: 'aim-coins num' }, icon('coin'), `${f.coins > 0 ? '+' : '−'}${Math.abs(f.coins)}`))
           for (const l of f.legends) out.push(h('span', { class: `aim-legend ${l.formed ? 'up' : 'down'}` }, pic(`seals/${l.id}`), l.formed ? legend(l.id).name : `${legend(l.id).name} распадётся`))
         }
@@ -59,6 +62,34 @@ export function createAim(): Thing {
       else if (on) { cancelAnimationFrame(frame); follow() }
     },
   }
+}
+
+const HOLDING: Partial<Record<Tool, string>> = {
+  dig: 'Выбери свободный участок с руинами', move: 'Выбери здание, потом свободный участок', fortify: 'Выбери здание, которое нужно укрепить', capsule: 'Выбери здание, в котором спрячешь капсулу',
+  wall: 'Выбери сторону холма', station: 'Выбери здание для станции', shaft: 'Выбери участок с руинами', restore: 'Выбери участок: его верхняя руина получит звезду',
+}
+/** Инструмент в руке: значок ходит за мышью, сверху написано, что делать дальше. */
+export function createHand(): Thing {
+  const tool = h('img', { class: 'hand-tool', alt: '' }), text = h('div', { class: 'hand-text' }), el = h('div', { class: 'hand', 'aria-hidden': 'true' }, tool, text)
+  addEventListener('pointermove', (e) => { tool.style.transform = `translate(${e.clientX}px, ${e.clientY}px)` })
+  return {
+    el,
+    draw({ game }) {
+      const hand = game.playing ? null : game.hand, on = hand?.kind === 'tool'
+      el.classList.toggle('on', on)
+      if (!on) return
+      const src = art(`icons/${hand.tool === 'restore' ? 'star' : hand.tool}`)
+      if (tool.src !== src) tool.src = src
+      text.textContent = hand.tool === 'move' && hand.from !== undefined ? 'Выбери свободный участок' : HOLDING[hand.tool]!
+    },
+  }
+}
+
+/** «Рынок, Кузница ×2»: одинаковые здания считаем, а не повторяем. */
+function robbedNames(plots: readonly number[], c: Ctx) {
+  const count = new Map<string, number>()
+  for (const p of plots) { const b = c.state.plots[p]?.building; if (b) count.set(building(b.id).name, (count.get(building(b.id).name) ?? 0) + 1) }
+  return [...count].map(([name, n]) => (n > 1 ? `${name} ×${n}` : name)).join(', ')
 }
 
 /** Полоска сообщений между витриной и табличкой: одно событие за раз. */
@@ -87,7 +118,7 @@ export function createNotices(): Thing {
       if (skipped) return
       if (e.type === 'legendFormed') { const l = legend(e.id); say(pic(`seals/${e.id}`), `Сложилась легенда места: ${l.name}`, e.first || !shown.has(e.id) ? legendText(l) : undefined); shown.add(e.id) }
       if (e.type === 'setCompleted') { const s = findSet(e.id); say(icon('gift'), `Собран набор «${s.name}»`) }
-      if (e.type === 'raided') say(pic('icons/raid'), e.held ? 'Набег отбит' : `Набег пришёл ${e.sides.map((s) => SIDE_NAME[s]).join(' и ')}`, e.robbed.length ? `Без славы остались: ${e.robbed.map((p) => c.state.plots[p]?.building).map((b) => (b ? building(b.id).name : '')).filter(Boolean).join(', ')}.` : 'Город цел и приносит славу.')
+      if (e.type === 'raided') say(pic('icons/raid'), e.held ? 'Набег отбит' : `Набег пришёл ${e.sides.map((s) => SIDE_NAME[s]).join(' и ')}`, e.robbed.length ? `Без славы остались: ${robbedNames(e.robbed, c)}.` : 'Город цел и приносит славу.')
       if (e.type === 'foreignersCame') say(pic(`banners/${e.tradition}`), `На холм пришла чужая традиция: ${tradition(e.tradition).name}`, 'Их здания появятся в лотках новой эпохи.')
       if (e.type === 'doomStruck') say(pic(`dooms/${e.doom.id}`), doom(e.doom.id).name, doom(e.doom.id).text)
     },

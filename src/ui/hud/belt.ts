@@ -36,6 +36,16 @@ export function blocked(c: Ctx, deed: Deed): Refusal | null {
   return (['wrongPhase', 'chooseFindFirst', 'noLabor', 'tooEarly', 'alreadyDone', 'noRuin', 'plotEmpty', 'plotTaken'] as const).find((r) => reasons.includes(r)) ?? reasons[0] ?? 'badIndex'
 }
 
+/** Почему дело недоступно, словами самого дела. */
+const WHY: Partial<Record<Deed, Partial<Record<Refusal, string>>>> = {
+  dig: { noRuin: 'Под холмом пока нет руин.', buildingAbove: 'Все руины лежат под зданиями. Освободи участок.' },
+  move: { badIndex: 'Переносить пока нечего.', plotTaken: 'На холме нет свободных участков.' },
+  fortify: { plotEmpty: 'Укреплять пока нечего.', alreadyDone: 'Все здания уже укреплены.' },
+  capsule: { plotEmpty: 'Прятать капсулу пока негде.', alreadyDone: 'Капсула этой эпохи уже спрятана.' },
+  wall: { alreadyDone: 'Стены стоят со всех сторон.' }, station: { plotEmpty: 'Станции пока негде встать.', alreadyDone: 'Станции стоят у всех зданий.' }, shaft: { noRuin: 'Под холмом пока нет руин.', alreadyDone: 'Шахты пробиты везде, где есть руины.' },
+}
+const why = (deed: Deed, no: Refusal) => WHY[deed]?.[no] ?? REFUSALS[no]
+
 export function useDeed(c: Ctx, deed: Deed) {
   if (deed === 'refresh') void c.game.send({ type: 'refresh' })
   else c.game.take({ kind: 'tool', tool: deed })
@@ -64,7 +74,7 @@ export function createBelt(): Thing {
     })
     tip(btn, () => {
       const no = blocked(ctx, s.deed), cost = ctx.game.core.laborCost(ctx.state, s.deed as 'dig')
-      return { title: ERAS[ctx.view.epoch - 1]!.work === s.deed ? ERAS[ctx.view.epoch - 1]!.workName! : s.name, text: s.text + (no ? `\n${REFUSALS[no]}` : ''), foot: `${cost ? 'Тратит единицу труда' : 'Сейчас бесплатно'}. Клавиша ${s.key}` }
+      return { title: ERAS[ctx.view.epoch - 1]!.work === s.deed ? ERAS[ctx.view.epoch - 1]!.workName! : s.name, text: s.text + (no ? `\n${why(s.deed, no)}` : ''), foot: `${cost ? 'Тратит единицу труда' : 'Сейчас бесплатно'}. Клавиша ${s.key}` }
     }, 260)
     return btn
   }

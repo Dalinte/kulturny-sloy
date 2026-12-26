@@ -25,7 +25,7 @@ export function createTrays(): Thing {
     const b = building(t.id)
     const btn = h('button', { class: 'tray', 'data-tray': i, style: { '--i': i }, 'aria-label': `${b.name}, сила ${b.power}, ${OCCUPATIONS[b.occupation].name}, ${MATERIALS[b.material].name}` },
       pic('desk/tray', 'tray-box'), thumb(b.id, b.occupation, false, 'tray-model'),
-      h('span', { class: 'tray-tag' }, h('span', { class: 'tray-name' }, b.name), h('span', { class: 'tray-meta' }, h('span', { class: 'tray-power num' }, icon('power'), b.power), icon(b.occupation), icon(b.material), b.buries && icon('buries', 'buries'))),
+      h('span', { class: 'tray-tag' }, h('span', { class: `tray-name${b.name.length > 16 ? ' long' : ''}` }, b.name), h('span', { class: 'tray-meta' }, h('span', { class: 'tray-power num' }, icon('power'), b.power), icon(b.occupation), icon(b.material), b.buries && icon('layers', 'buries'))),
       h('kbd', { class: 'tray-key' }, i + 1),
       t.gift && h('span', { class: `tray-gift ${t.gift.kind}` }, icon(GIFT_ICON[t.gift.kind]), t.gift.kind !== 'star' && h('b', { class: 'num' }, t.gift.n)),
       h('span', { class: 'tray-up' }, icon('star'), 'Можно улучшить'))

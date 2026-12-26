@@ -39,8 +39,8 @@ export function createDirector(desk: Desk, screens: Screens) {
     if (!ending && s.phase === 'omen' && s.history.length && !s.choice) ending = restore(s.history.at(-1)!)
     if (ending) { const e = ending; ending = null; return open('ending', omensScreen(desk, e, () => close())) }
     if (s.choice) return open('find', findScreen(desk))
-    if (s.phase === 'shop') { if (game.hand?.kind === 'tool' && game.hand.tool === 'restore') return; return open('shop', shopScreen(desk)) }
-    if (epoch) { const e = epoch; epoch = null; return open('epoch', epochScreen(e, () => close())) }
+    if (s.phase === 'shop') { if (restoring()) return; return open('shop', shopScreen(desk)) }
+    if (epoch) { const e = epoch; epoch = null; return open('epoch', epochScreen(e, game.profile.runs < 2, () => close())) }
   }
 
   game.on('journal', ({ event: e }) => {
@@ -58,12 +58,20 @@ export function createDirector(desk: Desk, screens: Screens) {
   const names = new Map<number, string>(), at = new Map<number, string>()
   const remember = () => { if (game.playing) return; at.clear(); game.state?.plots.forEach((p, i) => { if (p.building) { names.set(p.building.uid, p.building.id); at.set(i, p.building.id) } }) }
 
+  // Реставрация: лавка уступает место холму, после покупки возвращается.
+  let restored = 0
+  const restoring = () => game.state?.phase === 'shop' && game.hand?.kind === 'tool' && game.hand.tool === 'restore'
+
   game.on('finished', (r) => { finished = r; next() })
   game.on('change', () => {
     remember()
     if (!game.state) { ending = epoch = null; finished = null; if (now) close(); return }
+    if (restoring() && !game.playing) {
+      const n = game.state.shop?.restored ?? 0
+      if (now?.kind === 'shop') { restored = n; close(); return }
+      if (n !== restored) { restored = n; return game.take(null) }
+    }
     if (now) {
-      if (now.kind === 'shop' && game.hand?.kind === 'tool' && game.hand.tool === 'restore') { close(); return }
       if (!game.playing && now.sheet.done?.()) close()
       else now.sheet.draw?.()
     }

@@ -113,7 +113,11 @@ def case():
     p[y0:y1, :, :3] = side[y0:y1, None, :3] + noise[y0:y1, :, None] * 16
     save(Image.fromarray(np.clip(p, 0, 255).astype('uint8'), 'RGBA'), 'desk/belt')
 def tray(): save(trim(clean(load('tray')), 0), 'desk/tray')
-def label(): save(scale(trim(clean(load('label')), 0), w=1100), 'desk/label')
+def label():
+    im = scale(trim(clean(load('label')), 0), w=1100); save(im, 'desk/label')
+    # Та же бумага без люверса: левая половина это отражение правой.
+    half = im.crop((im.width // 2, 0, im.width, im.height)); paper = Image.new('RGBA', (half.width * 2, half.height))
+    paper.paste(half.transpose(Image.FLIP_LEFT_RIGHT), (0, 0)); paper.paste(half, (half.width, 0)); save(scale(paper, w=760), 'desk/paper')
 def desk():
     im = clean(load('desk')); save(im.crop((0, 0, im.width, 500)), 'desk/desk', 84)
 def title(): save(load('title').convert('RGB'), 'screens/title', 84)
@@ -142,10 +146,13 @@ EXHIBITS = 'hillKnoll hillRiver hillOre hallMerchants hallUndertakers doomFlood 
 def exhibits_1(): sheet('exhibits-1', 4, 3, EXHIBITS[:12], 'exhibits', 340)
 def exhibits_2(): sheet('exhibits-2', 4, 3, EXHIBITS[12:], 'exhibits', 340)
 def crate(): save(trim(clean(load('crate')), 0), 'screens/crate')
+def cover():
+    shot = Image.open(f'{SRC}/../../.shots/cover.png').convert('RGB'); shot.crop((0, 22, 1200, 652)).save(f'{OUT}/cover.jpg', quality=88)
 def victory(): save(clean(load('victory')), 'screens/victory')
 def back(name): return lambda: save(load(name).convert('RGB'), f'screens/{name}', 82)
 
 STEPS = {f.__name__.replace('_', '-'): f for f in (core, wheel, plaque, case, tray, label, desk, title, plates, icons_tools, icons_tags, props, strata, finds_1, finds_2, seals, dooms, banners, exhibits_1, exhibits_2, crate, victory)}
+STEPS['cover'] = cover
 STEPS.update({n: back(n) for n in ('omens', 'shop', 'museum', 'camp', 'catalog')})
 for name in (sys.argv[1:] or [n for n in STEPS if os.path.exists(f'{SRC}/{n}.png')]):
     STEPS[name](); print('готово', name)
