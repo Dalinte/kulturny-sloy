@@ -345,11 +345,12 @@ def _(m):
     m.box('white', (.18, .16, .14), at=(.33, -.28, .02), bevel=0); m.box('teal', (.2, .18, .02), at=(.33, -.28, .16), bevel=0); face(m, 'glow:glow', [(-.04, 0), (.04, 0), (.04, .09), (-.04, .09)], -.362, (.33, 0, .03)); tube(m, 'metal:steel', [(.33, -.2, .1), (.33, .0, .1), (.2, .05, .1)], .022, 6); m.tree(at=(-.34, -.33, .02), r=.05, height=.16)
 
 
-@building('collider', height=.24, stay=['core'], budget=160, rubble=0, wedges=4, floor=.02, mound=.3)
+@building('collider', height=.24, stay=['core', 'arc'], drop=['gone'], budget=20, rubble=0, wedges=4, floor=.02, mound=0)
 def _(m):
     m.box('grass', (.9, .88, .02), bevel=0); n = 20; R_ = .355; c = (0, .06); band(m, CD, .27, .17, .03, at=(*c, .01), sides=20)
     def ring(r, z, i0, i1, paint, k=n): return tube(m, paint, [(c[0] + math.cos(2 * math.pi * i / k) * R_, c[1] + math.sin(2 * math.pi * i / k) * R_, z) for i in range(i0, i1 + 1)], r, 6)
-    for i in range(5): ring(.062, .11, i * 4, i * 4 + 4, ('#3f78b0', 'metal:steel')[i % 2] if i < 4 else '#3f78b0')
+    for i in range(5):
+      with m.part('arc' if i in (0, 2) else 'gone'): ring(.062, .11, i * 4, i * 4 + 4, ('#3f78b0', 'metal:steel')[i % 2] if i < 4 else '#3f78b0')
     for x, y, a in around(10, R_, 0, 324, c):
         with m.move((x, y, .11), rot=a + 90): m.lathe('metal:gold', [(.075, -.016), (.075, .016)], 6, tilt=(90, 0)) if y > -.18 else None
     with m.part('core'):

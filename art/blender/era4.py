@@ -333,7 +333,7 @@ def _(m):
     [m.ball('metal:iron', .035, at=(x, y, z), sides=6, rows=4) for x, y, z in ((.3, -.37, .055), (.37, -.37, .055), (.335, -.32, .055), (.335, -.35, .11))]
 
 
-@building('worldFair', height=.22, stay=['front'], drop=['glass'], budget=200, wedges=4, rubble=5, limit=700, extra=lambda m: [tube(m, 'cream', [(math.cos(a) * .22, y, .02 + math.sin(a) * .34) for a in (0, .5, 1.0, 1.35)], .016, 4) for y in (.1, .32)])
+@building('worldFair', height=.22, stay=['front'], fallen={'fan': dict(at=(.04, .1), rot=-16, tilt=(-52, 0), z=.12, sink=.03)}, drop=['glass'], budget=140, wedges=4, rubble=3, limit=700, extra=lambda m: [tube(m, 'cream', [(math.cos(a) * .22, y, .02 + math.sin(a) * .34) for a in (0, .5, 1.0, 1.35)], .016, 4) for y in (.1, .32)])
 def _(m):
     W = '#f3efe0'; m.box('stone', (.9, .82, .03), bevel=0); G = 'glass:#9fd3e6'
     for w, d, z, h in ((.84, .36, .03, .2), (.7, .26, .23, .15)):
@@ -348,10 +348,11 @@ def _(m):
         m.box(W, (.03, .58, .03), at=(0, .12, z + R + .01), bevel=0)
     with m.part('front'):
         [m.box(W, (.05, .06, .42), at=(q * (R + .005), -.17, .03), bevel=0) for q in (-1, 1)]; m.box(W, (.5, .05, .03), at=(0, -.17, .24), bevel=0)
-    with m.part('glass'):
+    with m.part('fan'):
         hoop(m, W, R - .015, .045, .05, at=(0, -.17, z), sides=10, a0=0, a1=180)
         for i in range(8): a, b = (math.pi * (i + k) / 8 for k in (.07, .93)); m.poly('glow:glow' if i % 2 else 'glow:#ffe3a8', [(math.cos(a) * .07, -.165, z + math.sin(a) * .07), (math.cos(a) * .2, -.165, z + math.sin(a) * .2), (math.cos(b) * .2, -.165, z + math.sin(b) * .2), (math.cos(b) * .07, -.165, z + math.sin(b) * .07)], [(0, 1, 2, 3)])
         disc(m, BR, .06, .02, at=(0, -.16, z), sides=10); face(m, 'glow:glow', [(-.19, .25), (.19, .25), (.19, .36), (-.19, .36)], -.165, (0, 0, .03))
+    with m.part('glass'):
         for x, y, h in ((0, -.17, .67), (-.4, .0, .24), (.4, .0, .24), (-.33, .05, .39), (.33, .05, .39)): m.cyl(BR, .007, .16, at=(x, y, h), sides=4); m.poly(('red', 'azure')[x > 0], [(x, y - .002, h + .09), (x + .1, y - .002, h + .115), (x, y - .002, h + .15), (x, y + .01, h + .09), (x + .1, y + .01, h + .115), (x, y + .01, h + .15)], [(0, 1, 2), (5, 4, 3), (2, 0, 3, 5), (0, 1, 4, 3), (1, 2, 5, 4)])
     face(m, 'glow:glow', arch(.2, .2), -.17, (0, 0, .03)); m.steps(W, .34, 2, .02, .045, at=(0, -.2, .02)); [m.tree(at=(x, -.3, .03), r=.06, height=.2) for x in (-.33, .33)]
 

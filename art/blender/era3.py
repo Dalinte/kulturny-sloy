@@ -248,7 +248,7 @@ def _(m):
 def _(m):
     patch(m, 'castleDark', .45, .015, sides=13); m.box('castle', (.46, .42, .32), at=(-.17, .16, 0), bevel=0)
     for i in range(7): m.box(('castleDark', '#cbc6b5')[i % 2], (.09, .43, .04), at=(-.36 + (i % 4) * .125, .158, .05 + (i * 3 % 5) * .055), bevel=0)
-    with m.part('roof'): m.gable('#6f7d62', (.56, .54, .26), at=(-.17, .16, .32), wall='castle'); m.chimney(at=(-.33, .25, .42), size=(.09, .09, .24), paint='castle')
+    with m.part('roof'): m.gable('#6f7d62', (.52, .56, .3), at=(-.17, .16, .32), rot=90, wall='castle'); m.chimney(at=(-.33, .25, .42), size=(.09, .09, .24), paint='castle')
     face(m, 'castleDark', arch(.17, .25), -.056, (-.24, 0, 0)); face(m, 'glow:glow', arch(.12, .2), -.062, (-.24, 0, 0)); win(m, (-.05, -.05, .1), (.08, .12), arched=True, frame='castleDark')
     with m.move((-.17, -.07, .27)): m.beam('metal:gold', (-.06, 0, 0), (0, 0, .09), .016, bevel=0); m.beam('metal:gold', (.06, 0, 0), (0, 0, .09), .016, bevel=0)
     with m.part('crane'):
@@ -261,7 +261,7 @@ def _(m):
         m.box('#d6d0be', (.17, .13, .11), at=(-.05, -.33, 0), bevel=.01); m.box('#c8c2b0', (.15, .13, .1), at=(.13, -.34, 0), rot=8, bevel=.01); m.box('#d6d0be', (.14, .12, .09), at=(.03, -.33, .11), rot=-6, bevel=.01); m.cyl('#d6d0be', .05, .2, at=(-.33, -.26, 0), sides=8); m.box('#d6d0be', (.13, .13, .04), at=(-.33, -.26, .2), bevel=0)
 
 
-def skep(m, at, r, h=1.15):
+def skep(m, at, r, h=1.55):
     """Соломенный улей из витков."""
     x, y, z = at; n = 4; p = []
     for i in range(n): q = math.cos(1.45 * i / n); p += [(r * q * .96, h * r * i / n), (r * math.cos(1.45 * (i + .5) / n) * 1.05, h * r * (i + .5) / n)]
@@ -274,7 +274,7 @@ def _(m):
     for (x, y, r), p in zip(((-.02, .17, .2), (-.27, -.08, .15), (.25, -.05, .15), (.31, .27, .115), (-.31, .27, .115)), ('one', 'two', 'three', '', '')):
         with m.part(p): m.box('wood', (r * 1.9, r * 1.8, .03), at=(x, y, .07), bevel=0); m.box('woodDark', (r * 1.3, r * 1.2, .07), at=(x, y, 0), bevel=0); skep(m, (x, y, .1), r)
     F = ('lilac', 'banner', '#f2d24b', 'white', '#e88ab8')
-    for i in range(13): a = i * 2.4; r = .1 + .055 * math.sqrt(i) * 1.3; x, y = math.cos(a) * r * 1.1, -.27 + math.sin(a) * r * .42; m.lathe(F[i % 5], [(0, .01), (.03, .06), (0, .085)], 5, at=(x, y, 0))
+    for i in range(13): a = i * 2.4; r = .1 + .055 * math.sqrt(i) * 1.3; x, y = math.cos(a) * r * 1.1, -.27 + math.sin(a) * r * .42; m.lathe(F[i % 5], [(0, .01), (.038, .07), (0, .1)], 5, at=(x, y, 0))
     for x, y, z in ((-.1, -.1, .36), (.12, -.14, .3), (.02, -.05, .47), (-.33, -.22, .34), (.33, -.2, .36)): m.ball('glow:#ffd23c', .017, at=(x, y, z), sides=5, rows=3); m.box('white', (.045, .012, .004), at=(x, y, z + .012), bevel=0)
 
 
@@ -310,7 +310,7 @@ def _(m):
 
 
 def knight(m, at, rot, c, s=.62):
-    with m.move(at, rot):
+    with m.move(at, rot, scale=.76):
         horse(m, (0, 0, 0), s, 0, '#6f4a34' if c == 'banner' else '#d8cdb8', c, legs=((.14, .12), (-.1, .03)))
         z = .37; m.box('metal:metal', (.1, .08, .15), at=(0, .02, z), bevel=0, taper=1.2); m.ball('metal:metal', .045, at=(0, .02, z + .2), sides=6, rows=4); m.lathe(c, [(.03, z + .23), (.012, z + .32), (0, z + .33)], 5, at=(0, .04, 0)); [m.box('metal:metal', (.035, .1, .1), at=(q * .085, -.02, z - .06), bevel=0) for q in (-1, 1)]
         tube(m, 'cloth', [(-.075, .16, z + .06), (-.075, -.34, z + .08)], [.016, .008], 5); m.lathe(c, [(.035, 0), (.012, .05)], 6, at=(-.075, -.02, z + .07), tilt=(90, 0))
@@ -323,8 +323,8 @@ def _(m):
     with m.part('rail'):
         for x in (-.36, -.12, .12, .36): m.box('wood', (.03, .03, .17), at=(x, -.08, 0), bevel=0)
         for i in range(6): m.box(('banner', 'cloth')[i % 2], (.125, .025, .06), at=(-.3125 + i * .125, -.08, .11), bevel=0)
-    with m.part('knights'): knight(m, (-.2, -.25, .015), 84, 'banner'); knight(m, (.2, .09, .015), -96, 'azure')
-    with m.part('tents'): booth(m, (-.27, .3, .015), .13, .36, 'banner', 'cloth', 7); booth(m, (.0, .35, .015), .1, .3, 'gold', 'cloth', 7); booth(m, (.27, .33, .015), .12, .36, 'azure', 'cloth', 7)
+    with m.part('knights'): knight(m, (-.23, -.27, .015), 78, 'banner'); knight(m, (.2, .06, .015), -98, 'azure')
+    with m.part('tents'): booth(m, (-.27, .27, .015), .15, .46, 'banner', 'cloth', 8); booth(m, (.3, .34, .015), .1, .32, 'azure', 'cloth', 7)
 
 
 def openbook(m, at, w, tilt, cover='bordeaux'):
@@ -345,7 +345,7 @@ def _(m):
     for z in (.12, .36, .6): m.box('timber', (.39, .33, .026), at=(0, .22, z), bevel=0)
     with m.part('roof'): m.gable('slate', (.42, .46, .4), at=(0, .22, .62), rot=90, wall='plaster'); [m.beam('timber', (q * .2, .0, .63), (0, .0, .99), .028, bevel=0) for q in (-1, 1)]; m.chimney(at=(.12, .32, .72), size=(.07, .07, .26), paint='castle'); m.lathe('gold', [(.012, 1.03), (.02, 1.08), (0, 1.16)], 5, at=(0, -.0, 0))
     wins(m, 2, -.09, .09, .055, .42, (.08, .13), frame='timber', arched=True); win(m, (0, .055, .68), (.08, .11), frame='timber', arched=True)
-    with m.part('book'): openbook(m, (0, -.34, .08), .8, -38); [m.beam('timber', (x, -.36, 0), (x, -.3, .12), .035, bevel=0) for x in (-.26, .26)]; [m.beam('timber', (x, .02, 0), (x, -.02, .4), .035, bevel=0) for x in (-.26, .26)]
+    with m.part('book'): openbook(m, (0, -.37, .06), .68, -46); [m.beam('timber', (x, -.36, 0), (x, -.3, .12), .035, bevel=0) for x in (-.26, .26)]; [m.beam('timber', (x, .02, 0), (x, -.04, .34), .035, bevel=0) for x in (-.26, .26)]
     for x, h in ((-.39, .1), (.39, .14)): m.cyl('cloth', .024, h, at=(x, -.3, .0), sides=6); m.ball('glow:fireHot', .02, at=(x, -.3, h + .02), sides=5, rows=3, squash=1.6)
 
 
