@@ -175,7 +175,7 @@ export function city(w: World): Breakdown[] {
     const power = Math.max(0, base + b.grown + r.power), percent = Math.max(0, 100 + r.bonus)
     let times = Math.max(0, Math.min(TIMES_MAX, 1 + r.repeat))
     if (b.cursed) { r.parts.push({ from: { at: 'curse', plot }, verb: 'repeat', n: -times }); times = 0 }
-    const once = Math.floor((power * percent) / 100)
+    const once = Math.round((power * percent) / 100)
     return [{ plot, base, grown: b.grown, parts: r.parts, power, percent, times, once, glory: once * times, fortified: r.fortified }]
   })
 }
