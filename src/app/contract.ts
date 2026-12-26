@@ -95,6 +95,8 @@ export interface Game {
   canBuyExhibit(id: ExhibitId): 'yes' | 'owned' | 'poor' | 'closed'
   buyExhibit(id: ExhibitId): boolean
   resetProfile(): void
+  /** Запомнить показанные шаги обучения. Пустой список: пройти обучение заново. */
+  saveGuide(seen: readonly string[]): void
 }
 
 /** Предмет холма, рядом с которым стоит подсказка. layer это слой эпохи на срезе: рядом с ним стоят подписи итогов. */

@@ -237,6 +237,7 @@ export function createGame(core: Core, store: { hill: HillView | null }): Game &
       return true
     },
     resetProfile() { saveProfile(NEW_PROFILE); runs.clear(); game.leave() },
+    saveGuide(seen) { saveProfile({ ...profile, guide: [...seen] }) },
   }
   return game
 }

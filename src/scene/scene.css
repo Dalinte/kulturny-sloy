@@ -1,0 +1,10 @@
+/* Подписи, которые живут в сцене: прибавки, рост, монеты, имена легенд. */
+.marks{position:fixed;inset:0;pointer-events:none;overflow:hidden;font-family:var(--font-title,'Oranienbaum',serif)}
+.mark{position:absolute;left:0;top:0;white-space:nowrap;font-size:max(17px,1.7rem);line-height:1;color:#fff6df;text-shadow:0 .06em 0 #2a1d14,0 0 .5em #2a1d14cc,.05em 0 0 #2a1d14,-.05em 0 0 #2a1d14;will-change:transform,opacity}
+.mark.glory{color:#ffe08a;font-size:max(20px,2.1rem)}
+.mark.big{font-size:max(26px,3rem)}
+.mark.plus{color:#9df0c4}.mark.minus{color:#ff9d8a}
+.mark.grow{color:#c3ea87;font-size:max(14px,1.35rem)}
+.mark.coin{color:#ffd55e;font-size:max(15px,1.5rem)}
+.mark.legend{color:#fbeeb0;font-size:max(18px,2rem);letter-spacing:.02em}
+.mark.zero{color:#c9b8a4}
