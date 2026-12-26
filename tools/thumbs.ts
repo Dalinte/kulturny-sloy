@@ -1,9 +1,10 @@
 // Картинки зданий для карточек из самих моделей: public/ui/thumbs/<имя>.webp
+// ONLY=paradeSquare,paradeSquare_ruin npm run thumbs снимает только названные.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { open } from './browser.ts'
 
 const side = Number(process.argv[2] ?? 384)
-const s = await open({ page: 'models.html?thumbs', size: [side, side] })
+const s = await open({ page: 'models.html?thumbs' + (process.env.ONLY ? '&only=' + process.env.ONLY : ''), size: [side, side] })
 await s.page.waitForFunction('window.ready === true', undefined, { timeout: 60000 })
 const names = (await s.page.evaluate('window.names')) as string[]
 mkdirSync('public/ui/thumbs', { recursive: true })

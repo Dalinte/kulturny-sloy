@@ -312,21 +312,21 @@ def tank(m, at, s=1, rot=0):
     G, D = '#6f7f4a', '#55633a'
     with m.move(at, rot, scale=s):
         for x in (-.12, .12): m.extrude('dark', [(-.24, .06), (-.18, 0), (.18, 0), (.24, .06), (.2, .11), (-.2, .11)], .085, at=(x, 0, 0), rot=90); [m.lathe('metal:iron', [(.035, -.048), (.035, .048)], 7, at=(x, y, .05), tilt=(0, 90)) for y in (-.13, 0, .13)]
-        m.box(G, (.2, .44, .08), at=(0, 0, .09), bevel=0, taper=(1.3, .9)); m.lathe(D, [(.13, .17), (.12, .25), (.07, .27)], 9, at=(0, .03, 0)); tube(m, G, [(0, -.07, .215), (0, -.42, .235)], [.026, .02], 7); tube(m, D, [(0, -.38, .234), (0, -.43, .236)], .03, 7); m.poly('gold', [(math.cos(1.5708 + i * .6283) * (.05 if i % 2 == 0 else .02), -.02 + math.sin(1.5708 + i * .6283) * (.05 if i % 2 == 0 else .02), .275) for i in range(10)], [tuple(range(10))], toward=(0, 0, 1))
+        m.box(G, (.2, .44, .08), at=(0, 0, .09), bevel=0, taper=(1.3, .9)); m.lathe(D, [(.13, .17), (.12, .25), (.07, .27)], 9, at=(0, .03, 0)); tube(m, G, [(0, -.07, .215), (0, -.42, .235)], [.026, .02], 7); tube(m, D, [(0, -.38, .234), (0, -.43, .236)], .03, 7); m.poly('cream', [(math.cos(i * .7854) * .04, -.02 + math.sin(i * .7854) * .04, .275) for i in range(8)], [tuple(range(8))], toward=(0, 0, 1))
 
 
-@building('paradeSquare', height=.24, stay=['tank'], drop=['flags'], budget=200, rubble=4, wedges=4, extra=lambda m: m.poly('red', [(-.38, -.02, .03), (-.12, .04, .06), (-.08, -.12, .03), (-.22, -.1, .08), (-.36, -.2, .03)], [(0, 1, 3), (1, 2, 3), (2, 4, 3), (4, 0, 3)], toward=(0, -.2, 1)))
+@building('paradeSquare', height=.24, stay=['tank'], drop=['flags'], budget=200, rubble=4, wedges=4, extra=lambda m: m.poly('azure', [(-.38, -.02, .03), (-.12, .04, .06), (-.08, -.12, .03), (-.22, -.1, .08), (-.36, -.2, .03)], [(0, 1, 3), (1, 2, 3), (2, 4, 3), (4, 0, 3)], toward=(0, -.2, 1)))
 def _(m):
     m.box('#b9b2ab', (.9, .88, .02), bevel=0); [m.box('#a49c95', (.9, .008, .003), at=(0, -.36 + i * .12, .02), bevel=0) for i in range(4)]
-    for i, (w, d, h) in enumerate(((.8, .3, .13), (.62, .22, .13), (.4, .14, .1))): m.box(('stone', '#a8443a', 'stone')[i], (w, d, h), at=(0, .24 + i * .03, .02 + (0, .13, .26)[i]), bevel=0); m.box('#6f2822', (w + .02, d + .02, .018), at=(0, .24 + i * .03, .02 + (.13, .26, .36)[i] - .012), bevel=0)
-    m.box('#6f2822', (.12, .05, .07), at=(0, .22, .38), bevel=0); m.steps('stone', .12, 4, .03, .035, at=(0, .095, .02))
+    for i, (w, d, h) in enumerate(((.8, .3, .13), (.62, .22, .13), (.4, .14, .1))): m.box(('stone', '#7fa3b8', 'stone')[i], (w, d, h), at=(0, .24 + i * .03, .02 + (0, .13, .26)[i]), bevel=0); m.box('#35566f', (w + .02, d + .02, .018), at=(0, .24 + i * .03, .02 + (.13, .26, .36)[i] - .012), bevel=0)
+    m.box('#35566f', (.12, .05, .07), at=(0, .22, .38), bevel=0); m.steps('stone', .12, 4, .03, .035, at=(0, .095, .02))
     with m.part('flags'):
         for x, h in ((-.33, .86), (0, 1.1), (.33, .86)):
-            m.box('#6f2822', (.03, .03, h), at=(x, .385, .02), bevel=0); m.box('red', (.2, .02, h * .62), at=(x, .37, h * .36), bevel=0); m.box('gold', (.22, .03, .02), at=(x, .372, h * .98), bevel=0); m.ball('metal:gold', .026, at=(x, .385, h + .04), sides=6, rows=3); r = .075 if x == 0 else .055
-            m.poly('gold', [(x + math.cos(1.5708 + i * .6283) * (r if i % 2 == 0 else r * .42), .357, h * .76 + math.sin(1.5708 + i * .6283) * (r if i % 2 == 0 else r * .42)) for i in range(10)], [tuple(range(10))])
+            m.box('#35566f', (.03, .03, h), at=(x, .385, .02), bevel=0); m.box('azure', (.2, .02, h * .62), at=(x, .37, h * .36), bevel=0); m.box('gold', (.22, .03, .02), at=(x, .372, h * .98), bevel=0); m.ball('metal:gold', .026, at=(x, .385, h + .04), sides=6, rows=3); r = .075 if x == 0 else .055
+            m.poly('gold', [(x + math.cos(i * .6283) * r, .357, h * .76 + math.sin(i * .6283) * r) for i in range(10)], [tuple(range(10))]); m.poly('azure', [(x + math.cos(i * .6283) * r * .55, .354, h * .76 + math.sin(i * .6283) * r * .55) for i in range(10)], [tuple(range(10))])
     with m.part('tank'): tank(m, (.03, -.13, .02), .95, -42)
     for x in (-.4, .4): m.cyl('metal:iron', .012, .3, at=(x, -.36, .02), sides=5); [m.ball('glow:#fff0c8', .028, at=(x + q, -.36, .33), sides=6, rows=3) for q in (-.04, .04)]; m.box('metal:iron', (.09, .012, .012), at=(x, -.36, .3), bevel=0)
-    [m.ball('red', .03, at=(x, .08, .05), sides=5, rows=3) for x in (-.3, -.22, .22, .3)]; [m.box('leafDark', (.2, .06, .03), at=(x, .08, .02), bevel=0) for x in (-.26, .26)]
+    [m.ball('yellow', .03, at=(x, .08, .05), sides=5, rows=3) for x in (-.3, -.22, .22, .3)]; [m.box('leafDark', (.2, .06, .03), at=(x, .08, .02), bevel=0) for x in (-.26, .26)]
 
 
 @building('computeCenter', height=.3, fallen={'dish': dict(at=(.2, -.22), rot=-20, tilt=(12, 18), scale=1.0, sink=.02)}, budget=260, rubble=4, wedges=4, extra=lambda m: [tube(m, c, [(x, -.1, .16), (x + .03, -.2, .1), (x + d, -.34, .03), (x + d * 1.6, -.4, .03)], .009, 4) for x, d, c in ((-.2, -.05, 'red'), (-.1, .04, 'teal'), (-.02, -.06, 'yellow'), (-.28, -.04, '#2f6fa8'))])
