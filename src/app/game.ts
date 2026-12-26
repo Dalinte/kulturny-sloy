@@ -1,5 +1,5 @@
 import { DOOMS, EXHIBITS, FINDS, FIRST_RUN, HILLS, LEGENDS, OPENS_AFTER_RUNS, STEPS, TICKETS, TRADITIONS } from '../content/index.ts'
-import type { Breakdown, Command, Core, DoomId, ExhibitId, Feature, Forecast, GameEvent, GameState, LegendHint, Profile, Refusal, RunConfig } from '../core/types.ts'
+import type { Breakdown, Command, Core, ExhibitId, Feature, Forecast, GameEvent, GameState, LegendHint, Profile, Refusal, RunConfig } from '../core/types.ts'
 import type { Aim, Game, GameEvents, Hand, HillView, RunResult } from './contract.ts'
 import { slot } from './save.ts'
 
@@ -21,7 +21,7 @@ export function features(p: Profile): Feature[] {
   const own = (Object.entries(OPENS_AFTER_RUNS) as [Feature, number][]).filter(([, runs]) => p.runs >= runs).map(([f]) => f)
   return [...own, ...EXHIBITS.filter((x) => x.opens?.feature && p.exhibits.includes(x.id)).map((x) => x.opens!.feature!)]
 }
-const open = <T extends { id: string; from?: ExhibitId }>(list: readonly T[], p: Profile) => list.filter((x) => !x.from || p.exhibits.includes(x.from)).map((x) => x.id)
+const open = <T extends { id: string; from?: ExhibitId }>(list: readonly T[], p: Profile): T['id'][] => list.filter((x) => !x.from || p.exhibits.includes(x.from)).map((x) => x.id)
 
 export function createGame(core: Core, store: { hill: HillView | null }): Game & { attach(hill: HillView): void; load(state: GameState): void } {
   const profiles = slot<Profile>('sloy.profile', PROFILE), runs = slot<GameState>('sloy.run', RUN)
@@ -198,7 +198,7 @@ export function createGame(core: Core, store: { hill: HillView | null }): Game &
       const lesson = profile.runs === 0 && choice.hill === FIRST_RUN.hill && !profile.guide.includes('finale')
       const config: RunConfig = lesson
         ? { seed: choice.seed ?? newSeed(), ...FIRST_RUN }
-        : { ...choice, seed: choice.seed ?? newSeed(), features: opened, dooms: open(DOOMS, profile) as DoomId[], finds: open(FINDS, profile), known: open(TRADITIONS, profile), exhibits: EXHIBITS.filter((x) => x.effects && profile.exhibits.includes(x.id)).map((x) => x.id) }
+        : { ...choice, seed: choice.seed ?? newSeed(), features: opened, dooms: open(DOOMS, profile), finds: open(FINDS, profile), known: open(TRADITIONS, profile), exhibits: EXHIBITS.filter((x) => x.effects && profile.exhibits.includes(x.id)).map((x) => x.id) }
       const applied = core.createRun(config)
       game.load(applied.state)
       runs.save(applied.state)
