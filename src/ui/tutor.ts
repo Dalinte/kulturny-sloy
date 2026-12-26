@@ -10,6 +10,8 @@ import type { Place } from './tip.ts'
 // Обучение: тексты и порядок лежат в src/content/tutorial.ts. Здесь сказано, когда повод наступил и у какого предмета стоять.
 /** С каким лицом смотритель это говорит. */
 const MOOD: Record<string, string> = { pick: 'smile', star: 'glad', legend: 'glad', museum: 'glad', gifts: 'glad', finale: 'smile', doom: 'calm' }
+/** Эти подсказки говорят о поясе и кошельке: над ними стоят лотки, закрывать их нельзя. */
+const ON_BELT = new Set(['labor', 'dig', 'fortify', 'hire'])
 interface Cue { on: (s: GameState) => boolean; at: (s: GameState) => Place | null }
 
 export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; covered: () => boolean }) {
@@ -78,7 +80,7 @@ export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; 
     if (guide.active) { if (!settings.hints || !due(guide.active)) guide.drop(); else return }
     if (!settings.hints) return
     const step = GUIDE.find((g) => !guide.has(g.id) && due(g.id))
-    if (step) guide.add({ id: step.id, text: step.text, until: step.until, at: () => where(step.id), face: art(`keeper/${MOOD[step.id] ?? 'talk'}`) })
+    if (step) guide.add({ id: step.id, text: step.text, until: step.until, at: () => where(step.id), over: ON_BELT.has(step.id) ? () => (game.hand ? null : box('.trays .tray')) : undefined, face: art(`keeper/${MOOD[step.id] ?? 'talk'}`) })
   }
   game.on('did', (action) => { guide.did(action); setTimeout(look, 320) })
   game.on('change', look)

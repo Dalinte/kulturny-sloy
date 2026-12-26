@@ -72,7 +72,7 @@
 .exhibit.uncover .exhibit-cover{opacity:0;animation:fly 1s .9s cubic-bezier(.4,0,.8,.4) both}@keyframes fly{0%{opacity:1;translate:0}100%{opacity:0;translate:4cqh -13cqh;rotate:24deg;scale:1.1}}
 .museum-tickets{position:absolute;right:5.2%;top:.4%;display:flex;align-items:center;gap:.6cqh;height:6cqh;padding:0 1.6cqh 0 .6cqh;font-size:max(24px,3.9cqh);line-height:1;color:#ffe7ac;background:#3b0b10e8;border-radius:3cqh;box-shadow:inset 0 0 0 .2cqh #d8a94f,0 .4cqh .8cqh #000a}.museum-tickets b{font-weight:400}.museum-tickets .ic{width:6cqh;height:6cqh}
 .museum-go{position:absolute;right:3.4%;bottom:1.6%;display:flex;gap:1rem}
-.opens{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;margin-top:.6rem;padding-top:.6rem;border-top:1px dashed #b3965f}.opens .thumb{width:4.4rem;aspect-ratio:1}.opens-banner{height:9rem}.opens-doom{height:7rem}.opens-find{display:grid;justify-items:center;width:7rem;text-align:center;line-height:1.1}.opens-find img{width:5rem;height:5rem;object-fit:contain}.opens p{flex:1 1 12rem}.tip-exhibit{max-width:32rem}
+.opens{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;margin-top:.6rem;padding-top:.6rem;border-top:1px dashed #b3965f}.opens .thumb{width:4.4rem;aspect-ratio:1}.opens-banner{height:8.4rem}.opens-doom{height:7rem}.opens-find{display:grid;justify-items:center;width:7rem;text-align:center;line-height:1.1}.opens-find img{width:5rem;height:5rem;object-fit:contain}.opens p{flex:1 1 12rem}.tip-exhibit{max-width:32rem}
 
 /* ── Справочник ── */
 .drawer{position:absolute;left:2.4%;width:21.2%;height:8.2%;translate:0 -50%;text-align:left;border-radius:.3rem;transition:translate .2s cubic-bezier(.3,1.2,.5,1),filter .15s}

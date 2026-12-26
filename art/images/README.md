@@ -16,7 +16,8 @@
 | `props` | `public/ui/props`: знаки эпох, постамент, чехол, лампа, печать, стрелка |
 | `strata` | `public/ui/strata`, пять полос земли |
 | `icons-tools`, `icons-tags`, `seals` | `public/ui/icons`, печати легенд в `public/ui/seals` |
+| `keeper` | `public/ui/keeper`, четыре лица музейного смотрителя: обычное, объясняет, радуется, сочувствует |
 | `finds-1`, `finds-2`, `dooms`, `banners`, `exhibits-1`, `exhibits-2` | одноимённые папки в `public/ui` |
 
-Всего 27 картинок из 30. Обложка ссылки `public/ui/cover.jpg` снимается с фасада: `tools/steps/cover.ts`, потом `cut.py cover`.
+Всего 28 картинок из 30. Обложка ссылки `public/ui/cover.jpg` снимается с фасада: `tools/steps/cover.ts`, потом `cut.py cover`.
 Места ниш, крючков, подставок, ящиков и залов измерены по картинкам и записаны в `src/ui/screens`. Перерисовал фон, перемерь и их.

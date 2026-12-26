@@ -48,7 +48,7 @@ const svg = (tag: string, attrs: Record<string, string>) => { const el = documen
 /** Что экспонат открывает в игре, картинками. */
 function opens(x: ExhibitDef): HTMLElement | null {
   const o = x.opens
-  if (o?.tradition) { const id = o.tradition; return h('div', { class: 'opens' }, pic(`banners/${id}`, 'opens-banner'), BUILDINGS.filter((b) => b.tradition === id).filter((_, i) => i % 3 === 0).slice(0, 4).map((b) => thumb(b.id, b.occupation)), h('p', null, `${tradition(id).name}. ${tradition(id).text}`)) }
+  if (o?.tradition) { const id = o.tradition; return h('div', { class: 'opens' }, pic(`banners/${id}`, 'opens-banner'), BUILDINGS.filter((b) => b.tradition === id).filter((_, i) => i % 3 === 0).slice(0, 3).map((b) => thumb(b.id, b.occupation)), h('p', null, `${tradition(id).name}. ${tradition(id).text}`)) }
   if (o?.doom) return h('div', { class: 'opens' }, pic(`dooms/${o.doom}`, 'opens-doom'), h('p', null, doom(o.doom).upside.replace(/\[\[([^\]|]+)\|?([^\]]*)\]\]/g, (_, a: string, b: string) => b || a)))
   if (o?.finds) return h('div', { class: 'opens' }, o.finds.map((f) => h('span', { class: 'opens-find' }, pic(`finds/${f}`), find(f).name)))
   if (o?.hill) { const hill = HILLS.find((y) => y.id === o.hill)!; return h('div', { class: 'opens' }, h('p', null, `Участков ${hill.width * hill.height}, ${plural(hill.epochs, 'эпоха', 'эпохи', 'эпох')} ${hill.epochs}. Победа принесёт ${hill.tickets} ${plural(hill.tickets, 'билет', 'билета', 'билетов')}.`)) }

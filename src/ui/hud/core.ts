@@ -54,12 +54,12 @@ export function createCore(): Thing {
 
       // Сверху стоит здание или призрак того, что в руке.
       const shown = ghost ? building(ghost) : p.building ? building(p.building.id) : null
-      keyed(top, JSON.stringify([ghost, p.building?.id, p.building?.star, p.terrain, p.ash, game.refusal]), () => {
+      keyed(top, JSON.stringify([plot, aimed || !!shown, ghost, p.building?.id, p.building?.star, p.terrain, game.refusal]), () => {
         const out: Node[] = []
         if (shown) {
           const t = thumb(shown.id, shown.occupation, false, ghost ? 'ghost' : '')
           const box = h('div', { class: `core-building${ghost && game.refusal ? ' refused' : ''}` }, t, (p.building?.star || raises) && icon('star', 'star'))
-          tip(box, () => ({ ...buildingTip(shown.id, { star: !!p.building?.star || !!raises }), ...(row && !ghost ? { foot: `Сейчас приносит ${row.glory} славы за поколение.` } : {}) }))
+          tip(box, () => { const now = ctx.game.city.find((b) => b.plot === plot); return buildingTip(shown.id, { star: !!p.building?.star || !!raises, foot: now && !ghost ? `Сейчас приносит ${now.glory} славы за поколение.` : undefined }) })
           out.push(box)
         } else out.push(h('div', { class: 'core-empty' }, aimed ? 'Участок свободен' : 'Наведи на участок'))
         if (p.terrain) { const t = p.terrain, b = h('div', { class: 'core-terrain' }, icon(t), h('span', null, terrain(t).name)); tip(b, () => terrainTip(t)); out.push(b) }
@@ -81,7 +81,7 @@ export function createCore(): Thing {
       soil.style.setProperty('--rows', String(size))
       soil.classList.toggle('tight', size > 5)
       soil.classList.toggle('empty', full === 0)
-      const key = JSON.stringify([plot, rows.map((r) => [r.n, r.ruin?.uid, r.ruin?.star, by.has(r.layer)]), p.shaft])
+      const key = JSON.stringify([plot, rows.map((r) => [r.n, r.ruin?.uid, r.ruin?.star, by.get(r.layer)?.map(partText)])])
       keyed(soil, key, () => rows.map((r) => {
         const b = r.ruin && building(r.ruin.id), helps = by.has(r.layer)
         const band = h('div', { class: `core-band${r.ruin ? '' : ' bare'}${helps ? ' helps' : ''}`, 'data-era': r.n, 'data-layer': r.layer, style: { '--tex': `url("${art('strata/' + r.n)}")` } },

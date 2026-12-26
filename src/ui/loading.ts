@@ -1,7 +1,5 @@
 import { css } from './art.ts'
 import { h } from './dom.ts'
-import './style/screens.css'
-import './style/museum.css'
 
 const LAMPS = [20.5, 39.2, 60.4, 79.4]
 

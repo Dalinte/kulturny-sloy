@@ -14,6 +14,8 @@ export interface Step {
   spot?: boolean
   /** Портрет того, кто говорит. */
   face?: string
+  /** Соседний предмет, который подсказка не должна закрыть: она встанет над ним. */
+  over?: () => Place | null
 }
 
 export class Guide {
@@ -57,9 +59,10 @@ export class Guide {
     if (this.now) return
     const step = (this.now = this.queue.shift() ?? null)
     if (!step) return
-    this.bubble.replaceChildren(...(step.face ? [h('img', { class: 'hint-face', src: step.face, alt: '' })] : []), h('p', null, rich(step.text)), h('div', { class: 'hint-row' }, step.until ? null : h('button', { class: 'plate brass small hint-ok', onclick: () => this.done() }, 'Понятно'), h('button', { class: 'hint-off', onclick: () => this.onQuiet() }, 'Не подсказывать')))
+    this.bubble.replaceChildren(...(step.face ? [h('img', { class: 'hint-face', src: step.face, alt: '' })] : []), h('p', null, rich(step.text)), h('div', { class: 'hint-row' }, step.until ? null : h('button', { class: 'plate enamel small hint-ok', onclick: () => this.done() }, 'Понятно'), h('button', { class: 'hint-off', onclick: () => this.onQuiet() }, 'Не подсказывать')))
     this.ring.classList.toggle('dim', !!step.spot)
     document.body.append(this.ring, this.bubble)
+    const face = this.bubble.querySelector<HTMLElement>('.hint-face')
     const follow = () => {
       this.frame = requestAnimationFrame(follow)
       const p = step.at()
@@ -68,9 +71,10 @@ export class Guide {
       if (!p) return
       const w = p.w ?? 0, hgt = p.h ?? 0, bw = this.bubble.offsetWidth, bh = this.bubble.offsetHeight, gap = 26
       // Сверху, снизу или сбоку: где подсказка не закроет сам предмет.
-      const side = p.y - bh - gap > 8 ? 'top' : p.y + hgt + gap + bh < innerHeight - 8 ? 'bottom' : p.x + w + gap + bw < innerWidth - 8 ? 'right' : 'left', flat = side === 'top' || side === 'bottom'
-      const x = flat ? Math.max(12, Math.min(innerWidth - bw - 12, p.x + w / 2 - bw / 2)) : side === 'right' ? p.x + w + gap : p.x - bw - gap
-      const y = side === 'top' ? p.y - bh - gap : side === 'bottom' ? p.y + hgt + gap : Math.max(12, Math.min(innerHeight - bh - 12, p.y + hgt / 2 - bh / 2))
+      const roof = Math.min(p.y, step.over?.()?.y ?? p.y), edge = face ? 10 - face.offsetLeft : 12
+      const side = roof - bh - gap > 8 ? 'top' : p.y + hgt + gap + bh < innerHeight - 8 ? 'bottom' : p.x + w + gap + bw < innerWidth - 8 ? 'right' : 'left', flat = side === 'top' || side === 'bottom'
+      const x = flat ? Math.max(edge, Math.min(innerWidth - bw - 12, p.x + w / 2 - bw / 2)) : side === 'right' ? p.x + w + gap + edge - 12 : p.x - bw - gap
+      const y = side === 'top' ? roof - bh - gap : side === 'bottom' ? p.y + hgt + gap : Math.max(12, Math.min(innerHeight - bh - 12, p.y + hgt / 2 - bh / 2))
       this.bubble.dataset.side = side
       this.bubble.style.setProperty('--tail', flat ? `${Math.max(24, Math.min(bw - 24, p.x + w / 2 - x))}px` : `${Math.max(24, Math.min(bh - 24, p.y + hgt / 2 - y))}px`)
       this.bubble.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
