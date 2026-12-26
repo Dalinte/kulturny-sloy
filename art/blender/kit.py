@@ -24,7 +24,7 @@ from contextlib import contextmanager
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
-PAL, MATS, MODELS, RAW = {}, {}, [], {}
+PAL, MATS, MODELS, RAW, PARTS = {}, {}, [], {}, {}
 SLOTS = ['matte', 'metal', 'glass', 'glow']
 AO_RAYS, AO_DIST, AO_POWER = 28, 0.3, 0.8
 AO_CELL = .2   # грани крупнее этого делятся, чтобы тень ложилась у углов, а не на всю стену
@@ -44,7 +44,7 @@ def color(value):
 def start(palette=None, seed=1, metal=(.9, .32), glass=(.1, .12), glow=1.3):
     """Чистая сцена, палитра и четыре общих материала. metal и glass это (металличность, шероховатость)."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    random.seed(seed); PAL.clear(); PAL.update(palette or {}); MATS.clear(); MODELS.clear(); RAW.clear(); _dirs.clear()
+    random.seed(seed); PAL.clear(); PAL.update(palette or {}); MATS.clear(); MODELS.clear(); RAW.clear(); PARTS.clear(); _dirs.clear()
     golden = math.pi * (3 - math.sqrt(5))
     for i in range(AO_RAYS):
         z = 1 - (i + .5) / AO_RAYS; r = math.sqrt(1 - z * z)
@@ -65,6 +65,7 @@ class Model:
         self.name, self.bm, self.stack = name, bmesh.new(), [Matrix()]
         # Именно float_color: байтовый слой Blender считает sRGB, и цвета темнеют вдвое.
         self.col = self.bm.loops.layers.float_color.new('Color')
+        self.tag = self.bm.faces.layers.int.new('part'); self.parts, self.now = [''], 0; self.cell = AO_CELL
 
     # --- положение -------------------------------------------------------------
     @contextmanager
@@ -76,6 +77,14 @@ class Model:
         try: yield self
         finally: self.stack.pop()
 
+    @contextmanager
+    def part(self, name):
+        """Помечает детали именем: ruin() уронит их, оставит целыми или выбросит. Детали 'fx' (огонь, дым) в руину не попадают."""
+        if name not in self.parts: self.parts.append(name)
+        old, self.now = self.now, self.parts.index(name)
+        try: yield self
+        finally: self.now = old
+
     def ring(self, count, radius, start=0):
         """Обход по кругу: for i, _ in m.ring(8, .4): m.box(...). Предмет смотрит наружу."""
         for i in range(count):
@@ -83,13 +92,15 @@ class Model:
             with self.move((math.cos(math.radians(a - 90)) * radius, math.sin(math.radians(a - 90)) * radius, 0), rot=a): yield i, a
 
     # --- основа ----------------------------------------------------------------
-    def poly(self, paint, verts, faces, at=(0, 0, 0), rot=0, bevel=0, jitter=.03, smooth=False, tilt=(0, 0)):
-        """Любая форма из вершин и граней. paint: имя цвета, '#hex' или 'metal:имя'."""
+    def poly(self, paint, verts, faces, at=(0, 0, 0), rot=0, bevel=0, jitter=.03, smooth=False, tilt=(0, 0), toward=None):
+        """Любая форма из вершин и граней. paint: имя цвета, '#hex' или 'metal:имя'. toward: куда смотрит плоская наклейка."""
         slot, _, c = paint.rpartition(':') if isinstance(paint, str) else ('', '', paint); slot = slot or 'matte'; base = color(c)
         with self.move(at, rot, tilt): M = self.stack[-1].copy()
         tmp = bmesh.new(); vs = [tmp.verts.new(v) for v in verts]
         for f in faces: tmp.faces.new([vs[i] for i in f])
         bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
+        if toward or len(faces) == 1:
+            tmp.normal_update(); t = Vector(toward or (0, -1, 0)); bmesh.ops.reverse_faces(tmp, faces=[f for f in tmp.faces if f.normal.dot(t) < 0])
         if bevel:
             sharp = [e for e in tmp.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .5]
             bmesh.ops.bevel(tmp, geom=sharp, offset=bevel, segments=1, affect='EDGES', clamp_overlap=True)
@@ -97,7 +108,7 @@ class Model:
         old = len(self.bm.faces); self.bm.from_mesh(mesh); bpy.data.meshes.remove(mesh); self.bm.faces.ensure_lookup_table()
         new = self.bm.faces[old:]; seen = set()
         for f in new:
-            k = 1 + random.uniform(-jitter, jitter); f.material_index = SLOTS.index(slot); f.smooth = smooth
+            k = 1 + random.uniform(-jitter, jitter); f.material_index = SLOTS.index(slot); f.smooth = smooth; f[self.tag] = self.now
             for l in f.loops:
                 l[self.col] = (*(min(1, x * k) for x in base), 1)
                 if l.vert not in seen: seen.add(l.vert); l.vert.co = M @ l.vert.co
@@ -257,10 +268,10 @@ class Model:
     def finish(self, ao=True, ground=True):
         bm = self.bm
         bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
-        raw = bpy.data.meshes.new(self.name + '.raw'); bm.to_mesh(raw); RAW[self.name] = raw
+        raw = bpy.data.meshes.new(self.name + '.raw'); bm.to_mesh(raw); RAW[self.name] = raw; PARTS[self.name] = self.parts
         if ao:
             for _ in range(2):
-                long = [e for e in bm.edges if e.calc_length() > AO_CELL and any(f.calc_area() > AO_CELL ** 2 * .9 for f in e.link_faces)]
+                long = [e for e in bm.edges if e.calc_length() > self.cell and any(f.calc_area() > self.cell ** 2 * .9 for f in e.link_faces)]
                 if long: bmesh.ops.subdivide_edges(bm, edges=long, cuts=1, use_grid_fill=True)
             bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
             self._shade(ground)
@@ -268,6 +279,8 @@ class Model:
         for s in SLOTS: mesh.materials.append(MATS[s])
         used = sorted({p.material_index for p in mesh.polygons})
         remap = {old: new for new, old in enumerate(used)}; idx = [remap[p.material_index] for p in mesh.polygons]
+        tag = mesh.attributes.get('part')
+        if tag: mesh.attributes.remove(tag)
         for i in reversed(range(len(SLOTS))):
             if i not in used: mesh.materials.pop(index=i)
         mesh.polygons.foreach_set('material_index', idx)
@@ -296,8 +309,8 @@ class Model:
 
 
 @contextmanager
-def model(name, ao=True, ground=True):
-    m = Model(name)
+def model(name, ao=True, ground=True, cell=None):
+    m = Model(name); m.cell = cell or AO_CELL
     yield m
     m.finish(ao, ground)
 
@@ -305,39 +318,126 @@ def model(name, ao=True, ground=True):
 def triangles(ob): return sum(len(p.vertices) - 2 for p in ob.data.polygons)
 
 
-def ruin(source, name, height=.34, seed=0, dust='#9a8a70', amount=.4, rubble=7):
-    """Руина из модели source (имя или объект): стены обломаны на разной высоте, внутри пусто, рядом обломки."""
-    src = source if isinstance(source, str) else source.name; rnd = random.Random(f'{name}{seed}')
-    out = Model(name); d = Vector(color(dust)); parts = 5; turn = rnd.uniform(0, 1)
-    glow = [m.name for m in MATS.values()].index('glow')
-    for i in range(parts):
-        bm = bmesh.new(); bm.from_mesh(RAW[src]); a0, a1 = (2 * math.pi * (i + turn + k) / parts for k in (0, 1))
-        cuts = [(Vector((0, 0, 0)), Vector((math.sin(a0), -math.cos(a0), 0))), (Vector((0, 0, 0)), Vector((-math.sin(a1), math.cos(a1), 0)))]
-        am = (a0 + a1) / 2; h = height * rnd.choice((.45, .7, 1, 1.25, 1.5))
-        cuts.append((Vector((math.cos(am) * .25, math.sin(am) * .25, h)), Vector((rnd.uniform(-.35, .35), rnd.uniform(-.35, .35), 1)).normalized()))
-        for j, (co, no) in enumerate(cuts):
-            r = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=no, clear_outer=True, dist=1e-5)
-            if j < 2: continue
-            layer = bm.loops.layers.float_color.active; edges = [e for e in r['geom_cut'] if isinstance(e, bmesh.types.BMEdge) and e.is_boundary]
-            caps = bmesh.ops.holes_fill(bm, edges=edges, sides=0)['faces'] if edges else []
-            for f in caps:
-                near = [l[layer] for e in f.edges for g in e.link_faces if g is not f for l in g.loops]
-                tone = Vector([sum(c[k] for c in near) / len(near) for k in range(3)]) if near else d
-                for l in f.loops: l[layer] = (*(tone * .8), 1)
-            for f in [f for f in caps if f.calc_area() > .012]:
-                try: bmesh.ops.inset_region(bm, faces=[f], thickness=.04, depth=0, use_even_offset=True); bmesh.ops.translate(bm, verts=f.verts, vec=(0, 0, -min(.2, h * .6)))
+def _islands(bm):
+    seen, out = set(), []
+    for f in bm.faces:
+        if f in seen: continue
+        todo, isle = [f], []; seen.add(f)
+        while todo:
+            g = todo.pop(); isle.append(g)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h not in seen: seen.add(h); todo.append(h)
+        out.append(isle)
+    return out
+
+
+def _slice(bm, planes, tone, dip):
+    """Оставляет часть под плоскостями. Последняя плоскость это излом: он закрывается и слегка проваливается внутрь."""
+    layer = bm.loops.layers.float_color.active
+    for j, (co, no) in enumerate(planes):
+        r = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=no, clear_outer=True, dist=1e-5)
+        if j < len(planes) - 1: continue
+        edges = [e for e in r['geom_cut'] if isinstance(e, bmesh.types.BMEdge) and e.is_boundary]
+        for f in (bmesh.ops.holes_fill(bm, edges=edges, sides=0)['faces'] if edges else []):
+            near = [l[layer] for e in f.edges for g in e.link_faces if g is not f for l in g.loops]
+            c = Vector([sum(x[k] for x in near) / len(near) for k in range(3)]) if near else tone
+            for l in f.loops: l[layer] = (*(c * .8), 1)
+            if f.calc_area() > .012:
+                try: bmesh.ops.inset_region(bm, faces=[f], thickness=.04, depth=0, use_even_offset=True); bmesh.ops.translate(bm, verts=f.verts, vec=(0, 0, -dip))
                 except Exception: pass
+
+
+def drop(ob):
+    MODELS.remove(ob); mesh = ob.data; bpy.data.objects.remove(ob); bpy.data.meshes.remove(mesh)
+
+
+def ruin(source, name, limit=690, budget=430, wedges=5, **k):
+    """Собирает руину и повторяет с меньшим числом мелочей, пока она не уложится в limit треугольников."""
+    for cell in (.22, .3, .45, .6, .8):
+        ob = _ruin(source, name, budget=budget, wedges=wedges, cell=cell, **k)
+        if triangles(ob) <= limit: break
+        if cell < .8: drop(ob); budget *= .78; wedges = max(3, wedges - 1)
+    return ob
+
+
+def _ruin(source, name, height=.24, seed=0, dust='#9a8a70', amount=.34, rubble=6, fallen=None, stay=(), drop=(), extra=None, budget=430, mound=.42, wedges=5, cell=.3, floor=0, top=.392):
+    """Руина из модели source. Крупные стены ломаются клиньями на разной высоте, мелкие детали по одной.
+    fallen: {'деталь': dict(at=(x, y), z=0, rot=0, tilt=(0, 0), scale=1, sink=.02)} роняет помеченную деталь на землю.
+    floor: на какой высоте лежат обломки. stay: детали, которые уцелели целиком. drop: детали, от которых ничего не осталось. extra(m): свои обломки."""
+    src = source if isinstance(source, str) else source.name; rnd = random.Random(f'{name}{seed}')
+    out = Model(name); out.cell = cell; d = Vector(color(dust)); glow = SLOTS.index('glow'); fallen = fallen or {}; names = PARTS[src]
+
+    def load(test):
+        bm = bmesh.new(); bm.from_mesh(RAW[src]); tag = bm.faces.layers.int.get('part')
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if not test(names[f[tag]])], context='FACES'); return bm
+
+    def absorb(bm, soft):
+        layer = bm.loops.layers.float_color.active
+        for f in bm.faces:
+            if f.material_index == glow:
+                f.material_index = 0
+                for l in f.loops: l[layer] = (.03, .03, .035, 1)
+            for l in f.loops:
+                c = Vector(l[layer][:3]); g = c.x * .3 + c.y * .59 + c.z * .11
+                l[layer] = (*c.lerp(Vector((g, g, g)), .3 * soft).lerp(d, (amount if f.normal.z > .5 else amount * .5) * soft), 1)
         mesh = bpy.data.meshes.new('part'); bm.to_mesh(mesh); bm.free(); out.bm.from_mesh(mesh); bpy.data.meshes.remove(mesh)
-    out.col = out.bm.loops.layers.float_color.active; tones = []
-    for f in out.bm.faces:
-        if f.material_index == glow: f.material_index = 0; [l.__setitem__(out.col, (.03, .03, .035, 1)) for l in f.loops]
-        for l in f.loops:
-            c = Vector(l[out.col][:3]); g = c.x * .3 + c.y * .59 + c.z * .11
-            l[out.col] = (*c.lerp(Vector((g, g, g)), .3).lerp(d, amount if f.normal.z > .5 else amount * .5), 1)
-        if f.calc_area() > .02: tones.append(tuple(f.loops[0][out.col][:3]))
+
+    # корпус: мелочь выбрасываем, пока не уложимся в бюджет
+    body = load(lambda n: n not in fallen and n not in stay and n not in drop and n != 'fx'); left, dead = budget, []
+    info = []
+    for isle in _islands(body):
+        zs = [v.co.z for f in isle for v in f.verts]
+        info.append((sum(f.calc_area() for f in isle), min(zs), sum(len(f.verts) - 2 for f in isle), isle))
+    big = []
+    for area, low, tris, isle in sorted(info, key=lambda t: -t[0]):
+        if low > height * 1.1 or tris > left: dead += isle; continue
+        left -= tris; big.append((area, [f.index for f in isle]))
+    dead = {f.index for f in dead}; mesh = bpy.data.meshes.new('body'); body.to_mesh(mesh); body.free()
+    tones = []
+    for area, ids in big:
+        ids = set(ids); one = bmesh.new(); one.from_mesh(mesh); bmesh.ops.delete(one, geom=[f for f in one.faces if f.index not in ids], context='FACES')
+        zs = [v.co.z for v in one.verts]; mid = sum((v.co for v in one.verts), Vector()) / len(one.verts)
+        layer = one.loops.layers.float_color.active; f = max(one.faces, key=lambda q: q.calc_area()); tones.append(tuple(f.loops[0][layer][:3]))
+        wide = max(max(v.co[k] for v in one.verts) - min(v.co[k] for v in one.verts) for k in (0, 1))
+        if max(zs) <= height * .62: absorb(one, 1); continue
+        if wide < .3:
+            h = min(zs) + (height * rnd.choice((.45, .8, 1.1, 1.5)) if min(zs) < .1 else (height - min(zs)) * rnd.uniform(.3, 1))
+            _slice(one, [(Vector((mid.x, mid.y, max(h, min(zs) + .01))), Vector((rnd.uniform(-.5, .5), rnd.uniform(-.5, .5), 1)).normalized())], d, 0); absorb(one, 1); continue
+        turn = rnd.uniform(0, 1)
+        for i in range(wedges):
+            bm = one.copy(); a0, a1 = (2 * math.pi * (i + turn + k) / wedges for k in (0, 1)); am = (a0 + a1) / 2; c = Vector((mid.x, mid.y, 0))
+            h = height * rnd.choice((.45, .7, 1, 1.25, 1.5))
+            _slice(bm, [(c, Vector((math.sin(a0), -math.cos(a0), 0))), (c, Vector((-math.sin(a1), math.cos(a1), 0))),
+                (c + Vector((math.cos(am) * wide * .3, math.sin(am) * wide * .3, h)), Vector((rnd.uniform(-.4, .4), rnd.uniform(-.4, .4), 1)).normalized())], d, min(.2, h * .6)); absorb(bm, 1)
+        one.free()
+    bpy.data.meshes.remove(mesh)
+    for n in stay:
+        if n in names: absorb(load(lambda x: x == n), .7)
+    for n, o in fallen.items():
+        bm = load(lambda x: x == n)
+        if not bm.verts: print('НЕТ ДЕТАЛИ', src, n); continue
+        lo, hi = (Vector([f(v.co[k] for v in bm.verts) for k in range(3)]) for f in (min, max)); t = o.get('tilt', (0, 0))
+        M = Matrix.Rotation(math.radians(o.get('rot', 0)), 4, 'Z') @ Matrix.Rotation(math.radians(t[0]), 4, 'X') @ Matrix.Rotation(math.radians(t[1]), 4, 'Y') @ Matrix.Scale(o.get('scale', 1), 4) @ Matrix.Translation(-(lo + hi) / 2)
+        bmesh.ops.transform(bm, matrix=M, verts=bm.verts); low = min(v.co.z for v in bm.verts); x, y = o.get('at', (0, 0))
+        bmesh.ops.translate(bm, vec=(x, y, o.get('z', 0) - low - o.get('sink', .02)), verts=bm.verts); bm.normal_update(); absorb(bm, .7)
+        for v in [v for v in out.bm.verts if v.co.z < -.004]: v.co.z = -.004
+    out.col = out.bm.loops.layers.float_color.active; out.tag = out.bm.faces.layers.int.get('part')
+    if mound:
+        def heap(at, r, h, n):
+            k = [rnd.uniform(.8, 1.12) for _ in range(n)]
+            v = [(at[0] + math.cos(2 * math.pi * i / n) * r * q * k[i], at[1] + math.sin(2 * math.pi * i / n) * r * q * k[i], z) for q, z in ((1, 0), (.6, h)) for i in range(n)]
+            f = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n, 2 * n))]
+            out.poly(tuple(d), v, f, jitter=.06)
+        heap((0, 0), mound, .03, 11)
+        for _ in range(3): a = rnd.uniform(0, 6.28); heap((math.cos(a) * mound * .62, math.sin(a) * mound * .62), rnd.uniform(.1, .17), rnd.uniform(.05, .09), 7)
     for i in range(rubble):
-        s = rnd.uniform(.035, .09); a = rnd.uniform(0, 2 * math.pi); r = rnd.uniform(.3, .44); tone = rnd.choice(tones or [tuple(d)])
-        out.box(tone, (s, s * rnd.uniform(.6, 1.2), s * rnd.uniform(.5, .9)), at=(math.cos(a) * r, math.sin(a) * r, 0), rot=rnd.uniform(0, 90), bevel=.004)
+        s = rnd.uniform(.035, .085); a = rnd.uniform(0, 2 * math.pi); r = rnd.uniform(.28, .42); tone = Vector(rnd.choice(tones or [tuple(d)])).lerp(d, .2)
+        out.box(tuple(tone), (s, s * rnd.uniform(.6, 1.2), s * rnd.uniform(.5, .9)), at=(math.cos(a) * r, math.sin(a) * r, floor + .01), rot=rnd.uniform(0, 90), bevel=0, tilt=(rnd.uniform(-20, 20), 0))
+    if extra: extra(out)
+    high = max(v.co.z for v in out.bm.verts)   # руина стоит в галерее высотой 0.42
+    if high > top:
+        for v in out.bm.verts: v.co.z *= top / high
     out.finish(); return MODELS[-1]
 
 
