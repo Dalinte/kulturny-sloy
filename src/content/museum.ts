@@ -1,4 +1,5 @@
 import type { ExhibitDef } from '../core/types.ts'
+import { second } from './wave.ts'
 
 export const HALLS: readonly { id: string; name: string }[] = [
   { id: 'hills', name: 'Зал панорам' },
@@ -12,9 +13,19 @@ export const HALLS: readonly { id: string; name: string }[] = [
 export const EXHIBITS: readonly ExhibitDef[] = [
   { id: 'hillRiver', hall: 'hills', name: 'Панорама реки', text: 'Открывает Речной холм: четыре эпохи и берег.', price: 3, after: [], opens: { hill: 'river' }, at: [0, 0] },
   { id: 'hillOre', hall: 'hills', name: 'Макет Рудной горы', text: 'Открывает Рудную гору: все пять эпох.', price: 10, after: ['hillRiver'], opens: { hill: 'ore' }, at: [1, 0] },
+  ...second<ExhibitDef>([
+    { id: 'hillPeat', hall: 'hills', name: 'Торфяной срез', text: 'Открывает Торфяной холм: четыре болота и пять эпох.', price: 12, after: ['hillOre'], opens: { hill: 'peat' }, at: [2, 0] },
+    { id: 'hillRidge', hall: 'hills', name: 'Рельеф гребня', text: 'Открывает Скалистый гребень: четыре обрыва и пять эпох.', price: 14, after: ['hillPeat'], opens: { hill: 'ridge' }, at: [3, 0] },
+  ]),
 
   { id: 'hallMerchants', hall: 'traditions', name: 'Караван купцов', text: 'Открывает традицию купцов.', price: 4, after: [], opens: { tradition: 'merchants' }, at: [0, 0] },
   { id: 'hallUndertakers', hall: 'traditions', name: 'Ладья гробовщиков', text: 'Открывает традицию гробовщиков.', price: 7, after: ['hallMerchants'], opens: { tradition: 'undertakers' }, at: [1, 0] },
+  ...second<ExhibitDef>([
+    { id: 'hallBuilders', hall: 'traditions', name: 'Леса строителей', text: 'Открывает традицию строителей.', price: 8, after: ['hallMerchants'], opens: { tradition: 'builders' }, at: [1, 1] },
+    { id: 'hallFarmers', hall: 'traditions', name: 'Плуг землепашцев', text: 'Открывает традицию землепашцев.', price: 9, after: ['hallBuilders'], opens: { tradition: 'farmers' }, at: [2, 1] },
+    { id: 'hallWarriors', hall: 'traditions', name: 'Доспех воинов', text: 'Открывает традицию воинов.', price: 9, after: ['hallUndertakers'], opens: { tradition: 'warriors' }, at: [2, 0] },
+    { id: 'hallSages', hall: 'traditions', name: 'Глобус мудрецов', text: 'Открывает традицию мудрецов.', price: 10, after: ['hallWarriors'], opens: { tradition: 'sages' }, at: [3, 0] },
+  ]),
 
   { id: 'doomFlood', hall: 'dooms', name: 'Отметка потопа', text: 'Открывает потоп: он складывает лёгкие руины в один столбец.', price: 3, after: [], opens: { doom: 'flood' }, at: [0, 0] },
   { id: 'doomQuake', hall: 'dooms', name: 'Сейсмограф', text: 'Открывает землетрясение: оно соединяет соседние столбцы.', price: 5, after: ['doomFlood'], opens: { doom: 'quake' }, at: [1, 0] },
@@ -28,6 +39,12 @@ export const EXHIBITS: readonly ExhibitDef[] = [
   { id: 'fundGraves', hall: 'funds', name: 'Погребальная камера', text: 'Добавляет две находки для гробовщиков.', price: 6, after: ['hallUndertakers'], opens: { finds: ['graveBoat', 'blackShroud'] }, at: [1, 1] },
   { id: 'fundNotes', hall: 'funds', name: 'Полевой дневник', text: 'Добавляет две находки для тех, кто много копает.', price: 6, after: ['fundTools'], opens: { finds: ['digLedger', 'laborMedal'] }, at: [2, 1] },
   { id: 'fundCurios', hall: 'funds', name: 'Кабинет диковин', text: 'Добавляет четыре редкие находки, которые меняют правила.', price: 10, after: ['fundRelics'], opens: { finds: ['smokingStone', 'hourglass', 'compass', 'crackedMirror'] }, at: [2, 0] },
+  ...second<ExhibitDef>([
+    { id: 'fundBuilders', hall: 'funds', name: 'Сундук зодчего', text: 'Добавляет три находки для строителей.', price: 7, after: ['hallBuilders'], opens: { finds: ['plumbLine', 'goldenTrowel', 'templeModel'] }, at: [3, 0] },
+    { id: 'fundFarmers', hall: 'funds', name: 'Закрома', text: 'Добавляет три находки для землепашцев.', price: 7, after: ['hallFarmers'], opens: { finds: ['sickle', 'seedPot', 'harvestGoddess'] }, at: [3, 1] },
+    { id: 'fundWarriors', hall: 'funds', name: 'Оружейный шкаф', text: 'Добавляет три находки для воинов.', price: 7, after: ['hallWarriors'], opens: { finds: ['bronzeSword', 'legionEagle', 'warDrum'] }, at: [4, 0] },
+    { id: 'fundSages', hall: 'funds', name: 'Кабинет учёного', text: 'Добавляет три находки для мудрецов.', price: 7, after: ['hallSages'], opens: { finds: ['inkwell', 'astrolabe', 'writtenStone'] }, at: [4, 1] },
+  ]),
 
   { id: 'restorer', hall: 'workshop', name: 'Стол реставратора', text: 'В лавке можно добавить руине звезду.', price: 5, after: [], opens: { feature: 'restore' }, at: [0, 0] },
   { id: 'projects', hall: 'workshop', name: 'Архив проектов', text: 'В лавке продаются здания чужих традиций.', price: 6, after: ['restorer', 'hallMerchants'], opens: { feature: 'projects' }, at: [1, 0] },

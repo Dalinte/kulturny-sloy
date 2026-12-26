@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BUILDINGS, DOOMS, EXHIBITS, FINDS, FIND_SETS, FIRST_RUN, GUIDE, HALLS, HILLS, LEGENDS, STEPS, TERMS, TERRAIN, describe } from '../src/content/index.ts'
+import { BUILDINGS, DOOMS, EXHIBITS, FINDS, FIND_SETS, FIRST_RUN, GUIDE, HALLS, HILLS, LEGENDS, STEPS, TERMS, TERRAIN, TRADITIONS, WAVE, describe } from '../src/content/index.ts'
 import type { Effect } from '../src/core/types.ts'
 
 type Row = { where: string; text: string; effects: readonly Effect[] }
@@ -12,14 +12,15 @@ const rows: Row[] = [
 const INSTANT = new Set(['grow', 'glory', 'coins', 'labor', 'star', 'find', 'station'])
 const unique = (ids: string[]) => assert.equal(new Set(ids).size, ids.length, 'повтор кода')
 
-test('первая волна полная', () => {
-  assert.equal(BUILDINGS.length, 55)
+test(`волна ${WAVE} полная`, () => {
   for (const era of [1, 2, 3, 4, 5]) {
     const list = BUILDINGS.filter((b) => b.era === era)
-    assert.equal(list.length, 11)
-    for (const t of [null, 'priests', 'smiths', 'merchants', 'undertakers']) assert.equal(list.filter((b) => b.tradition === t).length, t ? 2 : 3)
+    assert.equal(list.filter((b) => !b.tradition).length, 3)
+    for (const t of TRADITIONS) assert.equal(list.filter((b) => b.tradition === t.id).length, 2, t.id)
+    assert.equal(list.length, 3 + TRADITIONS.length * 2)
   }
-  assert.deepEqual([FINDS.length, LEGENDS.length, DOOMS.length, HILLS.length, STEPS.length], [24, 10, 7, 3, 5])
+  const second = WAVE >= 2
+  assert.deepEqual([TRADITIONS.length, FINDS.length, LEGENDS.length, DOOMS.length, HILLS.length, STEPS.length], second ? [8, 36, 14, 7, 5, 5] : [4, 24, 10, 7, 3, 5])
 })
 
 test('коды не повторяются, ссылки ведут куда надо', () => {

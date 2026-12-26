@@ -1,4 +1,5 @@
 import type { LegendDef } from '../core/types.ts'
+import { second } from './wave.ts'
 
 // Легенда собрана, пока столбец вместе со зданием сверху выполняет условие. Действует на это здание.
 export const LEGENDS: readonly LegendDef[] = [
@@ -26,6 +27,32 @@ export const LEGENDS: readonly LegendDef[] = [
     if: [{ count: { of: 'column', is: { occupation: 'trade' } }, min: 3 }],
     effects: [{ on: 'gen', do: 'coins', n: 3 }],
   },
+  ...second<LegendDef>([
+    {
+      id: 'battlefield', name: 'Поле битвы', need: 'Три войны в столбце',
+      text: 'Здание получает +{0} к силе за каждую войну в столбце.',
+      if: [{ count: { of: 'column', is: { occupation: 'war' } }, min: 3 }],
+      effects: [{ do: 'power', n: 5, per: { of: 'column', is: { occupation: 'war' } } }],
+    },
+    {
+      id: 'breadLand', name: 'Хлебное место', need: 'Три пищи в столбце',
+      text: 'Соседи здания каждое поколение [[рост|растут]] на {0}.',
+      if: [{ count: { of: 'column', is: { occupation: 'food' } }, min: 3 }],
+      effects: [{ on: 'gen', to: 'neighbors', do: 'grow', n: 2 }],
+    },
+    {
+      id: 'treeOfLore', name: 'Древо познания', need: 'Три знания в столбце',
+      text: 'Здание получает +{0}% славы за каждую [[находка|находку]] в витрине.',
+      if: [{ count: { of: 'column', is: { occupation: 'lore' } }, min: 3 }],
+      effects: [{ do: 'bonus', n: 15, per: { stat: 'finds' } }],
+    },
+    {
+      id: 'ageThrone', name: 'Трон веков', need: 'Три власти в столбце',
+      text: 'Остальные здания ряда получают +{0}% славы.',
+      if: [{ count: { of: 'column', is: { occupation: 'crown' } }, min: 3 }],
+      effects: [{ to: 'row', do: 'bonus', n: 40 }],
+    },
+  ]),
   {
     id: 'necropolis', name: 'Некрополь', need: 'Три кости в столбце',
     text: 'Здание получает +{0} к силе за каждую руину под ним.',

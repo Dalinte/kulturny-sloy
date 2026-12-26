@@ -1,4 +1,5 @@
 import type { EraDef, Material, Occupation, TraditionDef } from '../core/types.ts'
+import { second } from './wave.ts'
 
 export const ERAS: readonly EraDef[] = [
   { era: 1, name: 'Каменный век' },
@@ -32,4 +33,10 @@ export const TRADITIONS: readonly TraditionDef[] = [
   { id: 'smiths', name: 'Кузнецы', text: 'Строят рано: их здания растут каждое поколение и передают рост соседям.' },
   { id: 'merchants', name: 'Купцы', text: 'Копят монеты и собирают вокруг себя разные занятия.', from: 'hallMerchants' },
   { id: 'undertakers', name: 'Гробовщики', text: 'Погребают свои здания и строят на свежих руинах, не дожидаясь катастрофы.', from: 'hallUndertakers' },
+  ...second<TraditionDef>([
+    { id: 'builders', name: 'Строители', text: 'Раздают звёзды: каждая звезда города усиливает остальные.', from: 'hallBuilders' },
+    { id: 'farmers', name: 'Землепашцы', text: 'Занимают весь холм: им нужны простор и много зданий.', from: 'hallFarmers' },
+    { id: 'warriors', name: 'Воины', text: 'Держат край холма, забирают силу у соседей и ждут набегов.', from: 'hallWarriors' },
+    { id: 'sages', name: 'Мудрецы', text: 'Раскапывают холм и собирают находки, которые кормят весь город.', from: 'hallSages' },
+  ]),
 ]

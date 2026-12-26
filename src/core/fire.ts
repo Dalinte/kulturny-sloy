@@ -155,6 +155,8 @@ export function digUp(w: World, p: number, choice: number, emptyCoins: number) {
   run(w, 'dig', ruinOwner(p, layer, ruin, 1), def(ruin).ruin.effects)
   plot.ruins = plot.ruins.slice(0, -1)
   touch(w)
+  // Здания города радуются любой раскопанной руине.
+  s.plots.forEach((q, i) => { if (q.building) run(w, 'dig', buildingOwner(i, q.building), def(q.building).effects) })
   collection(w, p, (o, effects) => run(w, 'dig', o, effects))
 }
 

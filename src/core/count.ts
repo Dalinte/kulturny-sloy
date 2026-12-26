@@ -4,6 +4,8 @@ import { DEF, FIND, LAND, LEGEND, SET, def, empties, left, neighbors, onSide, se
 
 // Счёт: метки, счётчики, постоянные прибавки и расчёт здания. Ничего не меняет.
 
+const SIDES = ['back', 'right', 'front', 'left'] as const
+
 /** Владелец эффекта. plot -1 у находки, пока она ни на кого не смотрит. item это здание или руина владельца. */
 export interface Owner { from: Ref; plot: number; item: Item | null; star: boolean; ruin: boolean; times: number }
 
@@ -16,6 +18,7 @@ function passes(w: World, x: Item, f: Filter | undefined, top: Item | null, plot
   if (f.starred && !x.star) return false
   if (f.grown !== undefined && x.grown < f.grown) return false
   if (f.alone !== undefined && f.alone !== (neighbors(w, plot).length === 0)) return false
+  if (f.bare && w.s.plots[plot]?.ruins.length) return false
   if (f.same) { const mine = top && def(top)[f.same]; if (!mine || mine !== d[f.same]) return false }
   return true
 }
@@ -47,6 +50,9 @@ export function count(w: World, c: Count, p: number, item: Item | null): number 
     case 'empty': return p < 0 ? 0 : empties(w, p)
     case 'legends': return legendCount(w)
     case 'stations': return s.plots.filter((q) => q.building?.station).length
+    case 'walls': return s.walls.length
+    case 'edge': return p < 0 ? 0 : SIDES.filter((side) => onSide(s, p, side)).length
+    case 'raid': return s.raids.some((r) => r.generation === s.generation) ? 1 : 0
   }
   const top = s.plots[p]?.building ?? null, seen: unknown[] = []
   let n = 0

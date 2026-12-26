@@ -1,4 +1,5 @@
 import type { HillDef, StepDef } from '../core/types.ts'
+import { second } from './wave.ts'
 
 // Цели выверены ботами: цифры и причины в docs/BALANCE.md.
 export const HILLS: readonly HillDef[] = [
@@ -17,6 +18,18 @@ export const HILLS: readonly HillDef[] = [
     width: 6, height: 4, epochs: 5, generations: 8, goals: [160, 480, 1500, 4500, 22000],
     terrain: ['vein', 'vein', 'spring', 'cave', 'cliff', 'bog'], tickets: 10, from: 'hillOre',
   },
+  ...second<HillDef>([
+    {
+      id: 'peat', name: 'Торфяной холм', text: 'Пять эпох на болоте. Торф хранит руины так хорошо, что они действуют дважды.',
+      width: 5, height: 4, epochs: 5, generations: 8, goals: [150, 480, 1600, 5000, 26000],
+      terrain: ['bog', 'bog', 'bog', 'bog', 'spring', 'cave'], tickets: 11, from: 'hillPeat',
+    },
+    {
+      id: 'ridge', name: 'Скалистый гребень', text: 'Пять эпох на узком гребне. Почти каждый участок стоит у края, а на обрывах живут без соседей.',
+      width: 6, height: 3, epochs: 5, generations: 8, goals: [160, 500, 1600, 5000, 24000],
+      terrain: ['cliff', 'cliff', 'cliff', 'cliff', 'vein', 'cave'], tickets: 12, from: 'hillRidge',
+    },
+  ]),
 ]
 
 /** Ступень включает все предыдущие. Открывается победой на прошлой ступени того же холма. */

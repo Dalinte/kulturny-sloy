@@ -4,7 +4,10 @@ import { ANTIQUITY } from './buildings/antiquity.ts'
 import { MEDIEVAL } from './buildings/medieval.ts'
 import { STEAM } from './buildings/steam.ts'
 import { ATOM } from './buildings/atom.ts'
+import { SECOND } from './buildings/second.ts'
+import { second } from './wave.ts'
 
+export * from './wave.ts'
 export * from './rules.ts'
 export * from './eras.ts'
 export * from './terrain.ts'
@@ -17,4 +20,4 @@ export * from './texts.ts'
 export * from './tutorial.ts'
 export * from './describe.ts'
 
-export const BUILDINGS: readonly BuildingDef[] = [...STONE, ...ANTIQUITY, ...MEDIEVAL, ...STEAM, ...ATOM]
+export const BUILDINGS: readonly BuildingDef[] = [...STONE, ...ANTIQUITY, ...MEDIEVAL, ...STEAM, ...ATOM, ...second(SECOND)].sort((a, b) => a.era - b.era)
