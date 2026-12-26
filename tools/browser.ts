@@ -54,7 +54,9 @@ export async function open(o: { page?: string; size?: [number, number]; skipBuil
   }
   const browser = await chromium.launch({
     executablePath: chrome(),
-    args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=gl-egl', '--autoplay-policy=no-user-gesture-required', '--mute-audio'],
+    args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=gl-egl', '--autoplay-policy=no-user-gesture-required', '--mute-audio',
+      // FREE=1 снимает ограничение частоты: в экономном режиме браузер показывает 30 кадров, и настоящая цена кадра не видна.
+      ...(process.env.FREE ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : [])],
   })
   const [width, height] = o.size ?? [1920, 1080]
   const page = await browser.newPage({ viewport: { width, height } })
