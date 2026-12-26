@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { Pose } from './layout.ts'
 import { bend, clock, cover, curved } from './matter.ts'
-import { glow } from './models.ts'
+import { glow, type Models } from './models.ts'
 import { day, mixMood, type Mood } from './mood.ts'
 import type { Stage } from './stage.ts'
 
@@ -34,6 +34,8 @@ const wave = (x: number, z: number) => Math.sin(x * 0.31 + z * 0.17) * 0.5 + Mat
 const river = (x: number) => -9.4 - Math.sin(x * 0.12) * 3.4 - x * 0.12
 const relief = (x: number, z: number) => { const far = Math.max(0, Math.hypot(x, z) - 7) / 20; return wave(x, z) * 0.5 * Math.min(1.5, far) + Math.max(0, far - 1) * 0.4 }
 
+/** Пролёты виадука и их масштаб. */
+const SPANS = 25, SPAN = 0.92
 /** Дали стоят на таком расстоянии от камеры. */
 const FAR = 70
 /** Доля экрана над горизонтом, когда камера стоит в игровой позе, при раздвинутых слоях и в катастрофу. */
@@ -47,15 +49,21 @@ export class World {
   readonly lava: THREE.Mesh[] = []
   readonly crater = new THREE.Object3D()
   mood: Mood = day
+  /** Виадук и поезд: стоят на загнутой земле, поэтому их высота считается заново при каждом движении камеры. */
+  private readonly road = new THREE.Group()
+  private spans: THREE.InstancedMesh[] = []
+  private train: THREE.Object3D | null = null
+  private ride = 6
   private readonly stage: Stage
   private readonly rnd: () => number
-  private readonly sky: THREE.ShaderMaterial
+  private readonly dome: THREE.ShaderMaterial
   private readonly ground: THREE.MeshStandardMaterial
   private readonly stream: THREE.MeshStandardMaterial
   private readonly wood: THREE.MeshStandardMaterial[] = []
   private readonly rocks: THREE.MeshStandardMaterial[] = []
   private readonly clouds: { mesh: THREE.InstancedMesh; list: { a: number; y: number; s: number; v: number; puffs: [number, number, number, number][] }[] }
   private readonly mouth: THREE.MeshBasicMaterial
+  private readonly river: THREE.Mesh
   /** Дальняя равнина под горами: земля загибается, а за её краем не должно быть пустоты. */
   private readonly plain = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide, toneMapped: false })
   private stop: (() => void) | null = null
@@ -66,14 +74,15 @@ export class World {
     let s = 7
     this.rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647 }
     stage.scene.fog = new THREE.Fog('#e8c198', 15, 54)
-    this.sky = new THREE.ShaderMaterial({ vertexShader: SKY_V, fragmentShader: SKY_F, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { uTop: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uCloud: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(-0.55, -0.34, -0.76) }, uDip: { value: -0.42 }, uHalo: { value: 1 }, uStorm: { value: 0 }, uTime: clock, uFlash: { value: 0 } } })
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(150, 24, 16), this.sky)
+    this.dome = new THREE.ShaderMaterial({ vertexShader: SKY_V, fragmentShader: SKY_F, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { uTop: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uCloud: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(-0.55, -0.34, -0.76) }, uDip: { value: -0.42 }, uHalo: { value: 1 }, uStorm: { value: 0 }, uTime: clock, uFlash: { value: 0 } } })
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(150, 24, 16), this.dome)
     dome.renderOrder = -10
     dome.frustumCulled = false
     this.ground = curved(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }))
     this.stream = curved(new THREE.MeshStandardMaterial({ color: '#4f94a6', roughness: 0.18, metalness: 0.15 }))
     this.mouth = new THREE.MeshBasicMaterial({ color: '#ff8a3c', fog: false, toneMapped: false })
-    this.land.add(this.meadow(), this.water())
+    this.river = this.water()
+    this.land.add(this.meadow(), this.river)
     this.forest()
     this.ridge()
     this.cone()
@@ -88,6 +97,50 @@ export class World {
     this.paint()
   }
 
+  /** Мост через реку за холмом. Детали берутся из набора моделей. */
+  adopt(models: Models) {
+    if (!models.has('bridge') || !models.has('train')) return
+    const bridge = models.many('bridge', Array.from({ length: SPANS }, () => new THREE.Matrix4()))
+    this.spans = bridge.children as THREE.InstancedMesh[]
+    for (const m of this.spans) m.frustumCulled = false
+    this.train = models.make('train')
+    this.train.scale.setScalar(SPAN * 1.25)
+    this.road.add(bridge, this.train)
+    this.stage.scene.add(this.road)
+  }
+  /** Холм рисуется отдельно от долины, когда расколот. */
+  show(on: boolean) { this.land.visible = this.far.visible = this.road.visible = on }
+  /** Точка на поверхности долины в координатах сцены. */
+  surface(x: number, z: number): THREE.Vector3 { const far = Math.max(0, Math.hypot(x, z) - 7); return new THREE.Vector3(x, this.land.position.y + relief(x, z) - bend.value * far * far, z) }
+  /** Точка на небе: a это поворот вправо, up высота над горизонтом. */
+  sky(a: number, up: number): THREE.Vector3 { return this.far.localToWorld(new THREE.Vector3(Math.sin(a) * (FAR - 8), up, -Math.cos(a) * (FAR - 8))) }
+  /** Точка полотна: k от 0 до 1 слева направо. */
+  private track(k: number) {
+    const x = -23 + k * 46, z = -11.6 - Math.sin(k * Math.PI) * 1.2, far = Math.max(0, Math.hypot(x, z) - 7)
+    return new THREE.Vector3(x, this.land.position.y - 0.25 - bend.value * far * far, z)
+  }
+  private lay() {
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), ahead = new THREE.Vector3(1, 0, 0)
+    for (let i = 0; i < SPANS; i++) {
+      const a = this.track(i / SPANS), b = this.track((i + 1) / SPANS), d = b.clone().sub(a), long = d.length()
+      m.compose(a.add(b).multiplyScalar(0.5), q.setFromUnitVectors(ahead, d.normalize()), new THREE.Vector3(long / 2, SPAN, SPAN * 1.3))
+      for (const s of this.spans) s.setMatrixAt(i, m)
+    }
+    for (const s of this.spans) s.instanceMatrix.needsUpdate = true
+    this.drive()
+  }
+  private drive() {
+    if (!this.train) return
+    const k = this.ride / 26
+    this.train.visible = k < 1
+    if (k >= 1) return
+    const a = this.track(k), b = this.track(k + 0.02)
+    this.train.position.copy(a).setY(a.y + 0.81 * SPAN)
+    this.train.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), b.sub(a).normalize())
+  }
+  /** Труба паровоза: отсюда идёт пар. null: поезда на мосту нет. */
+  funnel(): THREE.Vector3 | null { return this.train?.visible ? this.train.localToWorld(new THREE.Vector3(0.42, 0.3, 0)) : null }
+
   // ───────────────────────────── Камера и горизонт ─────────────────────────────
 
   /** Загибает землю так, чтобы над горизонтом осталась доля экрана skyline, и ставит дали на эту линию. */
@@ -98,12 +151,13 @@ export class World {
     bend.value = room > 0.2 ? THREE.MathUtils.clamp((slope * slope) / (4 * room), 0.0015, 0.06) : 0.06
     // Настоящая линия горизонта: точка касания взгляда и загнутой земли.
     const real = 2 * bend.value * (Math.sqrt(reach * reach + h / bend.value) - reach)
-    this.sky.uniforms.uDip!.value = -real / Math.hypot(1, real)
+    this.dome.uniforms.uDip!.value = -real / Math.hypot(1, real)
     this.far.position.set(camera.position.x, camera.position.y - FAR * real, camera.position.z)
     this.far.scale.setScalar(1)
     this.volcano.scale.setScalar(zoom)
     this.distance = p.distance
     this.haze()
+    this.lay()
   }
   /** Дымка отсчитывается от холма, а не от камеры: отъехали дальше, и холм всё равно чистый. */
   private haze() {
@@ -128,10 +182,10 @@ export class World {
     })
   }
   /** Вспышка на весь небосвод от 0 до 1. */
-  set flash(k: number) { this.sky.uniforms.uFlash!.value = k }
+  set flash(k: number) { this.dome.uniforms.uFlash!.value = k }
 
   private paint() {
-    const m = this.mood, u = this.sky.uniforms, { stage } = this
+    const m = this.mood, u = this.dome.uniforms, { stage } = this
     ;(u.uTop!.value as THREE.Color).copy(m.top); (u.uMid!.value as THREE.Color).copy(m.mid); (u.uLow!.value as THREE.Color).copy(m.low)
     ;(u.uGlow!.value as THREE.Color).copy(m.glow); (u.uCloud!.value as THREE.Color).copy(m.cloud)
     u.uHalo!.value = m.halo; u.uStorm!.value = m.storm
@@ -269,6 +323,8 @@ export class World {
     this.volcano.position.set(12.4, -0.3, -FAR + 5)
     this.volcano.traverse((o) => { o.frustumCulled = false })
   }
+  /** Река поднимается перед потопом. */
+  swell(k: number) { this.river.position.y = k * 0.42 }
   /** Сколько лавы стекло: 0 сухие склоны, 1 ручьи дошли до подножия. */
   pour(k: number) { for (const m of this.lava) { const n = m.geometry.attributes.position!.count; m.visible = k > 0; m.geometry.setDrawRange(0, Math.floor((k * n) / 6) * 6) } this.mouth.color.set('#ff8a3c').multiplyScalar(1 + k * 0.8) }
   /** Жерло вулкана в координатах сцены. */
@@ -287,7 +343,7 @@ export class World {
     return { mesh, list }
   }
   /** Медленная жизнь долины. */
-  live(dt: number) { this.drift(dt) }
+  live(dt: number) { this.drift(dt); this.ride = (this.ride + dt) % 48; this.drive() }
   private drift(dt: number) {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), swell = 1 + this.mood.storm * 0.55
     let i = 0

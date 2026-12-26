@@ -8,7 +8,7 @@ import { slope } from './slope.ts'
 /** Цвет земли каждой эпохи, ART.md раздел 2. */
 export const SOIL: Record<Era, string> = { 1: '#4e3a30', 2: '#d8c29a', 3: '#77785c', 4: '#8a4a31', 5: '#a8b3b6' }
 /** Спокойный тон верха: к нему приглушён рисунок плиток, поэтому здания и границы участков видны сразу. */
-const CALM: Record<Era, [string, number]> = { 1: ['#7c9a42', 0.5], 2: ['#d3b88a', 0.6], 3: ['#8f9072', 0.68], 4: ['#96705a', 0.62], 5: ['#aeb4b2', 0.6] }
+const CALM: Record<Era, [string, number]> = { 1: ['#7c9a42', 0.55], 2: ['#cfb487', 0.72], 3: ['#8c8e70', 0.8], 4: ['#94705c', 0.76], 5: ['#aab1b0', 0.68] }
 
 const mats = new Map<string, THREE.MeshStandardMaterial>()
 const soilMaterial = (color: string) => mats.get(color) ?? mats.set(color, coated(new THREE.MeshStandardMaterial({ color, roughness: 1 }))).get(color)!
@@ -29,6 +29,7 @@ export class Floor {
   private tiles: THREE.InstancedMesh[] = []
   private readonly turf: THREE.Object3D
   private thin = 0
+  private body: THREE.Mesh | null = null
 
   constructor(era: Era, layout: Layout, models: Models) {
     this.era = era
@@ -64,7 +65,7 @@ export class Floor {
 
   private gallery(models: Models) {
     const { w, h } = this.layout, era = this.era as 2 | 3 | 4 | 5, below = SOIL[(era - 1) as Era]
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w - 0.02, GALLERY, h - RECESS).translate(0, -GALLERY / 2, -RECESS / 2), soilMaterial(below))
+    const body = this.body = new THREE.Mesh(new THREE.BoxGeometry(w - 0.02, GALLERY, h - RECESS).translate(0, -GALLERY / 2, -RECESS / 2), soilMaterial(below))
     body.receiveShadow = body.castShadow = true
     this.cover.add(body)
     // Рельефные стенки галереи: спереди и по бокам.
@@ -75,7 +76,7 @@ export class Floor {
 
   private rock(models: Models) {
     const { w, h } = this.layout
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w - 0.04, ROCK, h - 0.04).translate(0, -ROCK / 2, 0), soilMaterial('#5d534c'))
+    const body = this.body = new THREE.Mesh(new THREE.BoxGeometry(w - 0.04, ROCK, h - 0.04).translate(0, -ROCK / 2, 0), soilMaterial('#5d534c'))
     body.receiveShadow = true
     this.cover.add(body)
     const lists: THREE.Matrix4[][] = [[], [], []]
@@ -97,7 +98,14 @@ export class Floor {
     this.slope.position.y = -LAYER * (1 - s)
   }
 
-  dispose() { this.group.removeFromParent(); for (const t of this.tiles) { t.dispose(); (t.material as THREE.Material).dispose() } }
+  dispose() {
+    this.group.removeFromParent()
+    for (const t of this.tiles) (t.material as THREE.Material).dispose()
+    // Своя у этажа только форма склонов и тела, остальное общее для всех этажей.
+    this.slope.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose() })
+    this.group.traverse((o) => { if (o instanceof THREE.InstancedMesh) o.dispose() })
+    this.body?.geometry.dispose()
+  }
 }
 
 /** Насыпь под зданием, которое построили поверх другого: внутри лежит свежая руина. */

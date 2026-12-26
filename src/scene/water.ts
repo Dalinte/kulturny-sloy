@@ -81,3 +81,15 @@ export class Mist {
   set front(x: number) { this.u.uFront!.value = x }
   set amount(k: number) { this.u.uAmount!.value = k }
 }
+
+const LAVA_F = `uniform float uTime; varying vec3 vAt; varying vec2 vUv;
+${NOISE}
+void main(){
+  vec2 p=vAt.xz*2.6+vec2(0.,vAt.y*2.6); float n=fbm(p+vec2(uTime*.25,-uTime*.6)), m=fbm(p*2.3-uTime*.5);
+  float k=n*.7+m*.5;
+  vec3 c=mix(vec3(.12,.012,.0),vec3(.85,.13,.008),smoothstep(.34,.56,k)); c=mix(c,vec3(1.,.55,.09),smoothstep(.58,.76,k));
+  gl_FragColor=vec4(c,1.);
+  #include <colorspace_fragment>
+}`
+/** Живая лава на дне разлома. */
+export const lava = () => new THREE.ShaderMaterial({ uniforms: { uTime: clock }, vertexShader: MIST_V, fragmentShader: LAVA_F, side: THREE.DoubleSide })

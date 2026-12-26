@@ -11,7 +11,7 @@ import { DOOM_MOOD, DUST, mixMood, day, TRIUMPH } from './mood.ts'
 import { ease } from './motion.ts'
 import { hillside } from './slope.ts'
 import { Split } from './split.ts'
-import { Flood, Mist } from './water.ts'
+import { Flood, lava, Mist } from './water.ts'
 import type { Kind } from './weather.ts'
 
 // Катастрофы. Каждая знает заранее из журнала, кто погибнет и куда уплывёт, и только показывает это.
@@ -87,6 +87,8 @@ export class Dooms {
   private flood_: Flood | null = null
   private flash_: HTMLElement | null = null
   private hit = false
+  /** Языки пламени на стенах: гаснут, когда дом падает. */
+  private readonly burning = new Map<number, number[]>()
   private quiet = false
   private slammed = false
 
@@ -100,7 +102,8 @@ export class Dooms {
     this.s = s
     this.t = 0
     this.hit = this.slammed = this.quiet = false
-    this.cancel = this.h.stage.animate((dt) => { this.t += dt; for (const f of [...this.ticks]) f(dt, this.t); this.fires?.step(dt); this.h.sky.step(dt); this.h.life.step(dt) })
+    this.cancel = this.h.stage.animate((dt) => { this.t += dt; for (const f of [...this.ticks]) f(dt, this.t); this.fires?.step(dt) })
+    this.h.life.warn(null, 0)
     this.h.look('doom', 2.6)
     this[s.id](s)
   }
@@ -114,6 +117,7 @@ export class Dooms {
     this.split = null
     for (const g of [this.bag, this.air]) for (const o of [...g.children]) dispose(o)
     this.fires = null
+    this.burning.clear()
     this.flood_ = null
     this.flash_?.remove()
     this.flash_ = null
@@ -185,10 +189,13 @@ export class Dooms {
     return out
   }
 
+  private douse(plot: number) { for (const f of this.burning.get(plot) ?? []) this.fires?.blaze(f, 0, 0.25); this.burning.delete(plot) }
+
   /** Дом рушится дотла. */
   private collapse(plot: number, uid: number) {
     const h = this.h, p = h.pieces.get(uid), s = this.s!
     if (!p) return
+    this.douse(plot)
     const at = h.at(plot), tall = h.height(p), burnt = s.id === 'fire', tone = burnt ? '#2d2522' : TONE[DEF.get(p.id)!.material]
     if (s.id === 'invasion') this.ignite(plot, at, tall * 0.6, this.t, 5)
     h.fx.rubble({ at: at.clone().setY(at.y + tall * 0.4), color: tone, count: 26, spread: 0.3, size: 0.06, up: 2.3, speed: 1.3, floor: this.ground, hot: burnt ? '#ff6a20' : undefined })
@@ -201,6 +208,7 @@ export class Dooms {
   }
   private bury(e: Of<'buried'>) {
     const s = this.s!, dust = { fire: '#6b5a50', eruption: '#8f8780', flood: '#a9c6c9', invasion: '#a08a78', quake: '#cbb291', plague: '#8fa070', meteor: '#b08a6a' }[s.id]
+    this.douse(e.plot)
     this.h.crumble(e.plot, e.ruin.uid, e.ruin.star, false, dust)
     if (s.id === 'flood') this.h.fx.burst({ at: this.h.at(e.plot, 0.36), color: '#e6f3f2', count: 18, spread: 0.36, speed: 0.6, up: 0.9, size: 0.13, gravity: 3 })
     if (s.id === 'fire') this.h.fx.burst({ at: this.h.at(e.plot, 0.3), color: '#ffab3d', count: 14, glow: true, up: 1.9, size: 0.07, life: 1 })
@@ -321,7 +329,7 @@ export class Dooms {
   }
   /** Раскалённый камень летит из жерла по дуге и разбивается. */
   private bomb(to: THREE.Vector3, delay: number, seconds: number) {
-    const h = this.h, rock = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 0), new THREE.MeshBasicMaterial({ color: '#ff9a3c', toneMapped: false })), g = halo('#ff7a24', 0.9, 0.8), from = new V()
+    const h = this.h, rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.12, 0), new THREE.MeshStandardMaterial({ color: '#3a221c', emissive: '#ff4a10', emissiveIntensity: 0.9, roughness: 1, flatShading: true, fog: false })), g = halo('#ff8a2a', 0.95, 0.75), from = new V()
     rock.add(g)
     rock.visible = false
     this.air.add(rock)
@@ -460,7 +468,7 @@ export class Dooms {
     for (let i = 0; i < Math.min(26, edge.length * 4); i++) {
       const b = edge[i % edge.length]!, x = l.x(b.plot), side = Math.abs(x) > l.w / 2 - 1 ? Math.sign(x) : 0, from = side ? new V(side * (l.w / 2 + 1.8), this.ground + 0.1, b.at.z + rnd(-0.7, 0.7)) : new V(b.at.x + rnd(-1, 1), this.ground - 0.6, b.at.z > 0 ? l.h / 2 + 1.7 : -l.h / 2 - 2), to = b.at.clone().add(new V(rnd(-0.2, 0.2), b.h * rnd(0.3, 0.8), 0.2)), t0 = L * 0.42 + i * (L * 0.03)
       this.every(0.022, t0, t0 + 0.55, (t) => { const k = (t - t0) / 0.55, at = from.clone().lerp(to, k); at.y += Math.sin(k * Math.PI) * 1.25; h.fx.burst({ at, color: '#ffa53a', count: 1, glow: true, spread: 0.01, speed: 0.04, up: 0, size: 0.17, gravity: 0, life: 0.24 }) })
-      if (i < edge.length * 2) h.later(t0 + 0.55, () => { this.flames.light(to.clone().setY(to.y - 0.05), 0.16, 0.26); h.fx.burst({ at: to, color: '#ffb347', count: 6, glow: true, size: 0.07, up: 0.9 }) })
+      if (i < edge.length * 2) h.later(t0 + 0.55, () => { if (!b.piece.ruin && b.piece.group.visible) this.burning.set(b.plot, [...(this.burning.get(b.plot) ?? []), this.flames.light(to.clone().setY(to.y - 0.05), 0.16, 0.26)]); h.fx.burst({ at: to, color: '#ffb347', count: 6, glow: true, size: 0.07, up: 0.9 }) })
     }
     // Золото гаснет: блеск уносят с холма.
     for (const x of this.town(s)) if (x.material === 'gold') {
@@ -484,18 +492,14 @@ export class Dooms {
     line.frustumCulled = false
     this.bag.add(line)
     this.tick((_, t) => { line.geometry.setDrawRange(0, Math.floor(THREE.MathUtils.clamp((t - 0.2) / (open - 0.25), 0, 1) * n) * 6); line.visible = t < open + 0.1 })
-    // В разломе видно раскалённую глубину.
-    const deep = new THREE.PlaneGeometry(1.6, y - low + 0.3, 1, 6).translate(0, -(y - low + 0.3) / 2, 0), col: number[] = []
-    for (let i = 0; i < deep.attributes.position!.count; i++) { const k = -deep.attributes.position!.getY(i) / (y - low); col.push(...(k < 0.55 ? new THREE.Color('#1a0905').lerp(new THREE.Color('#c2360c'), (k / 0.55) ** 1.4) : new THREE.Color('#c2360c').lerp(new THREE.Color('#ffc258'), Math.min(1, (k - 0.55) / 0.4))).toArray()) }
-    deep.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
-    const glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false, side: THREE.DoubleSide }), wall = new THREE.Mesh(deep, glow), floor = new THREE.Mesh(new THREE.PlaneGeometry(1.3, front - back + 0.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffa43a', toneMapped: false, fog: false }))
-    wall.position.set(x, y - 0.12, back - 0.25)
-    floor.position.set(x, low + 0.35, -0.12)
-    const sill = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.4).translate(0, -1.2, 0), new THREE.MeshBasicMaterial({ color: '#2b100a', fog: false }))
-    sill.position.set(x, low + 0.36, front - 0.04)
+    // На дне разлома течёт лава.
+    const bed = low + 0.3, wall = new THREE.Mesh(new THREE.PlaneGeometry(1.6, y - bed).translate(0, (y - bed) / 2, 0), new THREE.MeshBasicMaterial({ color: '#3a0f06', fog: false })), floor = new THREE.Mesh(new THREE.PlaneGeometry(1.3, front - back + 0.3).rotateX(-Math.PI / 2), lava()), sill = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.4).translate(0, -1.2, 0), lava())
+    wall.position.set(x, bed, back - 0.25)
+    floor.position.set(x, bed, -0.12)
+    sill.position.set(x, bed, front + 0.03)
     // Лучи из трещины.
     const rays = [0, 1, 2, 3, 4].map((i) => {
-      const g = new THREE.BufferGeometry(), up = 1.9 - i * 0.12, bright = new THREE.Color('#ff7a22').multiplyScalar(0.34), dark = new THREE.Color('#000000'), z = front - 0.2 - i * ((front - back - 0.3) / 4)
+      const g = new THREE.BufferGeometry(), up = 1.9 - i * 0.12, bright = new THREE.Color('#ff7a22').multiplyScalar(0.26), dark = new THREE.Color('#000000'), z = front - 0.2 - i * ((front - back - 0.3) / 4)
       g.setAttribute('position', new THREE.Float32BufferAttribute([-0.28, 0, z, 0.28, 0, z, 0.72, up, z, -0.28, 0, z, 0.72, up, z, -0.72, up, z], 3))
       g.setAttribute('color', new THREE.Float32BufferAttribute([bright, bright, dark, bright, dark, dark].flatMap((c) => c.toArray()), 3))
       const r = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false, opacity: 0 }))
@@ -517,6 +521,7 @@ export class Dooms {
       if (!this.split || this.slammed) return
       const k = THREE.MathUtils.clamp((t - open) / (L * 0.3), 0, 1), wide = ease.back(k) * 0.66 + Math.sin(t * 47) * 0.012
       this.split.gap = Math.max(0, wide)
+      floor.scale.x = sill.scale.x = Math.max(0.01, wide * 0.8)
       h.lamp.intensity = 10 * k * (0.85 + 0.15 * Math.sin(t * 21))
       for (const [i, r] of rays.entries()) { (r.material as THREE.MeshBasicMaterial).opacity = k * (0.55 + 0.2 * Math.sin(t * 6 + i * 1.9)); r.scale.x = 0.6 + wide * 0.9 }
     })

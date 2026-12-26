@@ -39,9 +39,10 @@ diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( .3,
   vec2 g = vTile.xy + uGrid * .5, cell = floor( g ), e = abs( fract( g ) - .5 );
   float top = step( .5, vTile.z ), edge = max( e.x, e.y ), soft = fwidth( edge ) + .0015;
   diffuseColor.rgb = mix( diffuseColor.rgb, uCalm, uMute * ( .55 + .45 * top ) );
-  diffuseColor.rgb *= mix( 1., mix( .915, 1.05, mod( cell.x + cell.y, 2. ) ), top );
-  diffuseColor.rgb = mix( diffuseColor.rgb, uCalm * .36, smoothstep( .481 - soft, .481 + soft, edge ) * .8 * top );
+  diffuseColor.rgb *= mix( 1., mix( .9, 1.06, mod( cell.x + cell.y, 2. ) ), top );
+  diffuseColor.rgb = mix( diffuseColor.rgb, uCalm * .3, smoothstep( .474 - soft, .474 + soft, edge ) * .85 );
 }` : ''}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+${grid ? 'normal = normalize( mix( normal, normalize( ( viewMatrix * vec4( 0., 1., 0., 0. ) ).xyz ), .6 * step( .3, vTile.z ) ) );' : ''}
 if ( uCover > 0.004 ) {
   float up = dot( normal, normalize( ( viewMatrix * vec4( 0., 1., 0., 0. ) ).xyz ) );
   vec3 q = vAt * 4.7;

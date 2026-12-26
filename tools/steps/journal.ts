@@ -1,5 +1,6 @@
 // Кадры журнала в точные моменты. Время сцены идёт по команде, поэтому снимок не опаздывает и не ждёт настоящих секунд.
 //   JOURNAL='doom-fire:0.6,1.6,2.8,4.2;finale:3,9' SHOT_BUILD=scene npm run shot -- --steps tools/steps/journal.ts --query "?state=stone-4"
+//   '@shop+leaveShop:0.4,1.2' берёт записанное состояние state-shop и выполняет команду без параметров
 //   Секунды катастрофы считаются от удара (doomStruck), у остальных журналов от начала.
 //   FULL=1   застроить пустые участки, чтобы катастрофе было что рушить
 //   UI=1     оставить интерфейс, иначе он спрятан
@@ -27,7 +28,8 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
   await page.waitForFunction('window.ready')
   const advance = (s: number) => page.evaluate((d) => (window.hill as unknown as Stand).stage.advance(d, 1 / 30), s)
   for (const one of (process.env.JOURNAL ?? 'build:0.3,0.8').split(';')) {
-    const [name, times] = one.split(':') as [string, string], file = JSON.parse(readFileSync(`tests/fixtures/journal-${name}.json`, 'utf8')) as { before: Open<GameState>; command: Command }, before = file.before
+    const [name, times] = one.split(':') as [string, string], read = (file: string) => JSON.parse(readFileSync(`tests/fixtures/${file}.json`, 'utf8')), [kept, type] = name.slice(1).split('+')
+    const file = (name.startsWith('@') ? { before: read(`state-${kept}`), command: type === 'chooseOmen' ? { type, index: 0 } : { type } } : read(`journal-${name}`)) as { before: Open<GameState>; command: Command }, before = file.before
     if (process.env.FULL) {
       const pool = BUILDINGS.filter((b) => b.era === before.epoch).map((b) => b.id)
       let i = 0

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { Fx } from './fx.ts'
+import type { DoomId } from '../core/types.ts'
+import { dispose, Flames, Fx, halo } from './fx.ts'
 import type { Hill } from './hill.ts'
 import { clock } from './matter.ts'
 
@@ -57,14 +58,54 @@ export class Life {
   private spots: { at: THREE.Vector3; color: string; size: number; next: number }[] = []
   private stop: (() => void) | null = null
   private t = 0
+  private steam = 0
+  private vent = 0
   private on = false
+  /** Предвестие: какая катастрофа близко и насколько, от 0 до 1. */
+  private sign: { id: DoomId; near: number } | null = null
+  private readonly hints = new THREE.Group()
+  private campfires: Flames | null = null
+  private star: THREE.Sprite | null = null
+  private pause = 3
 
   constructor(h: Hill) {
     this.h = h
     this.fx = new Fx(h.stage, h.front, true)
     this.flock = new Birds(7, '#4a4440', 1.25)
     this.group.add(this.flock.mesh)
+    this.group.add(this.hints)
     h.front.add(this.group)
+  }
+  /** Последние два поколения эпохи: небо уже темнеет, а в долине видно, что именно идёт. */
+  warn(id: DoomId | null, near: number) {
+    if (this.sign?.id === id && this.sign?.near === near) return
+    this.sign = id && near > 0 ? { id, near } : null
+    for (const o of [...this.hints.children]) dispose(o)
+    this.campfires = this.star = null
+    if (!this.sign) return
+    if (id === 'invasion') {
+      // Костры чужого войска у подножия гор.
+      this.campfires = new Flames(40)
+      this.hints.add(this.campfires.mesh)
+      for (let i = 0; i < (near > 0.4 ? 34 : 16); i++) { const side = i % 2 ? 1 : -1; this.campfires.light(this.h.world.surface(side * (6.5 + Math.random() * 7), -3 - Math.random() * 9), 0.22, 0.4, i * 0.02) }
+    }
+    if (id === 'meteor') { this.star = halo('#fff2cc', near > 0.4 ? 11 : 6, 0.9); this.hints.add(this.star) }
+  }
+  private omen(dt: number) {
+    const s = this.sign, h = this.h, w = h.world
+    if (!s || h.dooms.busy) return
+    const strong = s.near > 0.4
+    this.campfires?.step(dt)
+    if (this.star) { this.star.position.copy(w.sky(0.2, 12.5)); this.star.material.opacity = 0.75 + 0.2 * Math.sin(this.t * 2.3) }
+    if ((this.pause -= dt) > 0) return
+    if (s.id === 'fire') {
+      this.pause = strong ? 0.22 : 0.4
+      for (const [x, z] of [[-10, -9], [8.5, -10], [13, -5], [-13, -3]].slice(0, strong ? 4 : 2) as [number, number][]) this.fx.puff({ at: w.surface(x, z), color: '#4b3d39', tint: '#75625a', hot: '#c9541f', count: 1, size: strong ? 0.6 : 0.42, spread: 0.3, up: 1.2, life: 2.8, wind: 0.5 })
+    } else if (s.id === 'quake') {
+      this.pause = strong ? 3.2 : 6
+      h.shake(0.7, strong ? 0.022 : 0.012)
+      for (const side of [-1, 1]) this.fx.burst({ at: new THREE.Vector3(side * (h.layout.w / 2 + 0.5), h.top.group.position.y - 0.4, 0.6), color: '#c9ad84', count: 9, spread: 0.8, size: 0.4, up: 0.4, life: 1.6 })
+    } else this.pause = 1
   }
   set(on: boolean) {
     this.on = on
@@ -103,9 +144,19 @@ export class Life {
       s.next = 0.5 + Math.random() * 0.45
       this.fx.burst({ at: s.at, color: s.color, count: 1, spread: 0.02, speed: 0.03, up: 0.34, size: s.size * 1.7, grow: 1.7, life: 2.3, gravity: -0.05, alpha: 0.34, wind: 0.1 })
     }
+    this.omen(dt)
+    // Вулкан курится всегда, а перед извержением валит чёрный дым.
+    if (!this.h.dooms.busy && (this.vent -= dt) <= 0) {
+      const angry = this.sign?.id === 'eruption' ? this.sign.near : 0
+      this.vent = angry ? 0.16 : 0.75
+      this.fx.puff({ at: this.h.world.vent(), color: angry ? '#4a3c3a' : '#a59890', tint: angry ? '#6d5a55' : '#d8cabd', hot: '#ff9a4a', count: 1, size: 0.85 + angry * 2, spread: 0.5, speed: 0.3, up: 1.5 + angry * 4, life: angry ? 3.6 : 4.4, wind: 0.7, far: true })
+    }
+    const funnel = this.h.world.funnel()
+    if (funnel && (this.steam -= dt) <= 0) { this.steam = 0.22; this.fx.puff({ at: funnel, color: '#f6efe4', count: 1, size: 0.17, spread: 0.02, up: 0.35, life: 1.8, wind: -0.25 }) }
     // Стая пролетает раз в полминуты.
-    const lap = (this.t % 34) / 15
-    this.flock.mesh.visible = lap < 1
-    if (lap < 1) this.flock.wedge(lap, this.h.top.group.position.y + 1.5 + Math.sin(lap * 3) * 0.5, -5.5, 11, this.t)
+    const lap = (this.t % 34) / 15, ravens = this.sign?.id === 'plague'
+    this.flock.mesh.visible = lap < 1 || ravens
+    if (ravens) this.flock.circle(this.t, new THREE.Vector3(0, this.h.top.group.position.y + 2.1, -1), 3.1, 0.75, 1, 0)
+    else if (lap < 1) this.flock.wedge(lap, this.h.top.group.position.y + 1.5 + Math.sin(lap * 3) * 0.5, -5.5, 11, this.t)
   }
 }

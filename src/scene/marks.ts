@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Stage } from './stage.ts'
 import './scene.css'
 
-interface Mark { el: HTMLElement; at: THREE.Vector3; age: number; life: number; rise: number; w: number; h: number; dx: number }
+interface Mark { el: HTMLElement; at: THREE.Vector3; age: number; life: number; rise: number; w: number; h: number; dx: number; sum?: { key: string; n: number } }
 
 /** Подписи над предметами сцены. Живут в DOM, поэтому буквы всегда чёткие. */
 export class Marks {
@@ -29,6 +29,14 @@ export class Marks {
     else this.sync()
     this.run()
     return () => { this.remove(mark); this.sync() }
+  }
+  /** Прибавки к одному предмету складываются в одно число: второе и третье срабатывание не громоздит подписи. */
+  count(key: string, at: THREE.Vector3, n: number, kind: string, life = 1.1, rise = 0.4) {
+    let total = n
+    for (const m of [...this.list]) if (m.sum?.key === key) { total += m.sum.n; this.remove(m) }
+    this.add(at, `${total > 0 ? '+' : '−'}${Math.abs(total).toLocaleString('ru')}`, kind, life, rise)
+    const last = [...this.list].at(-1)
+    if (last) last.sum = { key, n: total }
   }
   clear() { for (const m of [...this.list]) this.remove(m) }
 

@@ -133,16 +133,17 @@ export class Hill implements HillView {
     this.models = models
     this.game = game
     this.world = new World(stage)
+    this.world.adopt(models)
     this.fx = new Fx(stage, this.front)
     this.sky = new Sky(this.front, () => this.stage.canvas.clientHeight * Math.min(devicePixelRatio, 2) * 1.75)
     this.marks = new Marks(stage)
     this.timeline = new Timeline(stage)
     stage.scene.add(this.root, this.front)
     this.root.add(this.props, this.lamp, this.spark)
-    this.dooms = new Dooms(this)
     this.finale = new Finale(this)
     this.aimer = new Aimer(this)
     this.life = new Life(this)
+    this.dooms = new Dooms(this)
     onSettings((s) => { stage.speed = s.speed; this.fx.calm = s.calm; this.life.set(!s.calm); this.tint(0.4) })
     stage.onResize(() => this.aimCamera(true))
     listen(this)
@@ -218,16 +219,17 @@ export class Hill implements HillView {
   // ───────────────────────────── Постройка холма из состояния ─────────────────────────────
 
   build(state: GameState | null) {
-    for (const f of this.floors.values()) f.dispose()
-    this.floors.clear()
-    this.pieces.clear()
-    this.deco.clear()
-    this.mounds.clear()
-    this.props.clear()
     this.aimer.clear()
     const width = state?.width ?? 6, height = state?.height ?? 4, count = state ? shown(state) : 3
-    this.layout = new Layout(width, height)
-    for (let e = 1; e <= count; e++) this.addFloor(e as Era)
+    // Отмена хода и загрузка на том же холме не перестраивают землю: предметы расставит settle.
+    if (!state || width !== this.layout.w || height !== this.layout.h || this.floors.size !== count) {
+      for (const f of this.floors.values()) f.dispose()
+      this.floors.clear()
+      this.pieces.clear()
+      this.clearProps()
+      this.layout = new Layout(width, height)
+      for (let e = 1; e <= count; e++) this.addFloor(e as Era)
+    }
     this.depth = count - 1
     if (state) this.settle(state)
     this.arrange()
@@ -281,6 +283,7 @@ export class Hill implements HillView {
   put(uid: number, id: BuildingId, plot: number, ruin: boolean, star: boolean): Piece {
     let piece = this.pieces.get(uid)
     if (!piece || piece.id !== id) {
+      piece?.group.removeFromParent()
       const group = new THREE.Group()
       piece = { uid, id, era: DEF.get(id)!.era, plot, ruin, group, model: this.shape(id, ruin), star: null, extras: new Map(), cursed: false }
       group.add(piece.model)
@@ -486,7 +489,10 @@ export class Hill implements HillView {
     const s = this.state
     this.world.to(this.moodOf(s), seconds)
     this.world.pour(s && s.doom.id === 'eruption' ? this.nearness(s) * 0.5 : 0)
-    const near = s ? this.nearness(s) : 0, [kind, much] = (s && near && !settings.calm && OMEN[s.doom.id]) || [null, 0]
+    const near = s ? this.nearness(s) : 0
+    this.world.swell(s?.doom.id === 'flood' ? near * 2 : 0)
+    this.life.warn(near && s ? s.doom.id : null, near)
+    const [kind, much] = (s && near && !settings.calm && OMEN[s.doom.id]) || [null, 0]
     this.sky.only(kind ? { [kind]: much * (near > 0.4 ? 1 : 0.5) } : {}, Math.max(0.3, seconds))
   }
 
@@ -627,9 +633,9 @@ export class Hill implements HillView {
       case 'buried': this.crumble(e.plot, e.ruin.uid, e.ruin.star, e.reason === 'overbuilt'); break
       case 'buildingLost': this.lose(e.uid); break
       case 'ruinLost': this.lose(e.uid); break
-      case 'grew': { const p = this.find(e.plot); if (p) this.pulse(p, 0.06); this.marks.add(this.headOf(e.plot), `+${e.n}`, 'grow', 0.9); break }
+      case 'grew': { const p = this.find(e.plot); if (p) this.pulse(p, 0.06); this.marks.count(`рост${e.plot}`, this.headOf(e.plot), e.n, 'grow', 0.9); break }
       case 'starred': { const at = this.anchor(e.target); if (at) this.fx.burst({ at, color: COLOR.gold, count: 26, glow: true, up: 1.6, size: 0.1 }); const p = e.target.at === 'building' ? this.find(e.target.plot) : e.target.at === 'ruin' ? this.pieces.get(after.plots[e.target.plot]?.ruins[e.target.layer]?.uid ?? -1) : undefined; if (p) this.setStar(p, true); break }
-      case 'gloryGained': { const at = this.anchor(e.from); if (at) this.marks.add(at.setY(at.y + 0.5), `+${e.n}`, 'glory', 1.3); break }
+      case 'gloryGained': { const at = this.anchor(e.from); if (at) this.marks.count(`слава${JSON.stringify(e.from)}`, at.setY(at.y + 0.5), e.n, 'glory', 1.3); break }
       case 'coinsChanged': { const at = e.from && this.anchor(e.from); if (at && e.n) { this.marks.add(at.setY(at.y + 0.4), `${e.n > 0 ? '+' : ''}${e.n}`, 'coin', 1.1); this.fx.burst({ at, color: COLOR.gold, count: 8, glow: true, size: 0.08, up: 1.2 }) } break }
       case 'legendFormed': this.legend(e.plot, LEGENDS.find((l) => l.id === e.id)?.name ?? ''); break
       case 'raided': this.raid(e.sides, e.robbed); break
@@ -745,7 +751,7 @@ export class Hill implements HillView {
     const p = this.find(plot)
     if (!p) return
     this.pulse(p, 0.2)
-    this.marks.add(this.headOf(plot), `+${n}`, 'glory', 1, 0.6)
+    this.marks.count(`счёт${plot}`, this.headOf(plot).add(new THREE.Vector3(0, 0.1, 0)), n, 'glory', 1.05, 0.35)
     if (time > 1) return
     const lit = new Set<string>()
     for (const part of parts) if (part.from.at === 'ruin') {

@@ -8,7 +8,7 @@ const COMMON = `attribute vec4 seed; uniform float uTime,uAmount; uniform vec3 u
 vec3 fall(){ return (fract(seed.xyz+uWind*uTime/uBox*(.75+seed.w*.5))-.5)*uBox+uAt; }`
 const RAIN_V = `${COMMON} attribute float tip; void main(){ vec3 p=fall(); p-=normalize(uWind)*tip*.55; vA=step(seed.w,uAmount)*(.18+.3*(1.-tip)); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`
 const FLAKE_V = `${COMMON} uniform float uSize,uPixels; void main(){ vec3 p=fall(); p.x+=sin(uTime*1.3+seed.w*40.)*.25; p.z+=cos(uTime*1.1+seed.w*31.)*.25; vec4 mv=viewMatrix*vec4(p,1.);
-  vA=step(seed.w,uAmount)*smoothstep(1.6,4.,-mv.z); gl_PointSize=uSize*(.5+seed.w)*uPixels/-mv.z; gl_Position=projectionMatrix*mv; }`
+  vA=step(seed.w,uAmount)*smoothstep(1.6,4.,-mv.z); gl_PointSize=min(uPixels*.0065,uSize*(.5+seed.w)*uPixels/-mv.z); gl_Position=projectionMatrix*mv; }`
 const RAIN_F = `uniform vec3 uColor; varying float vA; void main(){ if(vA<.01) discard; gl_FragColor=vec4(uColor,vA);
 #include <colorspace_fragment>
 }`
