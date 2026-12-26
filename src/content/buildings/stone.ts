@@ -21,7 +21,7 @@ export const STONE: readonly BuildingDef[] = [
   },
   {
     id: 'paintedCave', era: 1, tradition: null, occupation: 'lore', material: 'stone', name: 'Расписная пещера', power: 3,
-    text: 'Получает +{0} к силе за каждое занятие среди соседей.',
+    text: 'Получает +{0} к силе за каждое разное занятие соседей.',
     effects: [{ do: 'power', n: 2, per: { of: 'neighbors', distinct: 'occupation' } }],
     best: 'Ставь в столбец, который собираешься растить все эпохи: рисунки усиливает каждая новая руина.',
     ruin: {
@@ -34,8 +34,8 @@ export const STONE: readonly BuildingDef[] = [
     id: 'totem', era: 1, tradition: 'priests', occupation: 'faith', material: 'wood', name: 'Тотем', power: 3,
     text: 'Получает +{0} к силе за каждого соседа.',
     effects: [{ do: 'power', n: 1, per: { of: 'neighbors' } }],
-    best: 'Ставь там, где в Древности вырастет храм: идол усиливает только веру.',
-    ruin: { name: 'Упавший идол', text: 'Вера сверху получает +{0} к силе.', effects: [{ only: { occupation: 'faith' }, do: 'power', n: 5 }] },
+    best: 'Ставь там, где в Древности вырастет храм: идол усиливает только здания веры.',
+    ruin: { name: 'Упавший идол', text: 'Здание веры сверху получает +{0} к силе.', effects: [{ only: { occupation: 'faith' }, do: 'power', n: 5 }] },
   },
   {
     id: 'stoneCircle', era: 1, tradition: 'priests', occupation: 'faith', material: 'stone', name: 'Круг камней', power: 3,
@@ -43,7 +43,7 @@ export const STONE: readonly BuildingDef[] = [
     effects: [{ if: [{ count: { stat: 'left' }, max: 0 }], do: 'repeat', n: 3 }],
     best: 'Ставь под священный столбец. Подойдёт и конец эпохи: круг успеет отработать своё за одно поколение.',
     ruin: {
-      name: 'Кольцо валунов', text: 'Здание сверху получает +{0}% славы за каждую веру в столбце.',
+      name: 'Кольцо валунов', text: 'Здание сверху получает +{0}% славы за каждое здание веры в столбце.',
       effects: [{ do: 'bonus', n: 8, per: { of: 'column', is: { occupation: 'faith' } } }],
     },
   },
@@ -92,9 +92,9 @@ export const STONE: readonly BuildingDef[] = [
     id: 'mammothHouse', era: 1, tradition: 'undertakers', occupation: 'food', material: 'bone', name: 'Дом из мамонта', power: 3,
     text: 'Становясь руиной, приносит {0} славы.',
     effects: [{ on: 'buried', do: 'glory', n: 10 }],
-    best: 'Ставь туда, где вырастет некрополь: бивни сильнее всего помогают кости.',
+    best: 'Ставь туда, где вырастет некрополь: бивни сильнее всего помогают зданиям из кости.',
     ruin: {
-      name: 'Бивни мамонта', text: 'Здание сверху получает +{0} к силе, кость ещё +{1}.',
+      name: 'Бивни мамонта', text: 'Здание сверху получает +{0} к силе, здание из кости ещё +{1}.',
       effects: [{ do: 'power', n: 2 }, { only: { material: 'bone' }, do: 'power', n: 4 }],
     },
   },

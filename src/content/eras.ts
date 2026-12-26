@@ -29,7 +29,7 @@ export const MATERIALS: Record<Material, { name: string }> = {
 }
 
 export const TRADITIONS: readonly TraditionDef[] = [
-  { id: 'priests', name: 'Жрецы', text: 'Ставят веру над верой и растят один священный столбец.' },
+  { id: 'priests', name: 'Жрецы', text: 'Строят здания веры друг над другом и растят один священный столбец.' },
   { id: 'smiths', name: 'Кузнецы', text: 'Строят рано: их здания растут каждое поколение и передают рост соседям.' },
   { id: 'merchants', name: 'Купцы', text: 'Копят монеты и собирают вокруг себя разные занятия.', from: 'hallMerchants' },
   { id: 'undertakers', name: 'Гробовщики', text: 'Погребают свои здания и строят на свежих руинах, не дожидаясь катастрофы.', from: 'hallUndertakers' },

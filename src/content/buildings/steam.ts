@@ -36,7 +36,7 @@ export const STEAM: readonly BuildingDef[] = [
   },
   {
     id: 'bellFoundry', era: 4, tradition: 'priests', occupation: 'craft', material: 'metal', name: 'Колокольный завод', power: 8,
-    text: 'Соседи получают +{0}% славы за каждую веру под ним.',
+    text: 'Соседи получают +{0}% славы за каждое здание веры под ним.',
     effects: [{ to: 'neighbors', do: 'bonus', n: 15, per: { of: 'ruins', is: { occupation: 'faith' } } }],
     best: 'Ставь на священный столбец, если вокруг него стоят сильные здания.',
     ruin: {
@@ -47,9 +47,9 @@ export const STEAM: readonly BuildingDef[] = [
   // Кузнецы
   {
     id: 'blastFurnace', era: 4, tradition: 'smiths', occupation: 'craft', material: 'metal', name: 'Домна', power: 8,
-    text: 'Каждое поколение всё ремесло города [[рост|растёт]] на {0}.',
+    text: 'Каждое поколение все здания ремесла в городе [[рост|растут]] на {0}.',
     effects: [{ on: 'gen', to: 'city', only: { occupation: 'craft' }, do: 'grow', n: 2 }],
-    best: 'Ставь первой, если в эпохе будет три ремесла и больше.',
+    best: 'Ставь первой, если в эпохе будет три здания ремесла и больше.',
     ruin: {
       name: 'Отвалы шлака', text: 'Новое здание сверху сразу [[рост|вырастает]] на {0} за каждую руину в столбце.',
       effects: [{ on: 'above', do: 'grow', n: 3, per: { of: 'ruins' } }],
@@ -78,11 +78,11 @@ export const STEAM: readonly BuildingDef[] = [
   },
   {
     id: 'arcade', era: 4, tradition: 'merchants', occupation: 'trade', material: 'metal', name: 'Пассаж', power: 10,
-    text: 'Получает +{0}% славы за каждое занятие в городе.',
+    text: 'Получает +{0}% славы за каждое разное занятие в городе.',
     effects: [{ do: 'bonus', n: 15, per: { of: 'city', distinct: 'occupation' } }],
     best: 'Ставь в пёстрый город, где есть почти все семь занятий.',
     ruin: {
-      name: 'Подземные витрины', text: 'Здание сверху получает +{0}% славы за каждое занятие в столбце.',
+      name: 'Подземные витрины', text: 'Здание сверху получает +{0}% славы за каждое разное занятие в столбце.',
       effects: [{ do: 'bonus', n: 7, per: { of: 'column', distinct: 'occupation' } }],
     },
   },
@@ -103,7 +103,7 @@ export const STEAM: readonly BuildingDef[] = [
     effects: [{ to: 'neighbors', do: 'power', n: 2, per: { of: 'ruins' } }],
     best: 'Ставь на глубокий столбец посреди города.',
     ruin: {
-      name: 'Учебные скелеты', text: 'Здание сверху и его соседи получают +{0} к силе за каждую кость в столбце.',
+      name: 'Учебные скелеты', text: 'Здание сверху и его соседи получают +{0} к силе за каждое здание из кости в столбце.',
       effects: [
         { do: 'power', n: 2, per: { of: 'column', is: { material: 'bone' } } },
         { to: 'neighbors', do: 'power', n: 2, per: { of: 'column', is: { material: 'bone' } } },

@@ -18,22 +18,22 @@ export const MEDIEVAL: readonly BuildingDef[] = [
   },
   {
     id: 'alchemist', era: 3, tradition: null, occupation: 'lore', material: 'clay', name: 'Башня алхимика', power: 6,
-    text: 'Получает +{0} к силе за каждый материал в столбце.',
+    text: 'Получает +{0} к силе за каждый разный материал в столбце.',
     effects: [{ do: 'power', n: 4, per: { of: 'column', distinct: 'material' } }],
     best: 'Ставь на столбец, где под землёй всё разное.',
     ruin: {
-      name: 'Реторты', text: 'Здание сверху получает +{0}% славы за каждый материал в столбце.',
+      name: 'Реторты', text: 'Здание сверху получает +{0}% славы за каждый разный материал в столбце.',
       effects: [{ do: 'bonus', n: 6, per: { of: 'column', distinct: 'material' } }],
     },
   },
   // Жрецы
   {
     id: 'cathedral', era: 3, tradition: 'priests', occupation: 'faith', material: 'stone', name: 'Собор', power: 6,
-    text: 'Получает +{0}% славы за каждую веру под ним.',
+    text: 'Получает +{0}% славы за каждое здание веры под ним.',
     effects: [{ do: 'bonus', n: 20, per: { of: 'ruins', is: { occupation: 'faith' } } }],
-    best: 'Ставь третьей верой в столбец: сразу сложится святое место.',
+    best: 'Ставь третьим зданием веры в столбец: сразу сложится святое место.',
     ruin: {
-      name: 'Крипта', text: 'Здание сверху получает +{0} к силе за каждую веру в столбце.',
+      name: 'Крипта', text: 'Здание сверху получает +{0} к силе за каждое здание веры в столбце.',
       effects: [{ do: 'power', n: 2, per: { of: 'column', is: { occupation: 'faith' } } }],
     },
   },
@@ -60,22 +60,22 @@ export const MEDIEVAL: readonly BuildingDef[] = [
   },
   {
     id: 'armory', era: 3, tradition: 'smiths', occupation: 'war', material: 'metal', name: 'Оружейная', power: 6,
-    text: 'Получает +{0} к силе за каждый металл рядом и под ней.',
+    text: 'Получает +{0} к силе за каждое здание из металла рядом и под ней.',
     effects: [{ do: 'power', n: 4, per: { of: 'neighbors', is: { material: 'metal' } } }, { do: 'power', n: 4, per: { of: 'ruins', is: { material: 'metal' } } }],
     best: 'Ставь рядом с кузницей над старой литейной.',
     ruin: {
-      name: 'Ржавые клинки', text: 'Здание сверху получает +{0} к силе за каждый металл в столбце и рядом.',
+      name: 'Ржавые клинки', text: 'Здание сверху получает +{0} к силе за каждое здание из металла в столбце и рядом.',
       effects: [{ do: 'power', n: 3, per: { of: 'column', is: { material: 'metal' } } }, { do: 'power', n: 3, per: { of: 'neighbors', is: { material: 'metal' } } }],
     },
   },
   // Купцы
   {
     id: 'fair', era: 3, tradition: 'merchants', occupation: 'trade', material: 'wood', name: 'Ярмарка', power: 8,
-    text: 'Каждое поколение приносит {0|монету|монеты|монет} за каждое занятие рядом.',
+    text: 'Каждое поколение приносит {0|монету|монеты|монет} за каждое разное занятие рядом.',
     effects: [{ on: 'gen', do: 'coins', n: 1, per: { of: 'neighbors', distinct: 'occupation' } }],
     best: 'Ставь между непохожими соседями, если впереди меняльная лавка или биржа.',
     ruin: {
-      name: 'Потерянные кошельки', text: 'Торговля сверху каждое поколение приносит {0|монету|монеты|монет}.',
+      name: 'Потерянные кошельки', text: 'Здание торговли сверху каждое поколение приносит {0|монету|монеты|монет}.',
       effects: [{ if: [{ count: { of: 'top', is: { occupation: 'trade' } }, min: 1 }], on: 'gen', do: 'coins', n: 2 }],
     },
   },
@@ -102,11 +102,11 @@ export const MEDIEVAL: readonly BuildingDef[] = [
   },
   {
     id: 'ossuary', era: 3, tradition: 'undertakers', occupation: 'faith', material: 'bone', name: 'Костница', power: 5, buries: true,
-    text: 'Получает +{0}% славы за каждую кость под ней.',
+    text: 'Получает +{0}% славы за каждое здание из кости под ней.',
     effects: [{ do: 'bonus', n: 10, per: { of: 'ruins', is: { material: 'bone' } } }],
-    best: 'Ставь третьей костью в столбец: сразу сложится некрополь.',
+    best: 'Ставь третьим зданием из кости в столбец: сразу сложится некрополь.',
     ruin: {
-      name: 'Стена черепов', text: 'Здание сверху получает +{0}% славы за каждую кость в столбце.',
+      name: 'Стена черепов', text: 'Здание сверху получает +{0}% славы за каждое здание из кости в столбце.',
       effects: [{ do: 'bonus', n: 8, per: { of: 'column', is: { material: 'bone' } } }],
     },
   },

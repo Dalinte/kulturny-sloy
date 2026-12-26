@@ -29,11 +29,11 @@ export const ANTIQUITY: readonly BuildingDef[] = [
   // Жрецы
   {
     id: 'temple', era: 2, tradition: 'priests', occupation: 'faith', material: 'stone', name: 'Храм', power: 3,
-    text: 'Приносит славу ещё раз, если под ним есть вера.',
+    text: 'Приносит славу ещё раз, если под ним есть здание веры.',
     effects: [{ if: [{ count: { of: 'ruins', is: { occupation: 'faith' } }, min: 1 }], do: 'repeat', n: 1 }],
     best: 'Ставь над тотемом или кругом камней.',
     ruin: {
-      name: 'Мраморные колонны', text: 'Здание сверху получает +{0}% славы, вера ещё +{1}%.',
+      name: 'Мраморные колонны', text: 'Здание сверху получает +{0}% славы, здание веры ещё +{1}%.',
       effects: [{ do: 'bonus', n: 10 }, { only: { occupation: 'faith' }, do: 'bonus', n: 15 }],
     },
   },
@@ -54,7 +54,7 @@ export const ANTIQUITY: readonly BuildingDef[] = [
     effects: [{ on: 'gen', do: 'grow', n: 1, per: { of: 'ruins' } }],
     best: 'Ставь рано на самый глубокий столбец. Через две эпохи здесь встанет фабрика.',
     ruin: {
-      name: 'Старая шахта', text: 'Здание сверху получает +{0} к силе, ремесло ещё +{1}.',
+      name: 'Старая шахта', text: 'Здание сверху получает +{0} к силе, здание ремесла ещё +{1}.',
       effects: [{ do: 'power', n: 3 }, { only: { occupation: 'craft' }, do: 'power', n: 5 }],
     },
   },
@@ -64,18 +64,18 @@ export const ANTIQUITY: readonly BuildingDef[] = [
     effects: [{ on: 'gen', to: 'neighbors', do: 'grow', n: 1 }],
     best: 'Ставь первой в середину и окружай сильными зданиями.',
     ruin: {
-      name: 'Остывшая печь', text: 'Ремесло сверху каждое поколение [[рост|растёт]] на {0}.',
+      name: 'Остывшая печь', text: 'Здание ремесла сверху каждое поколение [[рост|растёт]] на {0}.',
       effects: [{ on: 'gen', only: { occupation: 'craft' }, do: 'grow', n: 2 }],
     },
   },
   // Купцы
   {
     id: 'market', era: 2, tradition: 'merchants', occupation: 'trade', material: 'stone', name: 'Рынок', power: 4,
-    text: 'Получает +{0} к силе за каждое занятие среди соседей.',
+    text: 'Получает +{0} к силе за каждое разное занятие соседей.',
     effects: [{ do: 'power', n: 3, per: { of: 'neighbors', distinct: 'occupation' } }],
     best: 'Ставь между четырьмя непохожими соседями.',
     ruin: {
-      name: 'Торговые ряды', text: 'Здание сверху получает +{0} к силе за каждое занятие среди соседей.',
+      name: 'Торговые ряды', text: 'Здание сверху получает +{0} к силе за каждое разное занятие соседей.',
       effects: [{ do: 'power', n: 2, per: { of: 'neighbors', distinct: 'occupation' } }],
     },
   },

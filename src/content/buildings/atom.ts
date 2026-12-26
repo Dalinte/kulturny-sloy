@@ -26,18 +26,18 @@ export const ATOM: readonly BuildingDef[] = [
     effects: [{ to: 'neighbors', do: 'power', n: 6, per: { stat: 'empty' } }],
     best: 'Ставь между двумя сильными зданиями, а два других участка оставь пустыми.',
     ruin: {
-      name: 'Одичавший сад', text: 'В [[финал|финале]] приносит {0} славы за каждую пищу на холме.',
+      name: 'Одичавший сад', text: 'В [[финал|финале]] приносит {0} славы за каждое здание пищи под землёй.',
       effects: [{ on: 'finale', do: 'glory', n: 18, per: { of: 'hill', is: { occupation: 'food' } } }],
     },
   },
   // Жрецы
   {
     id: 'tvTower', era: 5, tradition: 'priests', occupation: 'faith', material: 'metal', name: 'Телебашня', power: 11,
-    text: 'Весь город получает +{0}% славы за каждую веру в её столбце.',
+    text: 'Весь город получает +{0}% славы за каждое здание веры в её столбце.',
     effects: [{ to: 'city', do: 'bonus', n: 4, per: { of: 'column', is: { occupation: 'faith' } } }],
     best: 'Ставь на священный столбец в начале эпохи.',
     ruin: {
-      name: 'Упавшая антенна', text: 'В [[финал|финале]] приносит {0} славы за каждую веру на холме.',
+      name: 'Упавшая антенна', text: 'В [[финал|финале]] приносит {0} славы за каждое здание веры под землёй.',
       effects: [{ on: 'finale', do: 'glory', n: 12, per: { of: 'hill', is: { occupation: 'faith' } } }],
     },
   },
@@ -68,7 +68,7 @@ export const ATOM: readonly BuildingDef[] = [
     effects: [{ to: 'neighbors', only: { grown: 20 }, do: 'repeat', n: 1 }],
     best: 'Ставь рядом со зданиями на россыпи кремня и остывшей печи.',
     ruin: {
-      name: 'Склад деталей', text: 'В [[финал|финале]] приносит {0} славы за каждый металл на холме.',
+      name: 'Склад деталей', text: 'В [[финал|финале]] приносит {0} славы за каждое здание из металла под землёй.',
       effects: [{ on: 'finale', do: 'glory', n: 14, per: { of: 'hill', is: { material: 'metal' } } }],
     },
   },
@@ -85,11 +85,11 @@ export const ATOM: readonly BuildingDef[] = [
   },
   {
     id: 'mall', era: 5, tradition: 'merchants', occupation: 'trade', material: 'stone', name: 'Торговый центр', power: 11,
-    text: 'Соседи получают +{0}% славы за каждое занятие вокруг него.',
+    text: 'Соседи получают +{0}% славы за каждое разное занятие вокруг него.',
     effects: [{ to: 'neighbors', do: 'bonus', n: 20, per: { of: 'neighbors', distinct: 'occupation' } }],
     best: 'Ставь между четырьмя непохожими сильными соседями.',
     ruin: {
-      name: 'Пустая парковка', text: 'В [[финал|финале]] приносит {0} славы за каждое занятие на холме.',
+      name: 'Пустая парковка', text: 'В [[финал|финале]] приносит {0} славы за каждое разное занятие под землёй.',
       effects: [{ on: 'finale', do: 'glory', n: 22, per: { of: 'hill', distinct: 'occupation' } }],
     },
   },
@@ -110,7 +110,7 @@ export const ATOM: readonly BuildingDef[] = [
     effects: [{ do: 'power', n: 3, per: { of: 'ruins' } }, { do: 'fortify', n: 1 }, { to: 'neighbors', do: 'fortify', n: 1 }],
     best: 'Ставь в центр в последних поколениях: укреплённые соседи доживут до финала.',
     ruin: {
-      name: 'Задраенный люк', text: 'В [[финал|финале]] приносит {0} славы за каждую кость на холме.',
+      name: 'Задраенный люк', text: 'В [[финал|финале]] приносит {0} славы за каждое здание из кости под землёй.',
       effects: [{ on: 'finale', do: 'glory', n: 15, per: { of: 'hill', is: { material: 'bone' } } }],
     },
   },
