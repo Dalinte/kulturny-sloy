@@ -1,8 +1,8 @@
 import { BUILDINGS, DOOMS, ERAS, EXHIBITS, FINDS, FIND_SETS, LEGENDS, MATERIALS, OCCUPATIONS, TERRAIN, TRADITIONS, describe } from '../content/index.ts'
-import type { BuildingDef, DoomId, DoomTwist, Era, FindDef, LegendDef, Material, Part, Rarity, Ref, Ruin, TerrainId } from '../core/types.ts'
+import type { Breakdown, BuildingDef, DoomId, DoomTwist, Era, FindDef, LegendDef, Material, Part, Rarity, Ref, Ruin, TerrainId } from '../core/types.ts'
 import { art, icon, pic, thumb } from './art.ts'
 import { h, num, plural } from './dom.ts'
-import { rich, type Tip } from './tip.ts'
+import { rich, termsTip, type Tip } from './tip.ts'
 
 // Быстрый доступ к содержимому и подсказки, которые нужны и на холме, и в справочнике.
 const index = <T extends { id: string }>(list: readonly T[]) => {
@@ -37,13 +37,16 @@ export const tags = (b: BuildingDef) => h('div', { class: 'tags' },
 /** Обе жизни здания: сверху бумага, снизу земля его эпохи. under: false, пока новичок не знает о руинах. */
 export function lives(b: BuildingDef, o: { star?: boolean; found?: Set<string>; big?: boolean; under?: boolean } = {}) {
   const star = o.star ?? false
-  return h('div', { class: `lives${o.big ? ' big' : ''}` },
+  const all = h('div', { class: `lives${o.big ? ' big' : ''}` },
     h('div', { class: 'life life-up' },
       thumb(b.id),
-      h('div', null, h('div', { class: 'life-where' }, 'Наверху', h('span', { class: 'life-power' }, icon('power'), b.power * (star ? 2 : 1))), h('p', null, rich(lifeText(b, star), o.found)), b.buries && h('p', { class: 'life-note' }, rich('[[погребение|Погребает]]: встаёт поверх любого здания.', o.found)))),
+      h('div', null, h('div', { class: 'life-where' }, 'Наверху', h('span', { class: 'life-power' }, 'Сила', icon('power'), b.power * (star ? 2 : 1))), h('p', null, rich(lifeText(b, star), o.found)), b.buries && h('p', { class: 'life-note' }, rich('[[погребение|Погребает]]: встаёт поверх любого здания.', o.found)))),
     o.under !== false && h('div', { class: 'life life-down', 'data-era': b.era, style: { '--tex': `url("${art('strata/' + b.era)}")` } },
       thumb(b.id, true),
       h('div', null, h('div', { class: 'life-where' }, 'Под землёй', h('span', { class: 'life-ruin' }, b.ruin.name)), h('p', null, rich(ruinText(b, star), o.found)))))
+  // Слово «сила» объясняем последним: карточек терминов бывает не больше трёх.
+  o.found?.add('сила')
+  return all
 }
 
 export function buildingTip(id: string, o: { star?: boolean; foot?: string; under?: boolean } = {}): Tip {
@@ -51,10 +54,13 @@ export function buildingTip(id: string, o: { star?: boolean; foot?: string; unde
   return { title: b.name, kind: 'building', body: (found) => h('div', null, starMark(!!o.star), tags(b), lives(b, { star: o.star, found, under: o.under })), foot: o.foot }
 }
 
+/** Что здание принесёт в конце этого поколения. */
+export const yields = (row: Breakdown) => (row.robbed ? 'Этим вечером придёт набег и заберёт славу здания.' : `Сейчас приносит ${num(row.glory)} славы за поколение.`)
+
 /** Коротко о здании, когда слои раздвинуты: столбец, лучи и суммы по слоям показывает сама сцена. */
-export function buildingGlance(id: string, star: boolean, glory: number): Tip {
+export function buildingGlance(id: string, star: boolean, row: Breakdown | undefined): Tip {
   const b = building(id)
-  return { title: b.name, kind: 'glance', terms: false, body: () => h('div', null, starMark(star), tags(b), h('p', null, rich(lifeText(b, star)))), foot: `Приносит ${num(glory)} славы за поколение.` }
+  return { title: b.name, kind: 'glance', terms: false, body: () => h('div', null, starMark(star), tags(b), h('p', null, rich(lifeText(b, star)))), foot: row && yields(row) }
 }
 
 export function ruinTip(ruin: Ruin, foot?: string): Tip {
@@ -64,11 +70,13 @@ export function ruinTip(ruin: Ruin, foot?: string): Tip {
     body: (found) => h('div', null, starMark(ruin.star), tags(b),
       h('p', null, rich(ruinText(b, ruin.star), found)),
       ruin.grown > 0 && h('p', { class: 'dim' }, `Здание успело вырасти на ${ruin.grown}.`)),
-    foot: foot ?? `Когда-то здесь стояло здание «${b.name}», ${era(b.era).name.toLowerCase()}.`,
+    foot: foot ?? `${era(b.era).name}. Здесь стояло здание «${b.name}».`,
   }
 }
 
 export const findText = (f: FindDef) => describe(f.text, f.effects)
+/** Текст находки уже написан на ярлыке: по наведению объясняем только термины из него и из набора. */
+export const findTerms = (id: string) => { const f = find(id), set = f.set ? findSet(f.set) : null; return termsTip(`${findText(f)} ${set ? describe(set.text, set.effects) : ''}`) }
 export function findTip(id: string, o: { foot?: string; owned?: readonly string[] } = {}): Tip {
   const f = find(id), set = f.set ? findSet(f.set) : null
   const have = set ? FINDS.filter((x) => x.set === set.id && o.owned?.includes(x.id)).length : 0
@@ -77,7 +85,7 @@ export function findTip(id: string, o: { foot?: string; owned?: readonly string[
     body: (found) => h('div', null,
       h('div', { class: `rarity ${f.rarity}` }, cap(RARITY[f.rarity])),
       h('p', null, rich(findText(f), found)),
-      set && h('p', { class: 'set' }, h('b', null, `Набор «${set.name}», ${have} из 3. `), rich(describe(set.text, set.effects), found))),
+      set && h('p', { class: 'set' }, h('b', null, `Набор «${set.name}», ${have}\u00a0из\u00a03. `), rich(describe(set.text, set.effects), found))),
     foot: o.foot,
   }
 }
@@ -88,10 +96,8 @@ export function legendTip(id: string, foot?: string): Tip {
   return { title: l.name, kind: 'legend', body: (found) => h('div', null, h('p', { class: 'need' }, `${l.need}.`), h('p', null, rich(legendText(l), found))), foot }
 }
 
-export function terrainTip(id: TerrainId): Tip {
-  const t = terrain(id)
-  return { title: t.name, text: describe(t.text, t.effects) }
-}
+export const landText = (id: TerrainId) => describe(terrain(id).text, terrain(id).effects)
+export const terrainTip = (id: TerrainId): Tip => ({ title: terrain(id).name, text: landText(id) })
 
 const MATERIAL_ORDER: readonly Material[] = ['wood', 'clay', 'stone', 'metal', 'bone', 'gold']
 /** Материал не заменяет здание: «здания из дерева и кости». */

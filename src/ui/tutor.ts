@@ -2,25 +2,24 @@ import type { Game, HillView, Tool } from '../app/contract.ts'
 import { onSettings, set, settings } from '../app/settings.ts'
 import { EXHIBITS, GUIDE } from '../content/index.ts'
 import type { GameState, Side } from '../core/types.ts'
-import { Guide } from './guide.ts'
 import { art } from './art.ts'
+import { cell, ground, union } from './boxes.ts'
+import { Guide, HARD } from './guide.ts'
 import { building, doom } from './info.ts'
-import type { Place } from './tip.ts'
+import { FORTIFY, POCKETS } from './lessons.ts'
+import type { Place, Zone } from './tip.ts'
 
 // Обучение: тексты и порядок лежат в src/content/tutorial.ts. Здесь сказано, когда повод наступил и у какого предмета стоять.
 /** С каким лицом смотритель это говорит. */
 const MOOD: Record<string, string> = { pick: 'smile', star: 'glad', legend: 'glad', museum: 'glad', gifts: 'glad', finale: 'smile', doom: 'calm' }
-/** Эти подсказки говорят о поясе и кошельке: над ними стоят лотки, закрывать их нельзя. */
-const ON_BELT = new Set(['labor', 'dig', 'hire'])
 /** Урок встаёт сбоку, чтобы не закрыть соседей предмета: кнопки под табличкой, керн под кнопкой слоёв. */
 const SIDE: Record<string, 'left' | 'right'> = { goal: 'left', layers: 'right' }
-const ON_HILL = new Set(['place', 'beside', 'above', 'star'])
-/** Урок укрепления говорит о том, что грозит именно этому зданию. В последней эпохе потомков уже не будет, зато каждая уцелевшая руина ещё раз принесёт славу. */
-const FORTIFY = {
-  star: 'Катастрофа отнимет у этого здания [[звезда|звезду]]. Укрепи его, и потомкам достанется сильная руина.',
-  last: 'Катастрофа погубит это здание. Укрепи его, и в финале руина ещё раз принесёт славу.',
-}
-interface Cue { on: (s: GameState) => boolean; at: (s: GameState) => Place | null }
+/** Эти уроки ждать не могут. После первого подсчёта игрок видит «2 из 72» и должен знать, что это не проигрыш. Лоток с даром пропадёт в конце поколения. */
+const SOON = new Set(['goal', 'gifts'])
+const LINE = [...GUIDE.filter((g) => SOON.has(g.id)), ...GUIDE.filter((g) => !SOON.has(g.id)), ...POCKETS]
+/** Это игрок мог сделать случайно и не заметить: урок всё равно придёт. */
+const AGAIN = new Set(['beside', 'core', 'above'])
+interface Cue { on: (s: GameState) => boolean; at: (s: GameState) => Place | null; marks?: (s: GameState) => Place[] }
 
 export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; covered: () => boolean; arrange: () => void }) {
   const { game, hill, root } = o
@@ -31,12 +30,14 @@ export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; 
     const r = root.querySelector(selector)?.getBoundingClientRect()
     return r && r.width > 0 ? { x: r.x, y: r.y, w: r.width, h: r.height } : null
   }
-  const plot = (i: number | undefined) => (i === undefined || i < 0 ? null : hill.place({ at: 'plot', plot: i }))
+  /** Рамка вокруг участка: здание целиком, а свободная клетка по земле, иначе рамка зацепит соседа сзади. */
+  const plot = (i: number | undefined) => { const s = game.state; return !s || i === undefined || i < 0 ? null : union([cell(hill, s, i), s.plots[i]?.building ? hill.place({ at: 'building', plot: i }) : null]) }
   const left = (s: GameState) => game.core.rule(s, 'generations') - s.generation
   const free = (s: GameState) => s.plots.flatMap((p, i) => (p.building ? [] : [i]))
   const near = (s: GameState, i: number) => [i - 1, i + 1, i - s.width, i + s.width].filter((j) => s.plots[j] && (Math.abs(i - j) > 1 || Math.floor(i / s.width) === Math.floor(j / s.width)))
-  /** Свободный участок поближе к середине холма. */
-  const middle = (s: GameState) => { const c = (s.width - 1) / 2, r = (s.height - 1) / 2; return free(s).sort((a, b) => Math.hypot((a % s.width) - c, Math.floor(a / s.width) - r) - Math.hypot((b % s.width) - c, Math.floor(b / s.width) - r))[0] }
+  /** Первое здание, рядом с которым есть место, и свободные участки вокруг него. */
+  const yard = (s: GameState) => { const home = s.plots.findIndex((p, i) => p.building && near(s, i).some((j) => !s.plots[j]!.building)); return { home, places: home < 0 ? [] : near(s, home).filter((j) => !s.plots[j]!.building) } }
+  const cells = (s: GameState, plots: readonly number[]) => plots.flatMap((i) => cell(hill, s, i) ?? [])
   /** Участок, где руины помогут зданию из руки сильнее всего. Подсказка спрашивает место каждый кадр, поэтому ответ помним. */
   let memo: { s: GameState; tray: number; plot: number | undefined } | null = null
   const helped = (s: GameState) => {
@@ -65,12 +66,15 @@ export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; 
   const raidSide = (s: GameState): Side | undefined => s.raids.find((r) => r.generation >= s.generation)?.sides.find((x) => !s.walls.includes(x))
   const shop = (s: GameState) => s.config.features.includes('shop')
 
+  /** Карман на поясе: реплика приходит, когда он уже пришит и дело можно сделать. */
+  const pocket = (deed: string, on: (s: GameState) => boolean): Cue => { const at = () => box(`[data-deed="${deed}"][aria-disabled="false"]`); return { on: (s) => on(s) && !!at(), at } }
+
   const cues: Record<string, Cue> = {
     pick: { on: (s) => s.epoch === 1 && s.stats.built === 0 && game.hand === null, at: () => box('.trays .tray:nth-child(2)') },
-    place: { on: (s) => s.epoch === 1 && s.stats.built === 0 && game.hand?.kind === 'tray', at: (s) => plot(middle(s)) },
-    end: { on: (s) => s.epoch === 1 && s.generation === 1 && s.built, at: () => box('.wheel') },
-    beside: { on: (s) => s.epoch === 1 && s.generation >= 2 && !s.built && s.plots.some((p) => p.building), at: (s) => { const home = s.plots.findIndex((p) => p.building); return plot(near(s, home).find((i) => !s.plots[i]!.building)) } },
-    goal: { on: (s) => s.epoch === 1 && s.generation >= 3, at: () => box('.plaque') },
+    place: { on: (s) => s.epoch === 1 && s.stats.built === 0 && game.hand?.kind === 'tray', at: (s) => ground(hill, s) },
+    end: { on: (s) => s.epoch === 1 && s.generation === 1 && s.built, at: () => union([box('.wheel'), box('.wheel-plate')]) },
+    beside: { on: (s) => s.epoch === 1 && s.generation >= 2 && !s.built && yard(s).home >= 0, at: (s) => { const { home, places } = yard(s); return union(cells(s, [home, ...places])) }, marks: (s) => cells(s, yard(s).places) },
+    goal: { on: (s) => s.epoch === 1 && s.generation >= 2, at: () => box('.plaque') },
     labor: { on: (s) => (s.epoch > 1 || s.generation >= 4) && s.labor > 0, at: () => box('.belt-pockets') },
     star: { on: (s) => !s.built && twin(s) >= 0, at: (s) => plot(same(s)) ?? box(`[data-tray="${twin(s)}"]`) },
     doom: { on: (s) => s.epoch === 1 && left(s) === 1 && s.doom.id === 'eruption', at: () => box('.doom') },
@@ -82,13 +86,17 @@ export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; 
     fortify: { on: (s) => s.epoch > 1 && left(s) <= 1 && !!doomed(s) && (s.epoch < s.epochs || doomed(s)!.dies), at: (s) => plot(doomed(s)?.plot) },
     legend: { on: (s) => Object.values(s.legends).some((l) => l.length), at: (s) => plot(Number(Object.entries(s.legends).find(([, l]) => l.length)?.[0] ?? -1)) },
     wall: { on: (s) => s.epoch === 3 && s.labor > 0 && !!raidSide(s), at: (s) => hill.place({ at: 'side', side: raidSide(s)! }) ?? box('[data-deed="wall"]') },
-    finale: { on: (s) => s.epoch === s.epochs && s.epoch > 1 && left(s) === 1, at: () => box('.doom') },
+    finale: { on: (s) => s.epoch === s.epochs && s.epoch > 1 && left(s) === 1, at: () => box('.doom'), marks: () => [box('.doom'), box('.finale-tag.on')].filter((p) => p !== null) },
     gifts: { on: (s) => s.trays.some((t) => t.gift), at: () => box('.tray-gift') },
     hire: { on: (s) => shop(s) && s.labor === 0 && s.coins >= game.core.hirePrice(s), at: () => box('.hire') },
+    pocketFortify: pocket('fortify', (s) => s.epoch > 1 && left(s) <= 1 && !guide.has('fortify')),
+    pocketCapsule: pocket('capsule', (s) => s.plots.some((p) => p.building)),
+    pocketStation: pocket('station', (s) => s.epoch === 4),
+    pocketShaft: pocket('shaft', (s) => s.epoch === 5),
   }
   /** Подсказки на экранах: предмет сам говорит, что экран открыт. */
   const screens: Record<string, { on: () => boolean; at: () => Place | null }> = {
-    museum: { on: () => !!root.querySelector('.stage.museum') && EXHIBITS.some((x) => game.canBuyExhibit(x.id) === 'yes'), at: () => box('.exhibit.yes') },
+    museum: { on: () => !!root.querySelector('.stage.museum') && EXHIBITS.some((x) => game.canBuyExhibit(x.id) === 'yes'), at: () => box('.exhibit.yes[data-exhibit="hillRiver"]') ?? box('.exhibit.yes') },
     shop: { on: () => !!root.querySelector('.shelf'), at: () => box('.shelf .niche') },
     omens: { on: () => !!root.querySelector('button.omen'), at: () => box('button.omen') },
   }
@@ -100,11 +108,20 @@ export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; 
   }
   const where = (id: string): Place | null => screens[id] ? (hidden() ? null : screens[id].at()) : game.state && !o.covered() ? cues[id]!.at(game.state) : null
 
-  /** Что подсказка не должна закрыть: лотки над поясом или прогноз над участком, пока здание в руке. */
-  const above = (id: string): Place | null => {
-    if (ON_BELT.has(id)) return game.hand ? null : box('.tray.twin .tray-up') ?? box('.trays .tray')
-    const p = ON_HILL.has(id) && game.hand ? where(id) : null
-    return p && { ...p, y: p.y - innerHeight * 0.105 }
+  /** Что урок не закрывает: лотки, кнопки и участок под рукой нельзя совсем, остальное жалко. */
+  const avoid = (id: string): Zone[] => {
+    const out: Zone[] = [], s = game.state
+    const add = (p: Place | null, cost: number) => { if (p?.w && p.h) out.push({ x: p.x, y: p.y, w: p.w, h: p.h, cost }) }
+    const all = (selector: string, cost: number) => { for (const e of root.querySelectorAll(selector)) { const r = e.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) add({ x: r.x, y: r.y, w: r.width, h: r.height }, cost) } }
+    if (screens[id] || !s) { all('.screen.on button, .screen.on h1, .screen.on h2, .screen.on .relic', 8); return out }
+    all('.tray[data-tray], .tray.twin .tray-up, .wheel, .pocket, .hire, .corner .round, .core-open, .summon.on, .hand.on .hand-text', HARD * 2)
+    all('.plaque, .finale-tag.on, .doom, .core-tube, .aim.on', 6)
+    all('.belt-labor, .purse-coins, .case.on', 2)
+    const aim = game.aim
+    if (game.hand && aim && 'plot' in aim) add(union([cell(hill, s, aim.plot), hill.place({ at: 'building', plot: aim.plot })]), HARD * 2)
+    // На холме игрок выбирает место, поэтому урок ждёт в стороне. Рамка всё равно показывает, о чём он.
+    add(ground(hill, s), 7)
+    return out
   }
 
   function look() {
@@ -118,10 +135,15 @@ export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; 
     queueMicrotask(() => root.querySelector('[data-deed="fortify"]')?.classList.toggle('wanted', guide.active === 'fortify' && !holds('fortify')))
     if (guide.active) { if (!settings.hints || !due(guide.active)) guide.drop(); else return }
     if (!settings.hints) return
-    const step = GUIDE.find((g) => !guide.has(g.id) && due(g.id))
-    if (step) guide.add({ id: step.id, text: step.id === 'fortify' ? danger(game.state!) ?? step.text : step.text, until: step.until, at: () => where(step.id), over: () => above(step.id), side: SIDE[step.id], face: art(`keeper/${MOOD[step.id] ?? 'talk'}`) })
+    const step = LINE.find((g) => !guide.has(g.id) && due(g.id)), marks = step && cues[step.id]?.marks
+    if (step) guide.add({ id: step.id, text: step.id === 'fortify' ? danger(game.state!) ?? step.text : step.text, until: step.until, at: () => where(step.id), marks: marks && (() => (game.state ? marks(game.state) : [])), avoid: () => avoid(step.id), side: SIDE[step.id], face: art(`keeper/${MOOD[step.id] ?? 'talk'}`) })
   }
-  game.on('did', (action) => { guide.did(action); setTimeout(look, 320) })
+  game.on('did', (action) => {
+    guide.did(action)
+    // Игрок справился сам, раньше урока: объяснять уже нечего.
+    guide.pass(...LINE.filter((g) => g.until === action && !AGAIN.has(g.id)).map((g) => g.id))
+    setTimeout(look, 320)
+  })
   game.on('change', look)
   onSettings(look)
   // Экраны открываются без события игры, поэтому за ними следим по дереву.

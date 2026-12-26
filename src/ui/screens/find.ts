@@ -2,7 +2,8 @@ import { DIG_EMPTY_COINS } from '../../content/index.ts'
 import type { FindId } from '../../core/types.ts'
 import { pic } from '../art.ts'
 import { h, plural } from '../dom.ts'
-import { find } from '../info.ts'
+import { find, findTerms } from '../info.ts'
+import { tip } from '../tip.ts'
 import { sellText } from '../hud/showcase.ts'
 import { byNumber, findCard, peek, plate, type Desk, type Sheet } from './sheet.ts'
 
@@ -15,12 +16,17 @@ export function findScreen(desk: Desk): Sheet {
 
   function draw() {
     const s = game.state!, owned = s.finds
-    const pick = (id: FindId, i: number) => h('button', { class: 'find-item', style: { '--i': i }, onclick: () => {
-      if (game.core.check(s, { type: 'takeFind', index: i }) === 'showcaseFull') { taken = i; draw() } else take(i)
-    } }, findCard(id, owned))
+    const pick = (id: FindId, i: number) => {
+      const item = h('button', { class: 'find-item', style: { '--i': i }, onclick: () => { if (game.core.check(s, { type: 'takeFind', index: i }) === 'showcaseFull') { taken = i; draw() } else take(i) } }, findCard(id, owned))
+      tip(item, () => findTerms(id), 420)
+      return item
+    }
     if (taken === null) {
-      const from = { dig: 'Под землёй лежали вещи. Возьми одну.', gift: 'Дар ждёт тебя. Возьми одну вещь.', omen: 'Предзнаменование принесло дар. Возьми одну вещь.', effect: 'В гробнице нашлись вещи. Возьми одну.' }[choice.from]
-      body.replaceChildren(h('h2', null, from), h('div', { class: 'find-row', 'data-n': choice.options.length }, choice.options.map(pick)),
+      const one = choice.options.length === 1
+      const from = one ? { dig: 'Под землёй лежала находка', gift: 'Вместе со зданием тебе достался дар', omen: 'Предзнаменование принесло дар', effect: 'В гробнице лежала находка' }[choice.from]
+        : { dig: 'Под землёй лежали вещи. Возьми одну.', gift: 'Дар ждёт тебя. Возьми одну вещь.', omen: 'Предзнаменование принесло дар. Возьми одну вещь.', effect: 'В гробнице нашлись вещи. Возьми одну.' }[choice.from]
+      body.replaceChildren(h('h2', null, from, one && choice.from === 'dig' && h('small', { class: 'find-note' }, 'Чем старше руина, тем больше вещей на выбор.')), h('div', { class: 'find-row', 'data-n': choice.options.length }, choice.options.map(pick)),
+        ...(one ? [plate('enamel', 'Взять находку', () => body.querySelector<HTMLElement>('.find-item')!.click(), { cls: 'big' })] : []),
         plate('leather', shop ? `Не брать и получить ${DIG_EMPTY_COINS} ${plural(DIG_EMPTY_COINS, 'монету', 'монеты', 'монет')}` : 'Ничего не брать', () => take(null), { cls: 'find-skip' }))
     } else {
       const id = choice.options[taken]!

@@ -23,6 +23,16 @@ const terms = new Map<string, { title: string; text: string }>()
 /** Словарь терминов: ключ это слово в скобках [[...]]. Форма слова задаётся так: [[звон|звона]]. */
 export function defineTerms(list: Record<string, { title: string; text: string }>) { for (const [k, v] of Object.entries(list)) terms.set(k, v) }
 
+/** Подсказка с одним термином из словаря. */
+export const termTip = (key: string): Tip => ({ ...terms.get(key) })
+
+/** Объясняет термины из текста, который игрок уже видит. null, если объяснять нечего. */
+export function termsTip(text: string): Tip | null {
+  const keys = [...new Set([...text.matchAll(/\[\[([^\]|]+)/g)].map((m) => m[1]!))].filter((k) => terms.has(k))
+  if (keys.length < 2) return keys[0] ? termTip(keys[0]) : null
+  return { terms: false, body: () => h('div', null, keys.map((k) => h('p', null, h('b', null, `${terms.get(k)!.title}. `), rich(terms.get(k)!.text)))) }
+}
+
 /** Текст с терминами в узлы. found собирает встреченные термины. */
 export function rich(text: string, found?: Set<string>): Node[] {
   return text.split(/(\[\[[^\]]+\]\])/).filter(Boolean).map((part) => {
@@ -40,8 +50,8 @@ let timer = 0, watch = 0, later = 0, owner: unknown = null
 const TERMS_AFTER = 500
 const GAP = 14, EDGE = 8
 
-interface Box { x: number; y: number; w: number; h: number }
-const meets = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+export interface Box { x: number; y: number; w: number; h: number }
+export const meets = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 const inside = (b: Box) => b.x >= EDGE - 1 && b.y >= EDGE - 1 && b.x + b.w <= innerWidth - EDGE + 1 && b.y + b.h <= innerHeight - EDGE + 1
 const clamp = (n: number, size: number, all: number) => Math.max(EDGE, Math.min(all - EDGE - size, n))
 /** Урок обучения вместе с портретом: его не закрывает ни одна подсказка. */
@@ -53,7 +63,7 @@ function lesson(): Zone | null {
 }
 
 /** Перебирает места окна и берёт то, где закрыто меньше важного. При равных местах побеждает ближнее. */
-function free(near: Box, w: number, hgt: number, zones: readonly Zone[]): Box {
+export function free(near: Box, w: number, hgt: number, zones: readonly Zone[]): Box {
   const cx = near.x + near.w / 2, cy = near.y + near.h / 2, step = Math.max(6, innerWidth / 160), all = innerWidth * innerHeight
   let best = { x: EDGE, y: EDGE, w, h: hgt }, least = Infinity
   for (let x = EDGE; x <= Math.max(EDGE, innerWidth - w - EDGE); x += step) {

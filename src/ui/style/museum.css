@@ -20,7 +20,7 @@
 .sign-tickets{display:inline-flex;align-items:center;font-weight:400;color:#ffd976}.sign-tickets .ic{width:3.6cqh;height:3.6cqh}
 
 /* Загрузка: тот же фасад до открытия. --k это доля загруженного. */
-.loading{position:fixed;inset:0;z-index:200;background:#0e0a12;transition:opacity .6s}.loading.open{opacity:0}
+.loading{position:fixed;inset:0;z-index:200;background:#0e0a12;transition:opacity .6s}.loading.open{opacity:0;pointer-events:none!important}
 .loading .stage{filter:brightness(calc(.3 + .55*var(--k))) saturate(calc(.6 + .4*var(--k)));transition:filter .8s}
 .loading .lantern,.loading .door-light{opacity:0;animation:none;transition:opacity .6s}.loading .lantern.lit{opacity:1;animation:flicker 3.1s ease-in-out infinite}.loading .door-light{opacity:var(--k)}
 .loading-word{position:absolute;left:0;right:0;top:89.5%;text-align:center;font:400 max(18px,3cqh)/1 var(--title);color:#ffe9bd;text-shadow:0 .2cqh .4cqh #000}

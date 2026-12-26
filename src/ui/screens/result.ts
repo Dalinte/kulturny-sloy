@@ -6,20 +6,21 @@ import { h, num, plural } from '../dom.ts'
 import { building, doom, era } from '../info.ts'
 import { plate, type Desk, type Sheet } from './sheet.ts'
 
+const COUNT: Record<number, string> = { 1: 'одну', 2: 'две', 3: 'три', 4: 'четыре', 5: 'пять' }
 export interface Best { id: string; glory: number; era: Era }
 
 /** Итог забега: холм стоит в музейной нише, слои раздвинуты, у каждого города своя бирка. */
 export function resultScreen(desk: Desk, result: RunResult, best: Best | null): Sheet {
   const { game, hill } = desk, s = game.state!, won = result.won
   // Сдался посреди эпохи: недостроенный город тоже получает бирку.
-  const history: readonly EpochRecord[] = s.history.some((r) => r.era === s.epoch) ? s.history : [...s.history, { era: s.epoch, glory: s.glory, goal: s.goal, doom: s.doom.id, built: 0, ruined: 0, lost: 0 }], last = s.history.at(-1)
+  const history: readonly EpochRecord[] = s.history.some((r) => r.era === s.epoch) ? s.history : [...s.history, { era: s.epoch, glory: s.glory, goal: s.goal, doom: s.doom.id, built: 0, ruined: 0, lost: 0, heritage: 0 }], last = s.history.at(-1)
   const total = history.reduce((a, r) => a + r.glory, 0), short = last && last.glory < last.goal ? last.goal - last.glory : 0
   const tags = history.map((r) => {
     const ok = r.glory >= r.goal
     return h('div', { class: `city-tag${ok ? '' : ' failed'}`, 'data-era': r.era },
       pic(`props/era${r.era}`), h('div', null, h('b', null, era(r.era).name), h('span', { class: 'num' }, icon('glory'), num(r.glory), !ok && h('i', null, ` из ${num(r.goal)}`))), pic(`dooms/${r.doom}`, 'city-doom', doom(r.doom).name))
   })
-  const title = won ? 'Холм прошёл через все эпохи' : 'Город стал слоем истории'
+  const title = won ? `Холм прошёл ${COUNT[s.epochs]} ${plural(s.epochs, 'эпоху', 'эпохи', 'эпох')}` : 'Город стал слоем истории'
   const text = won ? `${history.length} ${plural(history.length, 'город лежит', 'города лежат', 'городов лежат')} друг под другом. Музей гордится тобой.`
     : short ? `До цели не хватило ${num(short)} славы. Потомки найдут его руины.` : 'Раскопки закрыты. Холм подождёт тебя.'
   const legends = s.stats.legends.length, b = best && s.stats.bestScore <= best.glory ? building(best.id) : null
@@ -34,7 +35,7 @@ export function resultScreen(desk: Desk, result: RunResult, best: Best | null): 
           : h('div', null, h('span', null, 'Лучшее здание принесло'), h('b', { class: 'num' }, icon('glory'), num(s.stats.bestScore)))),
       h('div', { class: 'result-sum' },
         h('div', null, h('span', null, 'Слава всех эпох'), h('b', { class: 'num' }, num(total)), result.record && h('i', { class: 'record' }, 'Новый рекорд')),
-        h('div', null, h('span', null, 'Легенды места'), h('b', { class: 'num' }, legends, h('small', null, ` из ${LEGENDS.length}`)))),
+        h('div', null, h('span', null, 'Сложилось легенд места'), h('b', { class: 'num' }, legends, h('small', null, ` из ${LEGENDS.length}`)))),
       h('div', { class: 'result-tickets' },
         h('ul', null, result.tickets.map((t, i) => h('li', { style: { '--i': i } }, h('span', null, t.reason), h('b', { class: 'num' }, `+${t.n}`)))),
         h('div', { class: 'tickets-total' }, h('span', null, result.total ? 'Билеты в музей' : 'Билетов в этот раз нет'), result.total > 0 && h('b', { class: 'num' }, result.total, icon('ticket')))),

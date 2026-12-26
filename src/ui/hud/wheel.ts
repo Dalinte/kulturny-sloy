@@ -11,10 +11,11 @@ export const SIDE_NAME: Record<Side, string> = { back: 'с дальней сто
 const EMBLEMS = ['era1', 'era2', 'era3', 'era4', 'era5']
 const TAU = Math.PI * 2
 
-/** Каменный диск с пятью секторами. turn ставит эпоху наверх. */
-export function disc(epoch: number) {
+/** Каменный диск с пятью секторами. turn ставит эпоху наверх. Эпохи, до которых этот холм не доживёт, погашены. */
+export function disc(epoch: number, epochs: number) {
   return h('span', { class: 'wheel-disc', style: { '--turn': `${-72 * (epoch - 1)}deg` } }, pic('desk/wheel'),
-    EMBLEMS.map((name, i) => h('span', { class: `wheel-sign${i + 1 === epoch ? ' now' : i + 1 < epoch ? ' past' : ''}`, style: { '--a': `${72 * i}deg` } }, pic(`props/${name}`))))
+    epochs < EMBLEMS.length && h('i', { class: 'wheel-shut', style: { '--from': `${72 * epochs - 36}deg`, '--dark': `${72 * (EMBLEMS.length - epochs)}deg` } }),
+    EMBLEMS.slice(0, epochs).map((name, i) => h('span', { class: `wheel-sign${i + 1 === epoch ? ' now' : i + 1 < epoch ? ' past' : ''}`, style: { '--a': `${72 * i}deg` } }, pic(`props/${name}`))))
 }
 
 /** Обод с засечками поколений: прожитые горят, последнее отмечено катастрофой. */
@@ -73,7 +74,7 @@ export function createWheel(confirm: (text: string, ok: string, act: () => void,
     draw(c) {
       ctx = c
       const { view, game, state } = c, left = view.generations - view.generation, last = left <= 0
-      keyed(face, `${view.epoch}/${view.generation}/${view.generations}`, () => [disc(view.epoch), rim(view.generation, view.generations) as unknown as Node])
+      keyed(face, `${view.epoch}/${view.epochs}/${view.generation}/${view.generations}`, () => [disc(view.epoch, view.epochs), rim(view.generation, view.generations) as unknown as Node])
       hub.replaceChildren(h('b', null, view.generation), h('small', null, `из ${view.generations}`))
       word.textContent = c.scoring ? 'Пропустить показ' : state.phase === 'shop' ? 'Вернуться в лавку' : last ? 'Встретить катастрофу' : 'Завершить поколение'
       // Между эпохами колесо молчит. Табличка нужна только реставрации, она возвращает в лавку.

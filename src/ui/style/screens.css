@@ -22,6 +22,7 @@ h1,h2{margin:0;font:400 var(--fs-xl)/1.06 var(--title);text-wrap:balance}h2{font
 @keyframes card-in{from{opacity:0;translate:-50% -5rem}}
 .epoch-card h1{text-align:center;font-size:max(30px,3.7rem);color:#ffe7b5;margin-bottom:.7rem}
 .epoch-row{display:grid;grid-template-columns:4rem 1fr;gap:1rem;align-items:center;min-height:4rem;padding:.3rem 0;font-size:var(--fs-m)}.epoch-row>.ic{width:3.4rem;height:3.4rem;justify-self:center}.epoch-row b.num{font-size:1.35em;color:#ffe08a;font-weight:400}
+.epoch-note{display:block;margin-top:.3rem;font-size:var(--fs-s);color:#e9cf9c}
 .epoch-doom{width:4rem;height:5.2rem;object-fit:contain}.epoch-row .fates{margin-top:.2rem}.epoch-row .fate.lose .fate-sign{color:#ff9d80}.epoch-row .fate.gain .fate-sign{color:#9af0bd}
 .epoch-skip{position:absolute;left:50%;top:calc(44% + 24.4rem);translate:-50% 0;padding:.45rem 1.6rem .55rem;color:var(--ink);font:400 var(--fs-m)/1 var(--title);border-image:url(/ui/plates/strip.webp) 30 60 fill/.8rem 1.3rem stretch;background:linear-gradient(#e6bc7e,#e6bc7e) center/calc(100% - 1.5rem) calc(100% - .6rem) no-repeat;filter:drop-shadow(0 .3rem .4rem #000a)}
 
@@ -29,7 +30,7 @@ h1,h2{margin:0;font:400 var(--fs-xl)/1.06 var(--title);text-wrap:balance}h2{font
 .find-screen{background:radial-gradient(circle at 50% 60%,#2a160acc,#120804ee 70%)}
 .crate{position:absolute;left:50%;bottom:-3rem;width:78rem;height:44rem;translate:-50% 0}.crate-pic{width:100%;height:100%;object-fit:contain;object-position:bottom}
 .find-body{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6rem;padding:3rem 0 4rem}
-.find-body h2{text-shadow:0 .15rem .5rem #000}
+.find-body h2{text-shadow:0 .15rem .5rem #000;text-align:center}.find-note{display:block;margin-top:.5rem;font:400 var(--fs-m)/1.2 var(--text);color:#f0d9ad}
 .find-row{display:flex;justify-content:center;align-items:flex-start;gap:1.6rem}
 .find-item{position:relative;width:20.5rem;display:flex;flex-direction:column;align-items:center;animation:rise .5s calc(var(--i)*.1s) cubic-bezier(.2,1.2,.4,1) backwards;transition:translate .2s cubic-bezier(.3,1.3,.5,1)}
 @keyframes rise{from{translate:0 7rem;opacity:0}}
@@ -113,7 +114,7 @@ button.niche:hover:not(:disabled) .find-pic img{scale:1.08}button.niche:hover:no
 .instant{opacity:1;transition:none}
 .result-head:has(.result-face){padding-left:5.6rem}.result-face{position:absolute;left:-4.6rem;top:50%;width:9.4rem;height:9.4rem;margin-top:-4.7rem;filter:drop-shadow(0 .4rem .5rem #000a)}
 .peek-go{position:absolute;right:2.2%;top:3%;z-index:3}.omens .peek-go{right:13.5%}
-.screen.peek{opacity:0;pointer-events:none}.screen.peek *{pointer-events:none!important}
+.screen.peek{opacity:0;pointer-events:none!important}.screen.peek *{pointer-events:none!important}
 .peek-back{position:absolute;left:50%;top:1rem;transform:translateX(-50%);z-index:70}
 #ui:has(.screen.peek) :is(.trays,.belt,.wheel,.summon,.corner) *,#ui:has(.screen.peek) :is(.wheel,.summon){pointer-events:none!important}
 /* Окно шире или выше 16:9: края картинки растворяются в размытом продолжении. */

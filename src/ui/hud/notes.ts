@@ -3,7 +3,7 @@ import type { GameEvent, LegendId } from '../../core/types.ts'
 import type { Tool } from '../../app/contract.ts'
 import { art, icon, pic } from '../art.ts'
 import { h, num } from '../dom.ts'
-import { building, doom, findSet, legend, legendText, tradition } from '../info.ts'
+import { building, doom, findSet, landText, legend, legendText, partText, terrain, tradition } from '../info.ts'
 import { rich } from '../tip.ts'
 import { SIDE_NAME } from './wheel.ts'
 import type { Ctx, Thing } from './ctx.ts'
@@ -44,20 +44,26 @@ export function createAim(): Thing {
     el,
     draw(c) {
       ctx = c
-      const { game } = c, f = game.forecast, no = game.refusal, out: (Node | string)[] = []
+      const { game } = c, f = game.forecast, no = game.refusal, out: Node[] = [], land: Node[] = []
       if (!game.playing && game.hand?.kind === 'tool' && game.hand.tool === 'move' && game.hand.from === undefined && game.aim && 'plot' in game.aim) out.push(h('span', null, c.state.plots[game.aim.plot]!.building ? 'Взять это здание' : 'Сначала выбери здание'))
       if (!game.playing && game.aim && game.command) {
         if (no) out.push(h('span', { class: 'aim-no' }, REFUSALS[no]))
         else if (f) {
-          const d = f.after - f.before + f.glory
+          const d = f.after - f.before + f.glory, last = game.finale, extra = last ? last.after - last.before : 0
+          const sum = (word: string, n: number) => h('span', { class: `aim-glory num ${n > 0 ? 'up' : n < 0 ? 'down' : ''}` }, h('small', null, word), icon('glory'), `${n > 0 ? '+' : n < 0 ? '−' : ''}${num(Math.abs(n))}`)
           // Прибавку одного здания сцена пишет сама. Здесь итог города, когда меняется не только оно.
-          if (f.changes.length > 1 || f.glory || (d === 0 && !f.coins && !f.legends.length)) out.push(h('span', { class: `aim-glory num ${d > 0 ? 'up' : d < 0 ? 'down' : ''}` }, h('small', null, 'Весь город'), icon('glory'), `${d > 0 ? '+' : d < 0 ? '−' : ''}${num(Math.abs(d))}`))
+          if (f.changes.length > 1 || f.glory || (d === 0 && !f.coins && !f.legends.length && !extra)) out.push(sum('Весь город', d))
+          if (extra) out.push(sum('Финал', extra))
           if (f.coins) out.push(h('span', { class: 'aim-coins num' }, icon('coin'), `${f.coins > 0 ? '+' : '−'}${Math.abs(f.coins)}`))
           for (const l of f.legends) out.push(h('span', { class: `aim-legend ${l.formed ? 'up' : 'down'}` }, pic(`seals/${l.id}`), l.formed ? legend(l.id).name : `${legend(l.id).name} распадётся`))
+          // Рельеф меняет число, поэтому называет себя: и тот, на который встанет здание, и тот, что рядом.
+          const at = game.command.type === 'build' ? game.command.plot : game.command.type === 'move' ? game.command.to : -1, own = c.state.plots[at]?.terrain
+          if (own) land.push(h('span', { class: 'aim-land' }, h('b', null, `${terrain(own).name}. `), rich(landText(own))))
+          if (at >= 0) for (const p of f.parts) if (p.from.at === 'terrain' && p.from.plot !== at) { const id = c.state.plots[p.from.plot]?.terrain; if (id) land.push(h('span', { class: 'aim-land' }, h('b', null, `${terrain(id).name} рядом: `), `${partText(p)} славы`)) }
         }
       }
-      el.replaceChildren(...out)
-      const on = out.length > 0
+      el.replaceChildren(...(out.length ? [h('div', { class: 'aim-row' }, out)] : []), ...land)
+      const on = out.length + land.length > 0
       if (on !== el.classList.contains('on')) { el.classList.toggle('on', on); cancelAnimationFrame(frame); if (on) follow() }
       else if (on) { cancelAnimationFrame(frame); follow() }
     },

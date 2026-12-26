@@ -1,6 +1,7 @@
 import type { Page } from 'playwright-core'
 import { home } from './seen.ts'
 import { GUIDE } from '../../src/content/tutorial.ts'
+import { POCKETS } from '../../src/ui/lessons.ts'
 
 // Обучение целиком: послушный игрок проходит первый забег по подсказкам. Каждая приходит один раз и в своём порядке,
 // а предметы стола появляются вместе со своим уроком. LESSON_SHOTS=pick,goal,labor снимает эти моменты.
@@ -9,7 +10,7 @@ const MUST = ['pick', 'place', 'end', 'beside', 'goal', 'labor', 'doom', 'layers
 const plain = (s: string) => s.replace(/\[\[([^\]|]+)\|?([^\]]*)\]\]/g, (_, a: string, b: string) => b || a)
 
 /** Какой это урок. У урока укрепления три текста: дом погибнет, потеряет звезду или погибнет перед финалом. */
-const lesson = (text: string | null) => !text ? undefined : /^Катастрофа (отнимет|погубит)/.test(text) ? 'fortify' : GUIDE.find((g) => plain(g.text) === text)?.id
+const lesson = (text: string | null) => !text ? undefined : /^Катастрофа (отнимет|погубит)/.test(text) ? 'fortify' : [...GUIDE, ...POCKETS].find((g) => plain(g.text) === text)?.id
 
 /** Что лежит на столе. */
 const DESK = `(() => {
@@ -20,7 +21,7 @@ const DESK = `(() => {
   return out })()`
 /** Что должно и что не должно лежать на столе в момент урока. */
 const TABLE: Record<string, { yes?: string[]; no?: string[] }> = {
-  pick: { no: ['керн', 'катастрофа', 'пояс', 'витрина', 'легенды', 'скорость'] }, end: { no: ['керн', 'катастрофа', 'пояс', 'витрина', 'скорость'] }, beside: { yes: ['скорость'], no: ['керн', 'катастрофа', 'пояс'] },
+  pick: { no: ['керн', 'катастрофа', 'пояс', 'витрина', 'легенды', 'скорость'] }, end: { no: ['керн', 'катастрофа', 'пояс', 'витрина', 'скорость'] }, beside: { yes: ['скорость', 'катастрофа'], no: ['керн', 'пояс'] },
   goal: { yes: ['катастрофа'], no: ['керн', 'пояс', 'звёзды на знаке'] }, labor: { yes: ['катастрофа', 'пояс move+refresh'], no: ['керн', 'витрина'] }, layers: { yes: ['керн', 'пояс move+refresh', 'звёзды на знаке'], no: ['витрина', 'легенды'] },
   dig: { yes: ['пояс dig+move+refresh'], no: ['витрина'] }, wall: { yes: ['wall', 'витрина'] }, legend: { yes: ['легенды'] },
 }

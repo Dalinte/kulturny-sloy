@@ -1,15 +1,17 @@
 import { h, num } from '../dom.ts'
 import { icon } from '../art.ts'
-import { tip } from '../tip.ts'
+import { termTip, tip } from '../tip.ts'
 import { eraName } from '../view.ts'
 import { pulse, type Ctx, type Thing } from './ctx.ts'
 import { Odometer } from './odometer.ts'
+
+const signed = (n: number) => (n ? `${n > 0 ? '+' : '−'}${num(Math.abs(n))}` : '')
 
 /** Латунная табличка: слава эпохи, цель и сколько принесёт это поколение. */
 export function createPlaque(): Thing {
   const odo = new Odometer(), goal = h('span', { class: 'plaque-goal num' }), name = h('span', { class: 'plaque-era' })
   const now = h('i', { class: 'bar-now' }), next = h('i', { class: 'bar-next' }), more = h('i', { class: 'bar-more' })
-  const bar = h('div', { class: 'bar' }, next, more, now, h('i', { class: 'bar-glass' }))
+  const bar = h('div', { class: 'bar' }, more, next, now, h('i', { class: 'bar-glass' }))
   const gain = h('b', { class: 'num' }), delta = h('span', { class: 'plaque-delta num' }), coins = h('span', { class: 'plaque-coins num' })
   const line = h('div', { class: 'plaque-gain' }, h('span', null, 'Поколение принесёт'), gain, delta, coins)
   const el = h('section', { class: 'plaque', 'aria-label': 'Слава', tabindex: '0' },
@@ -26,20 +28,23 @@ export function createPlaque(): Thing {
     el,
     draw(c) {
       ctx = c
-      const { view, game, state } = c, f = game.forecast, city = game.city.reduce((a, b) => a + b.glory, 0)
+      const { view, game, state } = c, f = game.forecast
       name.textContent = eraName(view.epoch)
       odo.set(view.glory)
       el.classList.toggle('long', Math.max(view.glory, view.goal) >= 1e4)
       goal.textContent = `из ${num(view.goal)}`
-      const base = f ? f.before : city, after = f ? f.after : base, part = (n: number) => `${Math.max(0, Math.min(1, n / view.goal)) * 100}%`
+      // Ядро считает поколение до конца: вместе с ростом и набегом.
+      const base = (f ?? game.core.forecast(state, { type: 'endGeneration' })).before, after = f ? f.after : base, part = (n: number) => `${Math.max(0, Math.min(1, n / view.goal)) * 100}%`
       const quiet = game.playing || state.phase !== 'build'
+      // Последнее поколение забега: вместе с ним придёт и финал, он тоже идёт в цель.
+      const end = !quiet && view.generation >= view.generations ? game.finale : null, low = base + (end?.before ?? 0), high = after + (end?.after ?? 0)
       now.style.width = part(view.glory)
-      next.style.width = quiet ? '0%' : part(view.glory + Math.min(base, after) + (f?.glory ?? 0))
-      more.style.width = quiet || !f || after <= base ? '0%' : part(view.glory + after + f.glory)
+      next.style.width = quiet ? '0%' : part(view.glory + Math.min(low, high) + (f?.glory ?? 0))
+      more.style.width = quiet || !f || high <= low ? '0%' : part(view.glory + high + f.glory)
       el.classList.toggle('done', view.glory >= view.goal)
       gain.textContent = num(base)
       const d = f ? after - base + f.glory : 0
-      delta.textContent = d ? `${d > 0 ? '+' : '−'}${num(Math.abs(d))}` : ''
+      delta.textContent = signed(d)
       delta.className = `plaque-delta num ${d > 0 ? 'up' : 'down'}${d ? ' on' : ''}`
       coins.replaceChildren(...(f?.coins ? [`${f.coins > 0 ? '+' : '−'}${Math.abs(f.coins)}`, icon('coin')] : []))
       line.classList.toggle('off', quiet)
@@ -51,6 +56,24 @@ export function createPlaque(): Thing {
         if (!skipped) pulse(el, 'hit')
         if (e.total >= c.view.goal && !el.classList.contains('done')) { el.classList.add('done'); if (!skipped) pulse(el, 'reached') }
       }
+    },
+  }
+}
+
+/** Бирка под табличкой в последней эпохе: сколько славы добавит финал, если катастрофа придёт этим вечером, и что меняет команда. */
+export function createFinaleTag(): Thing {
+  const sum = h('b', { class: 'num' }), delta = h('b', { class: 'num' })
+  const el = h('section', { class: 'finale-tag', 'aria-label': 'Финал', tabindex: '0' }, h('span', null, 'Финал добавит'), h('div', null, icon('glory'), sum, delta))
+  tip(el, () => ({ ...termTip('финал'), foot: 'Эта слава тоже идёт в цель последней эпохи.' }))
+  return {
+    el,
+    draw({ game }) {
+      const f = game.playing ? null : game.finale
+      el.classList.toggle('on', !!f && f.before + f.after > 0)
+      if (!f) return
+      sum.textContent = num(f.before)
+      delta.textContent = signed(f.after - f.before)
+      delta.className = `num ${f.after > f.before ? 'up' : 'down'}`
     },
   }
 }

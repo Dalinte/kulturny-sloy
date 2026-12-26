@@ -45,7 +45,7 @@ export function createDirector(desk: Desk, screens: Screens) {
     if (ending) { const e = ending; ending = null; return open('ending', omensScreen(desk, e, () => close())) }
     if (s.choice) return open('find', findScreen(desk))
     if (s.phase === 'shop') { if (restoring()) return; return open('shop', shopScreen(desk)) }
-    if (epoch) { const e = epoch; epoch = null; return open('epoch', epochScreen(e, game.profile.runs < 2, !(s.config.script && e.epoch === 1), () => close())) }
+    if (epoch) { const e = epoch; epoch = null; return open('epoch', epochScreen(e, { epochs: s.epochs, newcomer: game.profile.runs < 2, signs: !(s.config.script && e.epoch === 1) }, () => close())) }
   }
 
   game.on('journal', ({ event: e }) => {

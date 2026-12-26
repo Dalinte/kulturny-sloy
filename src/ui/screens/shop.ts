@@ -2,7 +2,7 @@ import { REFUSALS } from '../../content/index.ts'
 import type { ShopItem } from '../../core/types.ts'
 import { icon, pic, thumb } from '../art.ts'
 import { h, num, plural } from '../dom.ts'
-import { building, buildingTip, find, findTip, tradition } from '../info.ts'
+import { building, buildingTip, find, findTerms, findTip, tradition } from '../info.ts'
 import { sellText } from '../hud/showcase.ts'
 import { slotsOf } from '../view.ts'
 import { pulse } from '../hud/ctx.ts'
@@ -32,7 +32,7 @@ export function shopScreen(desk: Desk): Sheet {
     const poor = s.coins < item.price, sold = item.kind !== 'restore' && item.sold
     const btn = h('button', { class: `niche ${item.kind}${sold ? ' sold' : ''}${poor ? ' poor' : ''}`, onclick: (e: Event) => buy(item, i, e.currentTarget as HTMLElement) })
     if (sold) btn.setAttribute('disabled', '')
-    if (item.kind === 'find') { btn.append(...findCard(item.id, s.finds).filter(Boolean) as Node[], price(item.price, sold)); tip(btn, () => findTip(item.id, { owned: s.finds, foot: poor && !sold ? REFUSALS.noCoins : undefined }), 420) }
+    if (item.kind === 'find') { btn.append(...findCard(item.id, s.finds).filter(Boolean) as Node[], price(item.price, sold)); tip(btn, () => (poor && !sold ? { text: REFUSALS.noCoins } : findTerms(item.id)), 420) }
     else if (item.kind === 'project') {
       const b = building(item.id)
       btn.append(h('span', { class: 'find-pic project' }, pic('desk/label', 'blueprint'), thumb(b.id)), h('span', { class: 'find-label' }, h('b', { class: 'find-name' }, b.name), h('span', { class: 'rarity' }, `чужой проект, ${tradition(b.tradition!).name.toLowerCase()}`), h('span', { class: 'find-text' }, 'Здание сразу ляжет в лоток и ещё дважды попадётся в новой эпохе.')), price(item.price, sold))

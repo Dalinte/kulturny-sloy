@@ -38,7 +38,7 @@ export function findCard(id: FindId, owned: readonly FindId[], ...foot: Paramete
     h('span', { class: 'find-label' },
       h('b', { class: 'find-name' }, f.name), h('span', { class: `rarity ${f.rarity}` }, RARITY[f.rarity]),
       h('span', { class: 'find-text' }, rich(findText(f))),
-      set && h('span', { class: 'find-set' }, `Набор «${set.name}», ${have} из 3. `, rich(describe(set.text, set.effects))), ...foot),
+      set && h('span', { class: 'find-set' }, `Набор «${set.name}», ${have}\u00a0из\u00a03. `, rich(describe(set.text, set.effects))), ...foot),
   ]
 }
 

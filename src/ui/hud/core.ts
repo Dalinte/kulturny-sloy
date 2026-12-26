@@ -1,7 +1,7 @@
 import type { Breakdown, LegendId, Part, Ruin } from '../../core/types.ts'
 import { art, icon, pic, thumb } from '../art.ts'
 import { h, plural } from '../dom.ts'
-import { building, buildingTip, era, legend, legendTip, partText, refName, ruinTip, terrain, terrainTip } from '../info.ts'
+import { building, buildingTip, era, legend, legendTip, partText, refName, ruinTip, terrain, terrainTip, yields } from '../info.ts'
 import { tip } from '../tip.ts'
 import { keyed, type Ctx, type Thing } from './ctx.ts'
 
@@ -11,7 +11,7 @@ export function sums(b: Breakdown, c: Ctx, parts: readonly Part[] = b.parts) {
   // Одинаковые источники складываем: «Стена ×2» это две стены, а два действия одной руины идут одной строкой.
   const merged = new Map<string, { name: string; verb: Part['verb']; n: number; from: Set<string> }>()
   for (const p of parts) {
-    const name = refName(p.from, c.state.plots, c.state.finds), key = `${name}/${p.verb}`, row = merged.get(key) ?? { name, verb: p.verb, n: 0, from: new Set<string>() }
+    const name = p.from.at === 'building' && p.from.plot === b.plot ? 'Своё действие' : refName(p.from, c.state.plots, c.state.finds), key = `${name}/${p.verb}`, row = merged.get(key) ?? { name, verb: p.verb, n: 0, from: new Set<string>() }
     row.n += p.n
     row.from.add(JSON.stringify(p.from))
     merged.set(key, row)
@@ -20,7 +20,8 @@ export function sums(b: Breakdown, c: Ctx, parts: readonly Part[] = b.parts) {
   return h('div', { class: `sums${merged.size > 11 ? ' two' : ''}` },
     line('Сила с таблички', String(b.base)), b.grown > 0 && line('Рост', `+${b.grown}`),
     [...merged.values()].map((p) => line(p.from.size > 1 ? `${p.name} ×${p.from.size}` : p.name, partText(p), p.verb)),
-    line('Приносит славы', `${b.power} × ${b.percent}%${b.times > 1 ? ` × ${b.times}` : ''} = ${b.glory}`, 'total'))
+    line('Приносит славы', `${b.power} × ${b.percent}%${b.times > 1 ? ` × ${b.times}` : ''} = ${b.once * b.times}`, 'total'),
+    b.robbed && line('Заберёт набег', `−${b.once * b.times}`, 'robbed'))
 }
 
 /** Высота земли в трубе керна, в rem: на ней висят бирки. */
@@ -70,7 +71,7 @@ export function createCore(): Thing {
         if (shown) {
           const t = thumb(shown.id, false, ghost ? 'ghost' : '')
           const box = h('div', { class: `core-building${ghost && game.refusal ? ' refused' : ''}` }, t, (p.building?.star || raises) && icon('star', 'star'))
-          tip(box, () => { const now = ctx.game.city.find((b) => b.plot === plot); return buildingTip(shown.id, { star: !!p.building?.star || !!raises, foot: now && !ghost ? `Сейчас приносит ${now.glory} славы за поколение.` : undefined }) })
+          tip(box, () => { const now = ctx.game.city.find((b) => b.plot === plot); return buildingTip(shown.id, { star: !!p.building?.star || !!raises, foot: now && !ghost ? yields(now) : undefined }) })
           out.push(box)
         } else out.push(h('div', { class: 'core-empty' }, aimed ? 'Участок свободен' : 'Наведи на участок'))
         if (p.terrain) { const t = p.terrain, b = h('div', { class: 'core-terrain' }, icon(t), h('span', null, terrain(t).name)); tip(b, () => terrainTip(t)); out.push(b) }

@@ -79,7 +79,7 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
     await ready('atom-7'); await use('KeyT', 'shaft', 'window.game.state.plots[#].shaft'); await get('window.game.take(null)')
   })
   await step('призыв катастрофы', async () => {
-    await open('steam-6'); const epochs = await get<number>('window.game.state.history.length')
+    await open('steam-6'); await get('window.game.load({ ...window.game.state, glory: window.game.state.goal })'); await wait(200); const epochs = await get<number>('window.game.state.history.length')
     await page.locator('.summon').click(); await wait(80); await ok('призыв переспрашивает и называет монеты', `/получит \\d+ монет/.test(document.querySelector('.ask')?.textContent ?? '')`)
     await page.locator('.ask .enamel').click(); await idle(); await wait(500); await ok('катастрофа пришла, открылся итог эпохи', `window.game.state.history.length === ${epochs + 1} && !!document.querySelector('.stage.omens.on')`)
   })

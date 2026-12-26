@@ -29,6 +29,12 @@ function where(d: DoomPlan, width: number) {
 export function omensScreen(desk: Desk, end: EpochEnd, finish: () => void): Sheet {
   const { game } = desk, r = end.record, over = r.glory - r.goal
   const relic = (x: Ruin) => { const b = building(x.id), el = h('span', { class: 'relic', tabindex: '0' }, thumb(b.id, true), x.star && icon('star', 'star')); tip(el, () => ruinTip(x), 60); return el }
+  /** Здания, от которых не осталось руин. */
+  function gone() {
+    const n = end.lost.length, el = h('div', { class: 'laid-lost', tabindex: '0' }, h('span', null, n === 1 ? `Без следа пропало здание «${building(end.lost[0]!).name}»` : `Без следа пропали здания: ${n}`), end.lost.slice(0, 5).map((id) => thumb(id, false, 'lost-thumb')))
+    tip(el, () => ({ title: [...new Set(end.lost.map((id) => building(id).name))].join(', '), text: 'Катастрофа отнимает звезду у зданий из своих материалов. Если звезды не было, руины не останется.' }), 60)
+    return el
+  }
   const altar = h('div', { class: 'altar' })
   const el = stage('omens',
     h('div', { class: 'ending' },
@@ -41,7 +47,7 @@ export function omensScreen(desk: Desk, end: EpochEnd, finish: () => void): Shee
       h('div', { class: 'laid', 'data-era': r.era, style: { '--tex': `url("${art('strata/' + r.era)}")` } },
         h('div', { class: 'laid-name' }, h('b', null, era(r.era).name), end.laid.length ? `В слой ${plural(end.laid.length, 'легла', 'легли', 'легли')} ${end.laid.length} ${plural(end.laid.length, 'руина', 'руины', 'руин')}` : r.doom === 'plague' ? 'Проклятые дома ждут новых жителей' : 'Слой остался пустым'),
         h('div', { class: 'laid-row' }, end.laid.map(relic)),
-        end.lost.length > 0 && h('div', { class: 'laid-lost' }, h('span', null, `Без следа: ${end.lost.length}`), end.lost.slice(0, 5).map((id) => thumb(id, false, 'lost-thumb'))))),
+        end.lost.length > 0 && gone())),
     altar)
 
   function omen(d: DoomPlan, i: number | null) {

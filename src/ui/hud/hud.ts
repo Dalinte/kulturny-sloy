@@ -3,15 +3,16 @@ import { onSettings, set, settings } from '../../app/settings.ts'
 import { ERAS } from '../../content/index.ts'
 import type { GameEvent, GameState } from '../../core/types.ts'
 import { h } from '../dom.ts'
-import { buildingGlance, buildingTip } from '../info.ts'
-import { hideTip, showTip, tip, type Place, type Tip, type Zone } from '../tip.ts'
+import { cell, union } from '../boxes.ts'
+import { buildingGlance, buildingTip, landText, terrain, terrainTip } from '../info.ts'
+import { hideTip, rich, showTip, tip, type Place, type Tip, type Zone } from '../tip.ts'
 import { patch, slotsOf, viewOf, type View } from '../view.ts'
 import { ARRIVES, ON_DESK, PIECES, type Lessons, type Piece } from './arrive.ts'
 import { createBelt, blocked, slots, useDeed } from './belt.ts'
 import { createCore, sums } from './core.ts'
 import { pulse, type Ctx, type Thing } from './ctx.ts'
 import { createAim, createHand, createNotices, type Confirm } from './notes.ts'
-import { createPlaque } from './plaque.ts'
+import { createFinaleTag, createPlaque } from './plaque.ts'
 import { createShowcase } from './showcase.ts'
 import { createTrays } from './trays.ts'
 import { createWheel } from './wheel.ts'
@@ -32,9 +33,10 @@ export interface Hud {
 export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm: Confirm): Hud {
   const notices = createNotices(), aim = createAim(), hand = createHand(), core = createCore(), trays = createTrays(), belt = createBelt()
   const wheel = createWheel(confirm), plaque = createPlaque(), showcase = createShowcase(confirm)
-  const things: Thing[] = [showcase, core, trays, belt, wheel, plaque, aim, hand, notices as unknown as Thing]
+  const things: Thing[] = [showcase, core, trays, belt, wheel, createFinaleTag(), plaque, aim, hand, notices as unknown as Thing]
   const speed = h('button', { class: 'round speed', 'aria-label': 'Скорость показа' }), undo = h('button', { class: 'round undo', 'aria-label': 'Отменить' }), menu = h('button', { class: 'round menu', 'aria-label': 'Пауза' })
-  const el = h('div', { class: 'hud' }, h('div', { class: 'desk' }), things.map((t) => t.el), h('div', { class: 'corner' }, undo, speed, menu))
+  const el = h('div', { class: 'hud' }, h('div', { class: 'desk' }), things.map((t) => t.el), h('div', { class: 'corner' }, undo, speed, menu),
+    h('div', { class: 'finale-line', role: 'status' }, h('b', null, 'Финал'), h('span', null, 'Каждая руина ещё раз приносит славу')))
   let view: View | null = null, playingWas = false, scoring = false, before: GameState | null = null
 
   const ctx: Ctx = { game, hill, get state() { return game.state! }, get before() { return before ?? game.state! }, get view() { return view! }, get scoring() { return scoring }, has: (piece) => has(piece) }
@@ -81,7 +83,7 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
     el.classList.toggle('aside', s.phase !== 'build' && !game.playing)
     for (const t of things) t.draw(ctx)
     undo.toggleAttribute('disabled', !game.canUndo)
-    if (game.playing && !playingWas) { confirm.close(); stopLook() }
+    if (game.playing && !playingWas) { confirm.close(); stopLook(); hideTip() }
     playingWas = game.playing
   }
   game.on('change', draw)
@@ -102,26 +104,22 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
     if (reason === 'noCoins') { const l = belt.el.querySelector('.purse-coins'); if (l) pulse(l, 'no') }
   })
 
-  // Здание под мышью с пустыми руками: карточка с расчётом. Слои раздвинуты: короткая карточка сбоку от холма.
-  let look = 0, seen = ''
+  // Здание или рельеф под мышью с пустыми руками: карточка с расчётом. Слои раздвинуты: короткая карточка сбоку от холма.
+  let look = 0, seen = '', fresh = -1
+  // Здание только что встало под мышью: карточка не закрывает его, пока мышь не уйдёт и не вернётся.
+  game.on('did', (action) => { if (action === 'built' || action === 'upgraded') fresh = game.aim && 'plot' in game.aim ? game.aim.plot : -1 })
   const stopLook = () => { clearTimeout(look); seen = ''; hideTip(hud) }
   /** Что карточка не должна закрыть: само здание, его соседей и срез под ним, а при раздвинутых слоях весь холм. Потом предметы стола. */
   function zones(at: number): Zone[] {
     const s = game.state!, out: Zone[] = [], open = game.layersOpen, col = at % s.width, row = Math.floor(at / s.width)
     const add = (p: Place | null, cost: number) => { if (p?.w && p.h) out.push({ x: p.x, y: p.y, w: p.w, h: p.h, cost }) }
-    const union = (list: readonly (Place | null)[]): Place | null => {
-      const own = list.filter((p): p is Place => !!p)
-      if (!own.length) return null
-      const x = Math.min(...own.map((p) => p.x)), y = Math.min(...own.map((p) => p.y))
-      return { x, y, w: Math.max(...own.map((p) => p.x + (p.w ?? 0))) - x, h: Math.max(...own.map((p) => p.y + (p.h ?? 0))) - y }
-    }
     const homes = s.plots.map((_, plot) => hill.place({ at: 'building', plot })), layers = ERAS.filter((e) => e.era <= s.epoch).map((e) => hill.place({ at: 'layer', era: e.era }))
     const whole = union([...homes, ...layers])
     add(whole, open ? 9 : 0.3)
     // Раздвинутый холм читают слева направо: карточка ждёт справа от него.
     if (open && whole) add({ x: 0, y: 0, w: whole.x, h: innerHeight }, 0.8)
     else {
-      add(homes[at] ?? null, 16)
+      add(homes[at] ?? cell(hill, s, at), 16)
       const wide = game.core.rule(s, 'diagonal') > 0
       homes.forEach((p, i) => { const dx = Math.abs((i % s.width) - col), dy = Math.abs(Math.floor(i / s.width) - row); if (dx + dy === 1 || (wide && dx === 1 && dy === 1)) add(p, s.plots[i]!.building ? 8 : 1.5) })
       add(union(layers.map((p) => p && { x: p.x + ((p.w ?? 0) * col) / s.width, y: p.y, w: (p.w ?? 0) / s.width, h: p.h })), 5)
@@ -133,17 +131,20 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
     return out
   }
   game.on('change', () => {
-    const at = game.aim && 'plot' in game.aim ? game.aim.plot : -1, b = at >= 0 ? game.state?.plots[at]?.building : null, open = game.layersOpen, key = `${at}/${open}`
-    if (!b || game.hand || game.playing || hud.covered()) { if (seen) stopLook(); return }
+    const at = game.aim && 'plot' in game.aim ? game.aim.plot : -1, plot = game.state?.plots[at], b = plot?.building, open = game.layersOpen, land = plot?.terrain, key = `${at}/${open}/${b?.uid}`
+    if (at !== fresh) fresh = -1
+    if (at === fresh || (!b && (!land || open)) || game.hand || game.playing || hud.covered()) { if (seen) stopLook(); return }
     if (seen === key) return
     stopLook()
     seen = key
     look = window.setTimeout(() => {
+      // Пустой участок с рельефом: имя и действие.
+      if (!b) { const place = land && game.state && cell(hill, game.state, at); if (place) showTip(terrainTip(land), place, hud, zones(at)); return }
       const place = hill.place({ at: 'building', plot: at }), row = game.city.find((x) => x.plot === at)
       if (!place || !game.state) return
       const t = buildingTip(b.id, { star: b.star, under: has('core') }), card: Tip = open
-        ? buildingGlance(b.id, b.star, row?.glory ?? 0)
-        : { ...t, body: (found) => h('div', null, t.body!(found), row && sums(row, ctx), b.cursed && h('p', null, 'Дом проклят: славы не приносит, но соседям помогает.')) }
+        ? buildingGlance(b.id, b.star, row)
+        : { ...t, body: (found) => h('div', null, t.body!(found), row && sums(row, ctx), land && h('p', null, h('b', null, `${terrain(land).name}. `), rich(landText(land), found)), b.cursed && h('p', null, 'Дом проклят: славы не приносит, но соседям помогает.')) }
       showTip(card, place, hud, zones(at))
     }, open ? 760 : 480)
   })
