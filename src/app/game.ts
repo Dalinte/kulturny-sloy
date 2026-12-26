@@ -29,6 +29,8 @@ export function createGame(core: Core, store: { hill: HillView | null }): Game &
   let profile = profiles.load() ?? NEW_PROFILE
   let state: GameState | null = null, hand: Hand | null = null, aim: Aim | null = null
   let playing = false, layersOpen = false, past: GameState[] = []
+  /** Прицел, где инструмент только что сработал. Пока мышь не ушла, отказ «уже сделано» игроку не показываем. */
+  let served: string | null = null
   /** Легенды и катастрофы, встреченные впервые за этот забег: за них дают билеты. */
   let show: Promise<void> = Promise.resolve()
   let cache: { command: Command | null; refusal: Refusal | null; forecast: Forecast | null; city: readonly Breakdown[] | null; hints: readonly LegendHint[] | null } | null = null
@@ -49,7 +51,7 @@ export function createGame(core: Core, store: { hill: HillView | null }): Game &
   }
   const view = () => {
     if (!cache) {
-      const command = wanted(), refusal = command && state ? core.check(state, command) : null
+      const command = served !== null && served === JSON.stringify(aim) ? null : wanted(), refusal = command && state ? core.check(state, command) : null
       cache = { command, refusal, forecast: command && !refusal ? core.forecast(state!, command) : null, city: null, hints: null }
     }
     return cache
@@ -141,10 +143,12 @@ export function createGame(core: Core, store: { hill: HillView | null }): Game &
     point(next) {
       if (JSON.stringify(next) === JSON.stringify(aim)) return
       aim = next
+      served = null
       change()
     },
     click(at) {
       aim = at
+      served = null
       cache = null
       if (!state || playing) { if (playing) game.skip(); return }
       // Перенос идёт в два щелчка: сначала здание, потом место.
@@ -168,6 +172,7 @@ export function createGame(core: Core, store: { hill: HillView | null }): Game &
       if (command.type === 'move') hand = { kind: 'tool', tool: 'move' }
       else if (hand?.kind === 'tray' || FINAL.has(command.type) && command.type !== 'dig' && command.type !== 'buy') hand = null
       if (state.phase === 'build' || state.phase === 'omen' || state.phase === 'shop') runs.save(state)
+      served = hand?.kind === 'tool' && aim ? JSON.stringify(aim) : null
       playing = true
       change()
       show = store.hill ? store.hill.play(before, applied, (event, skipped) => { remember(event); emit('journal', { event, skipped }) }) : Promise.resolve()

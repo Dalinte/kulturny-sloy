@@ -8,7 +8,7 @@ export function listen(h: Hill) {
   let drag: { x: number; yaw: number } | null = null
   /** Участок здания под лучом. */
   const house = (): number | null => {
-    const list = [...h.pieces.values()].filter((x) => !x.ruin && x.group.visible), found = ray.intersectObjects(list.map((x) => x.model), true)[0]
+    const list = [...h.pieces.values()].filter((x) => !x.ruin && (x.group.visible || (h.game.aim && 'plot' in h.game.aim && x.plot === h.game.aim.plot))), found = ray.intersectObjects(list.map((x) => x.model), true)[0]
     return (found && list.find((x) => { let o: THREE.Object3D | null = found.object; while (o && o !== x.model) o = o.parent; return !!o })?.plot) ?? null
   }
   const aim = (e: PointerEvent): Aim | null => {
