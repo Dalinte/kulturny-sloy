@@ -1,239 +1,175 @@
-// Боты играют забеги без картинки. Пока их зовёт только tools/fixtures.ts, прогон с таблицами для docs/BALANCE.md впереди.
-// Ходят они обычными командами ядра, а варианты оценивают на рабочих копиях без журнала.
-import { BUILDINGS, DOOMS, EXHIBITS, FIND_SETS, FINDS } from '../src/content/index.ts'
-import { check } from '../src/core/check.ts'
-import { city } from '../src/core/count.ts'
-import { fate } from '../src/core/doom.ts'
-import { build, way } from '../src/core/fire.ts'
-import { core, perform } from '../src/core/index.ts'
-import { makeRng, pick, rand, type RngState } from '../src/core/rng.ts'
-import { closeGeneration } from '../src/core/run.ts'
-import type { Command, DoomId, GameState, Ruin, RunConfig, TraditionId } from '../src/core/types.ts'
-import { FIND, SIDES, def, left, neighbors, onSide, open, rule, touch, type World } from '../src/core/world.ts'
+// Прогон ботов: npm run bots печатает короткие таблицы за минуту, npm run bots -- --full пишет подробные в docs/BALANCE.md.
+// Ещё ключи: --runs <множитель числа забегов>, --only <части названий строк через запятую>.
+import { fork } from 'node:child_process'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { BUILDINGS, FINDS, FIRST_RUN, HILLS, LEGENDS } from '../src/content/index.ts'
+import { core } from '../src/core/index.ts'
+import type { Command, GameState, RunConfig, TraditionId } from '../src/core/types.ts'
+import { LEVELS, PAIRS, fullConfig, newMind, next, type Level } from './brain.ts'
 
-export type Level = 'novice' | 'simple' | 'strong' | 'master'
-export const LEVELS: Record<Level, string> = { novice: 'Новичок', simple: 'Простой, видит один ход', strong: 'Сильный, видит эпоху и руины', master: 'Мастер, держит стратегию' }
-type Pair = readonly [TraditionId, TraditionId]
-export const PAIRS: readonly Pair[] = [['priests', 'smiths'], ['priests', 'merchants'], ['priests', 'undertakers'], ['smiths', 'merchants'], ['smiths', 'undertakers'], ['merchants', 'undertakers']]
-
-/** Память бота между ходами. */
-interface Mind { level: Level; r: RngState; sample: GameState | null; mean: number; moved: number; refused: string }
-
-const total = (w: World) => city(w).reduce((n, r) => n + r.glory, 0)
-const cost = [0, 30, 90, 270, 950, 3500]
-/** Чего стоит монета в славе этой эпохи. Труд стоит в полтора раза дороже. */
-const coin = (s: { epoch: number; epochs: number; coins: number }) => (s.epoch === s.epochs ? 0.02 : 0.12) * cost[s.epoch]! * (s.coins < 25 ? 1 : s.coins < 50 ? 0.4 : 0.05)
-const locals = (s: GameState, era: number) => BUILDINGS.filter((b) => b.era === era && (b.tradition === null || s.config.traditions.includes(b.tradition)))
-const tried = (state: GameState, c: Command) => { const w = open(state, false); perform(w, c); return w }
-const best = <T>(list: readonly T[], value: (x: T) => number): { x: T; v: number } | null => {
-  let top: { x: T; v: number } | null = null
-  for (const x of list) { const v = value(x); if (!top || v > top.v) top = { x, v } }
-  return top
+type Profile = 'lesson' | 'early' | 'middle' | 'full'
+interface Row { name: string; hill: string; step: number; level: Level; profile: Profile; digger?: boolean; quick: number; full: number }
+/** Что запомнили про один забег. */
+interface Run {
+  row: number; pair: number; won: boolean; glory: number[]; commands: number; coins: number[]; work: Record<string, number>; legends: string[]; dug: number
+  offered: Record<string, number>; built: Record<string, number>; share: Record<string, number>; shown: string[]; taken: string[]; finale: number
 }
-const plots = (s: GameState) => s.plots.map((_, p) => p)
 
-// ───────── Взгляд вперёд ─────────
-
-/** Остаток эпохи: каждое поколение встаёт случайное здание поближе к городу. Числа одинаковы для всех вариантов. */
-function rollout(from: World, seed: number, samples = 2): number {
-  const ids = locals(from.s as unknown as GameState, from.s.epoch).map((b) => b.id)
-  let sum = 0
-  for (let k = 0; k < samples; k++) {
-    const w = open(from.s as unknown as GameState, false), s = w.s, start = s.glory
-    let x = (seed * 31 + k * 977) >>> 0
-    const next = () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296 }
-    for (;;) {
-      closeGeneration(w)
-      if (left(w) <= 0) break
-      s.generation++
-      touch(w)
-      const id = ids[Math.floor(next() * ids.length)]!, luck = next()
-      const free = s.plots.map((p, i) => ({ i, v: p.building ? -9 : Math.min(3, p.ruins.length) + neighbors(w, i).length * 1.1 })).filter((q) => q.v > -9).sort((a, b) => b.v - a.v)
-      if (free.length) build(w, id, null, free[Math.floor(luck * Math.min(4, free.length))]!.i)
-    }
-    sum += s.glory - start + (s.coins - from.s.coins) * coin(from.s)
+// Чем обычно владеет игрок, когда приходит на холм: билетов к этому времени хватает примерно на такой музей.
+const EARLY = ['doomFlood'], MIDDLE = ['hallMerchants', 'hallUndertakers', 'doomFlood', 'doomQuake', 'doomInvasion', 'fundRelics', 'fundTools', 'fundTreasury', 'restorer', 'patron']
+function config(row: Row, seed: string, pair: number): RunConfig {
+  if (row.profile === 'lesson') return { ...FIRST_RUN, seed }
+  const all = fullConfig(seed, row.hill, PAIRS[pair]!, row.step)
+  if (row.profile === 'full') return all
+  const own = row.profile === 'early' ? EARLY : MIDDLE, late = row.profile === 'middle'
+  return {
+    ...all, features: late ? ['gifts', 'shop', 'omens', 'restore'] : ['gifts', 'shop', 'omens'], exhibits: late ? ['patron'] : [],
+    dooms: ['fire', 'eruption', 'flood', ...(late ? ['quake', 'invasion'] as const : [])], finds: FINDS.filter((f) => !f.from || own.includes(f.from)).map((f) => f.id),
   }
-  return sum / samples
 }
+/** На первом холме открыты только жрецы и кузнецы, на втором ещё купцы, дальше все. */
+const pairs = (row: Row) => (row.profile === 'lesson' || row.profile === 'early' ? 1 : row.hill === 'river' && row.profile === 'middle' ? [0, 1, 3] : PAIRS.length)
 
-const known = new Map<string, number>()
-/** Средняя слава за поколение, которую этот столбец даст случайному зданию эпохи без соседей. */
-function solo(state: GameState, p: number, ruins: readonly Ruin[], era: number): number {
-  const key = [state.config.hill, era, state.config.traditions.join(), state.plots[p]!.terrain, ruins.map((r) => r.id + (r.star ? '*' : '') + (r.id === 'forge' ? r.grown : '')).join('+'), state.finds.join(), state.coins >> 2].join('|')
-  const hit = known.get(key)
-  if (hit !== undefined) return hit
-  const ids = locals(state, era), bare = state.plots.map((q, i) => ({ terrain: q.terrain, ash: false, shaft: false, ruins: i === p ? ruins : [], building: null }))
-  let sum = 0
-  for (const b of ids) {
-    const w = open({ ...state, epoch: era as GameState['epoch'], generation: 1, glory: 0, labor: 0, walls: [], raids: [], legends: {}, plots: bare }, false)
-    w.s.plots[p]!.building = { uid: 0, id: b.id, star: false, grown: 0, fortified: false, capsule: false, station: false, cursed: false }
-    for (let g = 0; g < 4; g++) { closeGeneration(w); w.s.generation += 2; touch(w) }
-    sum += w.s.glory / 4
-  }
-  if (known.size > 150000) known.clear()
-  known.set(key, sum / ids.length)
-  return sum / ids.length
-}
+const row = (name: string, hill: string, level: Level, profile: Profile, quick: number, full: number, more: Partial<Row> = {}): Row => ({ name, hill, level, profile, step: 0, quick, full, ...more })
+const ladder = (hill: string, profile: Profile, quick: number[], full: number[]) => (Object.keys(LEVELS) as Level[]).map((level, i) => row(`${HILLS.find((h) => h.id === hill)!.name}, ${LEVELS[level]}`, hill, level, profile, quick[i]!, full[i]!))
+export const ROWS: Row[] = [
+  row('Учебный забег, Новичок', 'knoll', 'novice', 'lesson', 100, 200),
+  ...ladder('knoll', 'early', [80, 50, 24, 20], [200, 80, 24, 24]),
+  ...ladder('river', 'middle', [50, 30, 20, 18], [80, 90, 36, 36]),
+  ...ladder('ore', 'full', [24, 30, 24, 20], [48, 72, 72, 72]),
+  ...[1, 2, 3, 4].map((step) => row(`Рудная гора, ступень ${step}, ${LEVELS.master}`, 'ore', 'master', 'full', 0, 18, { step })),
+  ...(['strong', 'master'] as const).map((level) => row(`Рудная гора, ступень 5, ${LEVELS[level]}`, 'ore', level, 'full', 18, 42, { step: 5 })),
+  row('Расхитители', 'ore', 'strong', 'full', 12, 36, { digger: true }),
+]
 
-/** Чего стоит для потомков руина, которая останется от здания на этом участке. */
-function legacy(w: World, p: number, fortified: boolean, capsule = w.s.plots[p]!.building!.capsule): number {
-  const s = w.s, state = s as unknown as GameState, b = s.plots[p]!.building!, star = fate(w, p, fortified, capsule)
-  if (s.epoch === s.epochs || star < 0 || s.doom.plot === p) return 0
-  let q = p
-  if (s.doom.id === 'flood' && !fortified && ['wood', 'bone'].includes(def(b).material)) { if (p % s.width === s.width - 1) return 0; q = p + 1 }
-  if (s.doom.id === 'quake' && p % s.width === s.doom.crack) q = p + 1
-  const base = state.plots[q]!.ruins, era = s.epoch + 1
-  return (solo(state, q, [...base, { uid: 0, id: b.id, star: star > 0, grown: b.grown }], era) - solo(state, q, base, era)) * rule(w, 'generations') * 0.55 * (1 + 0.45 * (s.epochs - s.epoch - 1))
-}
-
-// ───────── Решения ─────────
-
-const RULE_VALUE: Record<string, number> = { labor: 0.12, trays: 0.1, generations: 0.2, freeDigs: 0.08, growth: 0.1, overbuild: 0.05, diagonal: 0.05 }
-/** Насколько находка усилит город: прирост на образце, правила оценены на глаз. */
-function findValue(state: GameState, mind: Mind, finds: readonly string[], f: string): number {
-  const town = state.plots.filter((p) => p.building).length > 2 || !mind.sample ? state : mind.sample
-  const glory = (list: readonly string[]) => total(open({ ...town, finds: list, coins: state.coins, dug: state.dug }, false)), base = glory(finds)
-  let v = (glory([...finds, f]) - base) / Math.max(1, base)
-  for (const e of FIND.get(f)!.effects) {
-    if (e.do === 'rule') v += (RULE_VALUE[e.rule!] ?? 0) * Math.sign(e.n)
-    if (e.on === 'gen') v += e.do === 'grow' ? 0.12 * Math.min(1, town.plots.filter((p) => p.building && def(p.building).occupation === 'craft').length / 3) : 0.06
-    if (e.do === 'glory') v += 0.06
-    if (e.do === 'star') v += 0.1
-  }
-  const set = FIND_SETS.find((x) => x.id === FIND.get(f)!.set)
-  if (set) v += 0.04 * FINDS.filter((x) => x.set === set.id && finds.includes(x.id)).length
-  return v
-}
-const weakest = (state: GameState, mind: Mind) => best(state.finds.map((_, i) => i), (i) => -findValue(state, mind, state.finds.filter((_, j) => j !== i), state.finds[i]!))
-
-function chooseFind(state: GameState, mind: Mind): Command {
-  const { options } = state.choice!, full = state.finds.length >= core.slots(state)
-  if (mind.level === 'novice') return full ? { type: 'takeFind', index: null } : { type: 'takeFind', index: options.indexOf(pick(mind.r, options)) }
-  const top = best(options, (f) => findValue(state, mind, state.finds, f))!, index = options.indexOf(top.x)
-  if (!full) return { type: 'takeFind', index }
-  const worst = weakest(state, mind)!
-  return -worst.v < top.v ? { type: 'takeFind', index, replace: worst.x } : { type: 'takeFind', index: null }
-}
-
-/** Какая катастрофа меньше навредит зданиям новой эпохи. */
-function taste(state: GameState, d: DoomId): number {
-  const ids = locals(state, state.epoch), stars = DOOMS.find((x) => x.id === d)!.stars
-  return ids.reduce((n, b) => n + (stars[b.material] ?? 0), 0) / ids.length + ({ invasion: -0.8, quake: 0.2, plague: 0.1, meteor: 0.1 } as Record<string, number>)[d]! || 0
-}
-
-function shopping(state: GameState, mind: Mind): Command {
-  const shop = state.shop!, rich = state.config.traditions.includes('merchants') ? 30 : 0, novice = mind.level === 'novice'
-  const free = state.finds.length < core.slots(state)
-  for (const [item, x] of shop.items.entries()) {
-    if (x.kind !== 'find' || x.sold || state.coins < x.price) continue
-    if (novice) { if (free && rand(mind.r) < 0.6) return { type: 'buy', item }; continue }
-    const town = mind.sample ?? state, glory = (coins: number) => total(open({ ...town, finds: state.finds, coins }, false)), now = glory(state.coins)
-    const v = findValue(state, mind, state.finds, x.id) + (glory(state.coins - x.price) - now) / Math.max(1, now)
-    const worst = free ? null : weakest(state, mind)
-    if (v > 0.05 - (worst?.v ?? 0)) return worst ? { type: 'sellFind', slot: worst.x } : { type: 'buy', item }
-  }
-  const item = shop.items.findIndex((x) => x.kind === 'restore'), repair = shop.items[item]
-  if (repair && !novice && shop.restored < 4 && state.coins >= repair.price + rich) {
-    const top = best(plots(state).filter((p) => state.plots[p]!.ruins.length && !state.plots[p]!.ruins.at(-1)!.star), (p) => { const { ruins } = state.plots[p]!; return solo(state, p, [...ruins.slice(0, -1), { ...ruins.at(-1)!, star: true }], state.epoch) - solo(state, p, ruins, state.epoch) })
-    if (top && top.v > 0) return { type: 'buy', item, plot: top.x }
-  }
-  return { type: 'leaveShop' }
-}
-
-/** Стратегия мастера: чем занимается главный столбец. */
-const CREED: Record<TraditionId, (id: string) => boolean> = Object.fromEntries((['priests', 'smiths', 'merchants', 'undertakers', 'builders', 'farmers', 'warriors', 'sages'] as const).map((t) => [t, (id: string) => {
-  const d = BUILDINGS.find((b) => b.id === id)!
-  return t === 'priests' ? d.occupation === 'faith' : t === 'smiths' ? d.occupation === 'craft' : t === 'merchants' ? d.occupation === 'trade' : t === 'undertakers' ? d.material === 'bone' : false
-}])) as Record<TraditionId, (id: string) => boolean>
-
-type Place = Extract<Command, { type: 'build' }>
-export function chooseBuild(state: GameState, mind: Mind): { x: Place; v: number } | null {
-  const w = open(state, false), n = left(w) + 1
-  const all = state.trays.flatMap((t, tray) => plots(state).filter((p) => way(w, t.id, state.plots[p]!)).map((plot): Place => ({ type: 'build', tray, plot })))
-  const worth = (a: World) => a.s.glory - state.glory + (a.s.coins - state.coins + (a.s.labor - state.labor) * 1.5) * coin(state)
-  const quick = (list: Place[]) => list.map((x) => { const a = tried(state, x); return { x, v: total(a) * n + worth(a) } }).sort((a, b) => b.v - a.v)
-  if (mind.level === 'novice') return all.length ? quick(Array.from({ length: 6 }, () => pick(mind.r, all)))[0]! : null
-  const list = quick(all)
-  if (mind.level === 'simple' || !list.length) return list[0] ?? null
-  const short = state.trays.flatMap((_, t) => list.filter((q) => q.x.tray === t).slice(0, 8))
-  for (const q of short) {
-    const a = tried(state, q.x), p = q.x.plot, id = state.trays[q.x.tray]!.id
-    q.v = rollout(a, state.epoch * 100 + state.generation) + worth(a) + legacy(a, p, false)
-    if (state.epoch === state.epochs) { const r = city(a).find((x) => x.plot === p)!; q.v += r.once * Math.min(1, Math.max(0, fate(a, p, r.fortified) + 1)) }
-    if (mind.level === 'master') for (const t of state.config.traditions.slice(0, 1)) {
-      const deep = state.plots[p]!.ruins.filter((r) => CREED[t](r.id)).length
-      if (CREED[t](id) && (state.epoch === 1 || deep)) q.v *= 1.2 + 0.12 * deep
+export function play(index: number, i: number): Run {
+  const r = ROWS[index]!, list = pairs(r), pair = Array.isArray(list) ? list[i % list.length]! : i % list, seed = `${r.hill}-${i}`
+  const mind = newMind(seed, r.level, r.digger)
+  let state = core.createRun(config(r, seed, pair)).state
+  const out: Run = { row: index, pair, won: false, glory: [], commands: 0, coins: [], work: {}, legends: [], dug: 0, offered: {}, built: {}, share: {}, shown: [], taken: [], finale: 0 }
+  const bump = (rec: Record<string, number>, key: string, n = 1) => { rec[key] = (rec[key] ?? 0) + n }
+  while (state.phase !== 'won' && state.phase !== 'lost') {
+    const command: Command = next(state, mind), before: GameState = state, applied = core.apply(state, command)
+    state = applied.state
+    out.commands++
+    if (command.type === 'build') { for (const t of before.trays) bump(out.offered, t.id); bump(out.built, before.trays[command.tray]!.id) }
+    if (['dig', 'move', 'refresh', 'fortify', 'capsule', 'wall', 'station', 'shaft', 'hire'].includes(command.type)) bump(out.work, command.type)
+    for (const e of applied.events) {
+      if (e.type === 'findOffered') out.shown.push(...e.options)
+      if (e.type === 'shopOpened') out.shown.push(...e.shop.items.flatMap((x) => (x.kind === 'find' ? [x.id] : [])))
+      if (e.type === 'findTaken') out.taken.push(e.id)
+      if (e.type === 'scored') bump(out.share, before.plots[e.plot]!.building!.id, e.n)
+      if (e.type === 'finaleScored') out.finale += e.n
+      if (e.type === 'epochEnded') { out.glory.push(e.record.glory); out.coins.push(before.coins) }
     }
   }
-  return best(short, (q) => q.v)!.x
+  // Доля в славе своей эпохи, в процентах.
+  for (const id of Object.keys(out.share)) out.share[id] = (out.share[id]! / Math.max(1, out.glory[BUILDINGS.find((b) => b.id === id)!.era - 1]!)) * 100
+  return { ...out, won: state.phase === 'won', legends: [...state.stats.legends], dug: state.dug }
 }
 
-/** Верхняя руина, которую не жалко. */
-function digging(state: GameState, mind: Mind): Command | null {
-  const free = state.freeUsed.digs < core.rule(state, 'freeDigs')
-  if (state.epoch === 1 || (!free && (state.labor <= 0 || state.finds.length >= core.slots(state) || mind.moved > 0))) return null
-  const list = plots(state).filter((p) => !state.plots[p]!.building && state.plots[p]!.ruins.length)
-  if (!list.length) return null
-  if (mind.level === 'novice') return rand(mind.r) < 0.6 ? { type: 'dig', plot: pick(mind.r, list) } : null
-  const top = best(list, (p) => { const { ruins } = state.plots[p]!; return solo(state, p, ruins.slice(0, -1), state.epoch) - solo(state, p, ruins, state.epoch) + (state.epoch - def(ruins.at(-1)!).era) * 0.5 })!
-  return -top.v > (state.finds.length < core.slots(state) ? 6 * state.epoch : 0.5) ? null : { type: 'dig', plot: top.x }
-}
+// ───────── Процессы ─────────
 
-/** Дела за труд после постройки. */
-function working(state: GameState, mind: Mind): Command | null {
-  const w = open(state, false), n = left(w) + 1, base = total(w), rich = state.config.traditions.includes('merchants')
-  if (state.labor <= 0) {
-    if (mind.level === 'novice') return null
-    const keep = state.epoch === state.epochs && !rich ? 0 : rich ? 24 : 8
-    if (state.coins < core.hirePrice(state) + keep || check(w, { type: 'hire' })) return null
-  }
-  const rows = city(w), able = open({ ...state, labor: Math.max(1, state.labor) }, false)
-  const list: { c: Command; v: number }[] = []
-  const consider = (c: Command, value: () => number) => { if (!check(able, c)) list.push({ c, v: value() }) }
-  const gain = (c: Command) => (total(tried({ ...state, labor: 1 }, c)) - base) * n
-  for (const side of SIDES) consider({ type: 'wall', side }, () => gain({ type: 'wall', side }) + state.raids.filter((r) => r.generation >= state.generation && r.sides.includes(side)).length * rows.filter((r) => onSide(state, r.plot, side)).reduce((a, r) => a + r.glory, 0))
-  for (const { plot, fortified, once } of rows) {
-    consider({ type: 'station', plot }, () => gain({ type: 'station', plot }) + (state.plots.some((p) => p.building?.station) ? 0 : 7))
-    consider({ type: 'shaft', plot }, () => gain({ type: 'shaft', plot }))
-    consider({ type: 'fortify', plot }, () => (state.epoch === state.epochs ? (fate(w, plot, fortified) < 0 ? once : 0) : legacy(w, plot, true) - legacy(w, plot, false)))
-    if (left(w) === 0) consider({ type: 'capsule', plot }, () => legacy(w, plot, fortified, true) - legacy(w, plot, fortified, false))
-    if (mind.level !== 'novice' && mind.moved < 1 && n > 2) for (const to of plots(state)) if (!state.plots[to]!.building && (state.plots[to]!.ruins.length || neighbors(w, to).length > 1)) {
-      const c: Command = { type: 'move', from: plot, to }
-      consider(c, () => { const v = gain(c); return v > base * n * 0.12 ? v * 0.8 : 0 })
+const FORKS = 4
+/** Раздаёт забеги четырём процессам по одному: длинные и короткие строки не ждут друг друга. */
+export function runAll(jobs: [row: number, i: number][]): Promise<Run[]> {
+  return new Promise((resolve, reject) => {
+    const out: Run[] = []
+    let given = 0, idle = 0
+    for (let k = 0; k < Math.min(FORKS, jobs.length); k++) {
+      const child = fork(import.meta.filename, ['worker'])
+      const give = () => { const job = jobs[given++]; if (job) child.send(job); else { child.disconnect(); if (++idle === Math.min(FORKS, jobs.length)) resolve(out) } }
+      child.on('message', (x: Run) => { out.push(x); give() })
+      child.on('exit', (code) => { if (code) reject(new Error(`процесс бота упал: ${code}`)) })
+      give()
     }
-  }
-  const top = best(list, (x) => x.v)
-  if (!top || top.v <= 0.5 * coin(state) + 1) return null
-  return state.labor > 0 ? top.x.c : { type: 'hire' }
+  })
 }
 
-/** Следующая команда бота. */
-export function next(state: GameState, mind: Mind): Command {
-  if (state.choice) return chooseFind(state, mind)
-  if (state.phase === 'omen') return { type: 'chooseOmen', index: mind.level === 'novice' ? 0 : best(state.omens!.map((_, i) => i), (i) => taste(state, state.omens![i]!.doom.id))!.x }
-  if (state.phase === 'shop') return shopping(state, mind)
-  if (!state.built) {
-    const dig = digging(state, mind)
-    if (dig) { mind.moved++; return dig }
-    const top = chooseBuild(state, mind)
-    if (top) {
-      if (mind.level !== 'novice' && state.labor > 0 && mind.mean > 0 && top.v < mind.mean * 0.8 && core.rule(state, 'generations') - state.generation > 1 && mind.moved < 9) { mind.moved = 9; return { type: 'refresh' } }
-      mind.mean = mind.mean ? mind.mean * 0.6 + top.v * 0.4 : top.v
-      mind.moved = 0
-      return top.x
-    }
-  }
-  if (mind.level !== 'novice' || rand(mind.r) < 0.4) {
-    const work = working(state, mind)
-    if (work) { if (work.type === 'move') mind.moved++; return work }
-  }
-  if (core.rule(state, 'generations') - state.generation <= 0) { mind.sample = state; mind.mean = 0 }
-  mind.moved = 0
-  return { type: 'endGeneration' }
-}
-export const newMind = (seed: string, level: Level): Mind => ({ level, r: makeRng(seed, 'bot'), sample: null, mean: 0, moved: 0, refused: '' })
+// ───────── Таблицы ─────────
 
-/** Профиль, в котором куплено всё. */
-export const fullConfig = (seed: string, hill: string, traditions: Pair, step = 0): RunConfig => ({
-  seed, hill, step, traditions, features: ['gifts', 'shop', 'omens', 'restore', 'projects', 'capsule'], dooms: DOOMS.map((d) => d.id), finds: FINDS.map((f) => f.id), exhibits: EXHIBITS.filter((x) => x.effects).map((x) => x.id),
-})
+const mean = (list: readonly number[]) => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length)
+const quantile = (list: readonly number[], q: number) => { const a = [...list].sort((x, y) => x - y); return a.length ? a[Math.min(a.length - 1, Math.floor(a.length * q))]! : NaN }
+const wins = (list: readonly Run[]) => (list.length ? `${Math.round((list.filter((r) => r.won).length / list.length) * 100)}%` : '')
+const num = (n: number) => (Number.isNaN(n) ? '' : n >= 10000 ? `${Math.round(n / 1000)} тыс.` : String(Math.round(n)))
+const table = (head: readonly string[], rows: readonly (readonly (string | number)[])[]) => [head, head.map(() => '---'), ...rows].map((r) => `| ${r.join(' | ')} |`).join('\n')
+const NAMES: Record<string, string> = { priests: 'жрецы', smiths: 'кузнецы', merchants: 'купцы', undertakers: 'гробовщики' }
+const pairName = (p: number) => PAIRS[p]!.map((t: TraditionId) => NAMES[t]).join(' и ')
+const WORK: Record<string, string> = { dig: 'раскоп', move: 'перенос', refresh: 'обновление', fortify: 'укрепление', capsule: 'капсула', wall: 'стена', station: 'станция', shaft: 'шахта', hire: 'наём' }
+
+function report(runs: readonly Run[], full: boolean): string {
+  const of = (test: (r: Row) => boolean) => runs.filter((r) => test(ROWS[r.row]!)), out: string[] = []
+  const say = (title: string, body: string) => out.push(`### ${title}\n${body}`)
+  const live = ROWS.map((r, i) => ({ r, list: runs.filter((x) => x.row === i) })).filter((x) => x.list.length)
+
+  say('Победы и длина забега', table(['Строка', 'Забегов', 'Побед', 'Чаще всего проигрывает в эпохе', 'Команд в забеге'], live.map(({ r, list }) => {
+    const lost = [1, 2, 3, 4, 5].map((e) => list.filter((x) => !x.won && x.glory.length === e).length), worst = Math.max(...lost)
+    return [r.name, list.length, wins(list), worst ? `${lost.indexOf(worst) + 1} (${worst})` : 'не проигрывает', Math.round(quantile(list.filter((x) => x.won).map((x) => x.commands), 0.5)) || '']
+  })))
+  say('Слава по эпохам: четверть забегов ниже, середина, четверть выше', table(['Строка', '1', '2', '3', '4', '5'], live.map(({ r, list }) => [r.name, ...[0, 1, 2, 3, 4].map((e) => {
+    const g = list.flatMap((x) => (x.glory[e] === undefined ? [] : [x.glory[e]!]))
+    return g.length ? `${num(quantile(g, 0.25))} / ${num(quantile(g, 0.5))} / ${num(quantile(g, 0.75))}` : ''
+  })])))
+
+  const ore = of((r) => r.hill === 'ore' && r.step === 0 && !r.digger && (r.level === 'strong' || r.level === 'master')), last = (list: readonly Run[]) => num(quantile(list.flatMap((x) => x.glory[4] ?? []), 0.5))
+  const diggers = of((r) => !!r.digger), hard = of((r) => r.step === 5)
+  if (ore.length || diggers.length) say('Пары традиций на Рудной горе', table(['Пара', 'Побед сильного и мастера', 'Слава пятой эпохи', 'Побед на пятой ступени', 'Расхитители: побед', 'слава', 'раскопано руин'], PAIRS.map((_, p) => {
+    const a = ore.filter((x) => x.pair === p), d = diggers.filter((x) => x.pair === p)
+    return [pairName(p), wins(a), last(a), wins(hard.filter((x) => x.pair === p)), wins(d), last(d), d.length ? Math.round(mean(d.map((x) => x.dug))) : '']
+  })))
+  if (ore.length) {
+    const e = [0, 1, 2, 3, 4]
+    say('Труд и монеты, Рудная гора', [
+      table(['Дело', ...Object.values(WORK)], [['Раз за забег', ...Object.keys(WORK).map((k) => mean(ore.map((x) => x.work[k] ?? 0)).toFixed(1))]]),
+      table(['Монет в конце эпохи', '1', '2', '3', '4', '5'], [['С купцами', ...e.map((k) => num(mean(ore.filter((x) => pairName(x.pair).includes('купцы')).flatMap((x) => x.coins[k] ?? []))))], ['Без купцов', ...e.map((k) => num(mean(ore.filter((x) => !pairName(x.pair).includes('купцы')).flatMap((x) => x.coins[k] ?? []))))]]),
+    ].join('\n\n'))
+  }
+  /** Насколько чаще побеждают те, кто взял, чем те, кому только показали. Сравниваем внутри одной строки и одной пары, иначе сильная пара хвалит все свои здания. */
+  const lift = (list: readonly Run[], took: (x: Run) => boolean) => {
+    const groups = new Map<string, { yes: number[]; no: number[] }>()
+    for (const x of list) { const key = `${x.row}|${x.pair}`, g = groups.get(key) ?? { yes: [], no: [] }; groups.set(key, g); g[took(x) ? 'yes' : 'no'].push(x.won ? 100 : 0) }
+    let sum = 0, weight = 0
+    for (const { yes, no } of groups.values()) if (yes.length && no.length) { const w = (yes.length * no.length) / (yes.length + no.length); sum += w * (mean(yes) - mean(no)); weight += w }
+    return weight < 12 ? '' : String(Math.round(sum / weight))
+  }
+  const deep = of((r) => r.hill === 'ore' && !r.digger && (r.level === 'strong' || r.level === 'master'))
+  if (deep.length) {
+    const sum = (key: 'offered' | 'built', id: string) => deep.reduce((n, x) => n + (x[key][id] ?? 0), 0)
+    const houses = BUILDINGS.map((b) => {
+      const offered = sum('offered', b.id), built = sum('built', b.id), with_ = deep.filter((x) => x.built[b.id]), copies = with_.reduce((n, x) => n + x.built[b.id]!, 0)
+      const lifted = lift(deep.filter((x) => x.offered[b.id]), (x) => !!x.built[b.id])
+      return { b, offered, lifted, take: built / Math.max(1, offered), share: with_.reduce((n, x) => n + (x.share[b.id] ?? 0), 0) / Math.max(1, copies) }
+    })
+    const line = (list: typeof houses) => table(['Здание', 'Эпоха', 'Традиция', 'Предложено', 'Взято', 'Славы эпохи на одно', 'Побед с ним больше на'], list.map((h) => [h.b.name, h.b.era, h.b.tradition ? NAMES[h.b.tradition]! : 'общее', h.offered, `${Math.round(h.take * 100)}%`, `${h.share.toFixed(1)}%`, h.lifted]))
+    const sorted = houses.filter((h) => h.offered >= 10).sort((a, b) => a.take - b.take)
+    if (full) say('Все здания по доле взятых', line(sorted))
+    else { say('Реже всего берут', line(sorted.slice(0, 8))); say('Чаще всего берут', line(sorted.slice(-8).reverse())) }
+
+    const finds = FINDS.map((f) => {
+      const shown = deep.reduce((n, x) => n + x.shown.filter((id) => id === f.id).length, 0), taken = deep.reduce((n, x) => n + x.taken.filter((id) => id === f.id).length, 0)
+      return { f, shown, take: taken / Math.max(1, shown), lifted: lift(deep.filter((x) => x.shown.includes(f.id)), (x) => x.taken.includes(f.id)) }
+    }).filter((x) => x.shown >= 5).sort((a, b) => a.take - b.take)
+    say('Находки', table(['Находка', 'Показано', 'Взято', 'Побед с ней больше на'], (full ? finds : [...finds.slice(0, 4), ...finds.slice(-4)]).map((x) => [x.f.name, x.shown, `${Math.round(x.take * 100)}%`, x.lifted])))
+    say('Легенды: в какой доле забегов складываются', table(LEGENDS.map((l) => l.name), [LEGENDS.map((l) => `${Math.round((deep.filter((x) => x.legends.includes(l.id)).length / deep.length) * 100)}%`)]))
+    say('Финал', `В победных забегах финал приносит ${Math.round(mean(deep.filter((x) => x.won).map((x) => (x.finale / x.glory[4]!) * 100)))}% славы пятой эпохи.`)
+  }
+  return out.join('\n\n')
+}
+
+const DOC = new URL('../docs/BALANCE.md', import.meta.url), MARK = ['<!-- таблицы ботов: пишет npm run bots -- --full -->', '<!-- конец таблиц -->'] as const
+
+if (process.argv[2] === 'worker') process.on('message', ([r, i]: [number, number]) => process.send!(play(r, i)))
+else if (import.meta.main) {
+  const arg = (name: string) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? null : process.argv[i + 1] ?? '' }
+  const full = process.argv.includes('--full'), scale = Number(arg('runs') ?? 1), only = arg('only'), start = performance.now()
+  const jobs = ROWS.flatMap((r, k) => (only && !only.split(',').some((x) => r.name.includes(x)) ? [] : Array.from({ length: Math.round((full ? r.full : r.quick) * scale) }, (_, i): [number, number] => [k, i])))
+  // Сначала длинные забеги: в конце процессы не ждут последнего.
+  jobs.sort((a, b) => HILLS.findIndex((h) => h.id === ROWS[b[0]]!.hill) - HILLS.findIndex((h) => h.id === ROWS[a[0]]!.hill))
+  const runs = await runAll(jobs), text = report(runs, full)
+  console.log(`${text}\n\nЗабегов ${runs.length}, ${Math.round((performance.now() - start) / 1000)} с.`)
+  if (full && !only) {
+    const doc = readFileSync(DOC, 'utf8'), [a, b] = [doc.indexOf(MARK[0]), doc.indexOf(MARK[1])]
+    if (a < 0 || b < 0) throw new Error('В docs/BALANCE.md нет места для таблиц')
+    writeFileSync(DOC, `${doc.slice(0, a)}${MARK[0]}\n${text}\n${doc.slice(b)}`)
+  }
+}

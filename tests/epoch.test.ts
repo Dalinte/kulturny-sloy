@@ -13,14 +13,14 @@ const choose: Command = { type: 'chooseOmen', index: 0 }
 
 test('начало забега: эпоха, цель, рельеф, монеты, лотки', () => {
   const { state: s, events } = core.createRun(CONFIG)
-  assert.deepEqual([s.epoch, s.generation, s.goal, s.coins, s.labor, s.trays.length, s.plots.length], [1, 1, 180, 3, 2, 3, 24])
+  assert.deepEqual([s.epoch, s.generation, s.goal, s.coins, s.labor, s.trays.length, s.plots.length], [1, 1, 160, 3, 2, 3, 24])
   assert.deepEqual(s.plots.flatMap((p) => p.terrain ?? []).sort(), ['bog', 'cave', 'cliff', 'spring', 'vein', 'vein'])
   assert.deepEqual(events.map((e) => e.type), ['epochStarted', 'generationStarted', 'laborGained', 'offered'])
   assert.deepEqual(core.createRun({ ...CONFIG, hill: 'river' }).state.plots.slice(15).map((p) => p.terrain), Array(5).fill('shore'))
 })
 test('первый забег идёт по сценарию', () => {
   let s = core.createRun({ ...FIRST_RUN, seed: 'урок' }).state
-  assert.deepEqual([s.goal, s.doom.id], [60, 'eruption'])
+  assert.deepEqual([s.goal, s.doom.id], [72, 'eruption'])
   for (const offer of FIRST_RUN.script!.offers) { assert.deepEqual(s.trays.map((t) => t.id), offer); s = run(s, { type: 'endGeneration' }) }
   const next = core.apply({ ...s, generation: 6, glory: 999 }, { type: 'endGeneration' })
   assert.deepEqual([next.state.phase, next.state.epoch, next.state.doom.id], ['build', 2, 'fire'])
@@ -83,7 +83,7 @@ test('цены: ступень прибавляет четверть, набор
 })
 test('ступени складываются', () => {
   const at = (step: number) => core.createRun({ ...CONFIG, step }).state, r = (step: number, key: Parameters<typeof core.rule>[1]) => core.rule(at(step), key)
-  assert.deepEqual([at(1).goal, at(5).goal], [194, 216])
+  assert.deepEqual([at(1).goal, at(5).goal], [170, 208])
   assert.deepEqual([r(1, 'giftChance'), r(2, 'giftChance'), r(2, 'laborCoins')], [35, 17, 0])
   assert.deepEqual([core.slots({ ...at(5), epoch: 4 }), core.slots(at(5)), core.slots({ ...at(4), epoch: 4 })], [3, 1, 4])
 })

@@ -4,7 +4,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { DOOMS } from '../src/content/index.ts'
 import { core } from '../src/core/index.ts'
 import type { Applied, Command, DoomId, GameEvent, GameState } from '../src/core/types.ts'
-import { PAIRS, fullConfig, newMind, next, type Level } from './bots.ts'
+import { PAIRS, fullConfig, newMind, next, type Level } from './brain.ts'
 
 const DIR = new URL('../tests/fixtures/', import.meta.url).pathname
 type Score = number | false
