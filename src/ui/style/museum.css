@@ -133,6 +133,7 @@
 .pause{display:grid;place-items:center;background:#140a06b8}
 .prefs{width:46rem;padding:1.4rem 2.2rem 1.8rem;display:grid;gap:.75rem;filter:drop-shadow(0 1rem 2rem #000c)}
 .prefs h1{text-align:center;color:#ffe7b5;margin-bottom:.4rem}
+.pref-step{display:flex;align-items:center;justify-content:center;gap:.7rem;margin:0;font-size:var(--fs-m)}
 .pref{display:grid;grid-template-columns:15rem 1fr 3.4rem;gap:1.2rem;align-items:center;min-height:3.2rem;font-size:var(--fs-m);text-align:left}.pref b{font-size:max(17px,1.7rem);font-weight:400;text-align:right;color:#ffe08a}
 .pref small{display:block;font-size:var(--fs-s);opacity:.8;line-height:1.25}
 .pref.switch{grid-template-columns:1fr 5rem;width:100%}

@@ -1,5 +1,6 @@
 import { h, num, plural } from '../dom.ts'
 import { icon } from '../art.ts'
+import { stepTip } from '../info.ts'
 import { termTip, tip } from '../tip.ts'
 import { eraName } from '../view.ts'
 import { pulse, type Ctx, type Thing } from './ctx.ts'
@@ -16,8 +17,10 @@ export function createPlaque(): Thing {
   const word = h('span'), need = h('span', { class: 'plaque-need num' })
   const line = h('div', { class: 'plaque-gain' }, word, gain, delta, coins, need)
   const el = h('section', { class: 'plaque', 'aria-label': 'Слава', tabindex: '0' },
-    h('div', { class: 'plaque-in' }, h('div', { class: 'plaque-head' }, name), h('div', { class: 'plaque-count' }, icon('glory'), odo.el, goal), bar, line))
+    h('div', { class: 'plaque-in' }, h('div', { class: 'plaque-head' }, name), h('div', { class: 'plaque-count' }, icon('glory'), odo.el, goal), bar, line), h('span', { class: 'step-seal num', tabindex: '0' }))
+  const seal = el.lastElementChild as HTMLElement
   let ctx: Ctx
+  tip(seal, () => stepTip(ctx.state.config.step, 'Эта ступень действует весь забег.'))
   /** Сколько ещё нужно и по сколько выходит за каждое оставшееся поколение, считая это. В последней эпохе часть закроет финал. */
   const rest = ({ view, game }: Ctx) => {
     const left = Math.max(0, view.goal - view.glory), finale = game.finale?.before ?? 0, n = view.generations - view.generation + 1
@@ -27,7 +30,7 @@ export function createPlaque(): Thing {
     const { left, finale, n, each } = rest(c)
     if (!left) return 'Цель достигнута, город войдёт в историю.'
     const last = n === 1 ? 'Осталось одно поколение.' : `Это по ${num(each)} за каждое из ${n} ${plural(n, 'поколения', 'поколений', 'поколений')}.`
-    return `До цели осталось ${num(left)}. ${finale ? `Финал добавит ${num(finale)}. ${each ? last.replace('Это', 'Остальное') : 'Этого хватит.'}` : last}`
+    return `До цели осталось ${num(left)}. ${finale ? `${c.view.epoch === c.view.epochs ? 'Финал' : 'Катастрофа'} добавит ${num(finale)}. ${each ? last.replace('Это', 'Остальное') : 'Этого хватит.'}` : last}`
   }
   tip(el, () => {
     const { view, state } = ctx
@@ -42,13 +45,15 @@ export function createPlaque(): Thing {
       ctx = c
       const { view, game, state } = c, f = game.forecast
       name.textContent = eraName(view.epoch)
+      seal.classList.toggle('on', state.config.step > 0)
+      seal.textContent = String(state.config.step)
       odo.set(view.glory)
       el.classList.toggle('long', Math.max(view.glory, view.goal) >= 1e4)
       goal.textContent = `из ${num(view.goal)}`
       // Ядро считает поколение до конца: вместе с ростом и набегом.
       const base = (f ?? game.core.forecast(state, { type: 'endGeneration' })).before, after = f ? f.after : base, part = (n: number) => `${Math.max(0, Math.min(1, n / view.goal)) * 100}%`
       const quiet = game.playing || state.phase !== 'build'
-      // Последнее поколение забега: вместе с ним придёт и финал, он тоже идёт в цель.
+      // Последнее поколение: слава катастрофы тоже идёт в цель.
       const end = !quiet && view.generation >= view.generations ? game.finale : null, low = base + (end?.before ?? 0), high = after + (end?.after ?? 0)
       now.style.width = part(view.glory)
       next.style.width = quiet ? '0%' : part(view.glory + Math.min(low, high) + (f?.glory ?? 0))
@@ -76,17 +81,20 @@ export function createPlaque(): Thing {
   }
 }
 
-/** Бирка под табличкой в последней эпохе: сколько славы добавит финал, если катастрофа придёт этим вечером, и что меняет команда. */
+/** Бирка под табличкой: сколько славы добавит финал, а в других эпохах катастрофа в последнем поколении, и что меняет команда. */
 export function createFinaleTag(): Thing {
   const sum = h('b', { class: 'num' }), delta = h('b', { class: 'num' })
-  const el = h('section', { class: 'finale-tag', 'aria-label': 'Финал', tabindex: '0' }, h('span', null, 'Финал добавит'), h('div', null, icon('glory'), sum, delta))
-  tip(el, () => ({ ...termTip('финал'), foot: 'Эта слава тоже идёт в цель последней эпохи.' }))
+  const word = h('span'), el = h('section', { class: 'finale-tag', 'aria-label': 'Слава катастрофы', tabindex: '0' }, word, h('div', null, icon('glory'), sum, delta))
+  let last = true
+  tip(el, () => last ? { ...termTip('финал'), foot: 'Эта слава тоже идёт в цель последней эпохи.' } : { title: 'Катастрофа добавит славу', text: 'Последние слова зданий и находки принесут её, когда город станет руинами. Она тоже идёт в цель эпохи.' })
   return {
     el,
-    draw({ game }) {
+    draw({ game, view }) {
       const f = game.playing ? null : game.finale
       el.classList.toggle('on', !!f && f.before + f.after > 0)
       if (!f) return
+      last = view.epoch === view.epochs
+      word.textContent = last ? 'Финал добавит' : 'Катастрофа добавит'
       sum.textContent = num(f.before)
       delta.textContent = signed(f.after - f.before)
       delta.className = `num ${f.after > f.before ? 'up' : 'down'}`

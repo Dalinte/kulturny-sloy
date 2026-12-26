@@ -1,5 +1,7 @@
 import { set, settings, type Settings } from '../../app/settings.ts'
 import { h } from '../dom.ts'
+import { stepLine, stepTip } from '../info.ts'
+import { tip } from '../tip.ts'
 import { plate, type Desk, type Sheet } from './sheet.ts'
 
 /** Настройки и пауза: доска с латунными ручками. */
@@ -21,8 +23,10 @@ export function pauseScreen(desk: Desk, relearn: () => void): Sheet {
   }
   const hints = toggle('Подсказки обучения', 'Объясняют новое, когда оно появляется.', 'hints')
   const learn = plate('leather', 'Пройти обучение заново', () => { relearn(); hints.setAttribute('aria-checked', 'true'); learn.querySelector('span')!.textContent = 'Подсказки вернутся'; learn.setAttribute('disabled', '') }, { cls: 'small' })
+  const step = game.state?.config.step ?? 0, rules = step > 0 && h('p', { class: 'pref-step', tabindex: '0' }, h('span', { class: 'step-seal on num' }, step), h('span', { class: 'step-line' }, stepLine(step)))
+  if (rules) tip(rules, () => stepTip(step))
   const board = h('div', { class: 'board prefs' },
-    h('h1', null, run ? 'Перерыв в раскопках' : 'Настройки'),
+    h('h1', null, run ? 'Перерыв в раскопках' : 'Настройки'), rules,
     fader('Музыка', 'music'), fader('Звуки', 'sfx'), h('div', { class: 'pref' }, h('span', null, 'Скорость показа'), speeds),
     toggle('Меньше движения', 'Убирает тряску, полёты и долгие переходы.', 'calm'), hints,
     learn,

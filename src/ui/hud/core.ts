@@ -1,28 +1,38 @@
 import type { Breakdown, LegendId, Part, Ruin } from '../../core/types.ts'
 import { art, icon, pic, thumb } from '../art.ts'
-import { h, plural } from '../dom.ts'
+import { h, num, plural } from '../dom.ts'
 import { building, buildingTip, era, legend, legendTip, partText, refName, ruinTip, terrain, terrainTip, yields } from '../info.ts'
 import { tip } from '../tip.ts'
 import { keyed, type Ctx, type Thing } from './ctx.ts'
 import { fateKnown } from './fates.ts'
 
-/** Расчёт здания строками: что прибавило силу, что проценты и сколько вышло. */
+const OWN = 'Своё действие'
+/** Расчёт здания: что прибавило силу, что проценты и сколько вышло. */
 export function sums(b: Breakdown, c: Ctx, parts: readonly Part[] = b.parts) {
   const line = (name: string, value: string, cls = '') => h('div', { class: `sum ${cls}` }, h('span', null, name), h('b', { class: 'num' }, value))
   // Одинаковые источники складываем: «Стена ×2» это две стены, а два действия одной руины идут одной строкой.
   const merged = new Map<string, { name: string; verb: Part['verb']; n: number; from: Set<string> }>()
   for (const p of parts) {
-    const name = p.from.at === 'building' && p.from.plot === b.plot ? 'Своё действие' : refName(p.from, c.state.plots, c.state.finds), key = `${name}/${p.verb}`, row = merged.get(key) ?? { name, verb: p.verb, n: 0, from: new Set<string>() }
+    const name = p.from.at === 'building' && p.from.plot === b.plot ? OWN : refName(p.from, c.state.plots, c.state.finds), key = `${name}/${p.verb}`, row = merged.get(key) ?? { name, verb: p.verb, n: 0, from: new Set<string>() }
     row.n += p.n
     row.from.add(JSON.stringify(p.from))
     merged.set(key, row)
   }
-  // Длинный расчёт ложится в две колонки, иначе карточка выше экрана.
-  return h('div', { class: `sums${merged.size > 11 ? ' two' : ''}` },
-    line('Сила с таблички', String(b.base)), b.grown > 0 && line('Рост', `+${b.grown}`),
-    [...merged.values()].map((p) => line(p.from.size > 1 ? `${p.name} ×${p.from.size}` : p.name, partText(p), p.verb)),
-    line('Приносит славы', `${b.power} × ${b.percent}%${b.times > 1 ? ` × ${b.times}` : ''} = ${b.once * b.times}`, 'total'),
-    b.robbed && line('Заберёт набег', `−${b.once * b.times}`, 'robbed'))
+  // Три группы с итогом у каждой: сила, проценты, повторы. Своё действие дома стоит в группе первым и выделено.
+  const group = (verb: Part['verb'], title: string, total: string, first: string[] = []) => {
+    const own = [...merged.values()].filter((p) => p.verb === verb && (verb !== 'repeat' || p.n > 0)).sort((x, y) => Number(y.name === OWN) - Number(x.name === OWN))
+    if (!own.length && first.length < 2) return first.length ? line('Сила с таблички', total) : null
+    const words: Node[] = [...first.map((x) => h('span', null, x)), ...own.map((p) => h(p.name === OWN ? 'b' : 'span', null, `${p.from.size > 1 ? `${p.name} ×${p.from.size}` : p.name} ${partText(p)}`))]
+    return h('div', { class: 'sum-group' }, line(title, total, verb), h('p', null, words.flatMap((w, i) => (i ? [', ', w] : [w]))))
+  }
+  const cursed = [...merged.values()].find((p) => p.verb === 'repeat' && p.n < 0), whole = b.once * b.times
+  return h('div', { class: 'sums' },
+    group('power', 'Сила', String(b.power), [`с таблички ${b.base}`, ...(b.grown > 0 ? [`рост +${b.grown}`] : [])]),
+    group('bonus', 'Проценты', `${b.percent}%`),
+    group('repeat', 'Повторы', `×${b.times}`),
+    cursed && line(cursed.name, partText(cursed), 'robbed'),
+    line('Приносит славы', cursed ? '0' : `${b.power} × ${b.percent}%${b.times > 1 ? ` × ${b.times}` : ''} = ${num(whole)}`, 'total'),
+    b.robbed && [line('Заберёт набег', `−${num(whole)}`, 'robbed'), line('Останется', '0', 'total')])
 }
 
 /** Высота земли в трубе керна, в rem: на ней висят бирки. */

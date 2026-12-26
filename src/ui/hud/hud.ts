@@ -68,7 +68,7 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
   function draw() {
     const s = game.state
     el.classList.toggle('off', !s)
-    if (!s || (s.phase !== 'won' && s.phase !== 'lost')) el.classList.remove('finale')
+    if (!s || (s.phase !== 'won' && s.phase !== 'lost')) el.classList.remove('finale', 'told')
     if (!s) { view = null; return }
     // Дело закончилось: труда нет или капсула уже спрятана. Инструмент возвращается в карман.
     const tool = !game.playing && game.hand?.kind === 'tool' && game.hand.tool !== 'restore' ? game.hand.tool : null
@@ -92,7 +92,11 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
     if (!view) return
     if (event.type === 'generationEnded') { scoring = true; draw() }
     // Финал забега: холм раздвигается сам, стол уходит вниз и открывает все города. Табличка славы остаётся, в ней бегут цифры.
-    if (event.type === 'finaleScored' || (event.type === 'layerSettled' && event.era === game.state!.epochs)) el.classList.add('finale')
+    if ((event.type === 'finaleScored' || (event.type === 'layerSettled' && event.era === game.state!.epochs)) && !el.classList.contains('finale')) {
+      el.classList.add('finale')
+      // Строка успевает сказать, откуда придёт слава, и уходит: под ней числа дальнего ряда.
+      setTimeout(() => el.classList.add('told'), 1300)
+    }
     const changed = patch(view, event)
     if (event.type === 'epochStarted') view.slots = slotsOf(game, game.state!)
     if (changed && event.type !== 'scored') for (const t of things) if (t !== plaque) t.draw(ctx)
@@ -132,20 +136,24 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
     return out
   }
   game.on('change', () => {
-    const at = game.aim && 'plot' in game.aim ? game.aim.plot : -1, plot = game.state?.plots[at], b = plot?.building, open = game.layersOpen, land = plot?.terrain, key = `${at}/${open}/${b?.uid}`
+    const at = game.aim && 'plot' in game.aim ? game.aim.plot : -1, plot = game.state?.plots[at], b = plot?.building, open = game.layersOpen, land = plot?.terrain, strike = at >= 0 && game.state?.doom.plot === at, key = `${at}/${open}/${b?.uid}`
     if (at !== fresh) fresh = -1
-    if (at === fresh || (!b && (!land || open)) || game.hand || game.playing || hud.covered()) { if (seen) stopLook(); return }
+    if (at === fresh || (!b && ((!land && !strike) || open)) || game.hand || game.playing || hud.covered()) { if (seen) stopLook(); return }
     if (seen === key) return
     stopLook()
     seen = key
     look = window.setTimeout(() => {
       // Пустой участок с рельефом: имя и действие.
-      if (!b) { const place = land && game.state && cell(hill, game.state, at); if (place) showTip(terrainTip(land), place, hud, zones(at)); return }
+      if (!b) {
+        const place = game.state && cell(hill, game.state, at)
+        if (place) showTip(strike ? { title: 'Сюда упадёт метеорит', text: `Столбец исчезнет вместе с руинами, и укрепление его не спасёт. Останется кратер.${land ? `\n${terrain(land).name}. ${landText(land)}` : ''}` } : terrainTip(land!), place, hud, zones(at))
+        return
+      }
       const place = hill.place({ at: 'building', plot: at }), row = game.city.find((x) => x.plot === at)
       if (!place || !game.state) return
       const fate = fateKnown(ctx) ? game.fates?.before[at] : undefined, t = buildingTip(b.id, { star: b.star, under: has('core'), fate }), card: Tip = open
         ? buildingGlance(b.id, b.star, row, fate)
-        : { ...t, body: (found) => h('div', null, t.body!(found), row && sums(row, ctx), land && h('p', null, h('b', null, `${terrain(land).name}. `), rich(landText(land), found)), b.cursed && h('p', null, 'Дом проклят: славы не приносит, но соседям помогает.')) }
+        : { ...t, body: (found) => h('div', null, t.body!(found), strike && h('p', { class: 'strike' }, 'Сюда упадёт метеорит.'), row && sums(row, ctx), land && h('p', null, h('b', null, `${terrain(land).name}. `), rich(landText(land), found)), b.cursed && h('p', null, 'Дом проклят: славы не приносит, но соседям помогает.')) }
       showTip(card, place, hud, zones(at))
     }, open ? 760 : 480)
   })

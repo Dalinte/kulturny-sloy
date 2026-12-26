@@ -2,7 +2,7 @@ import type { DoomPlan, EpochRecord, Ruin } from '../../core/types.ts'
 import { art, icon, pic, thumb } from '../art.ts'
 import { h, num, plural } from '../dom.ts'
 import { GIFT_ICON, giftText } from '../hud/trays.ts'
-import { building, doom, doomSigns, doomTip, era, heritageText, ruinTip } from '../info.ts'
+import { building, doom, doomPlace, doomSigns, doomTip, era, heritageText, ruinTip } from '../info.ts'
 import { tip } from '../tip.ts'
 import { byNumber, peek, plate, stage, type Desk, type Sheet } from './sheet.ts'
 
@@ -19,11 +19,7 @@ const ENDING: Record<string, string> = {
   quake: 'Земля сомкнулась, город стал слоем истории', plague: 'Город опустел, но дома остались стоять', meteor: 'Метеорит оставил от города руины и кратер',
 }
 /** Место удара или трещина: словами, потому что холма здесь не видно. */
-function where(d: DoomPlan, width: number) {
-  if (d.plot !== undefined) return `Удар придётся в ряд ${Math.floor(d.plot / width) + 1}, участок ${(d.plot % width) + 1}.`
-  if (d.crack !== undefined) return `Трещина пройдёт между столбцами ${d.crack + 1} и ${d.crack + 2}, если считать слева.`
-  return undefined
-}
+const where = (d: DoomPlan, width: number) => doomPlace(d, width)?.concat(d.plot === undefined ? ', если считать слева.' : ', если считать от дальнего левого угла.')
 
 /** Итог эпохи сверху, предзнаменования на алтаре снизу. Без развилки алтарь показывает следующую катастрофу. */
 export function omensScreen(desk: Desk, end: EpochEnd, finish: () => void): Sheet {
@@ -42,7 +38,8 @@ export function omensScreen(desk: Desk, end: EpochEnd, finish: () => void): Shee
       h('div', { class: 'ending-row' },
         h('span', { class: 'ending-glory' }, icon('glory'), h('b', { class: 'num' }, num(r.glory)), ` из ${num(r.goal)}`),
         over >= r.goal * 0.2 && h('span', null, `цель перевыполнена на ${Math.floor((over * 100) / r.goal)}%`),
-        end.coins > 0 && h('span', { class: 'ending-coins' }, icon('coin'), h('b', { class: 'num' }, `+${end.coins}`), plural(end.coins, 'монета', 'монеты', 'монет')),
+        end.coins > 0 && h('span', { class: 'ending-coins' }, icon('coin'), h('b', { class: 'num' }, `+${end.coins}`), plural(end.coins, 'монета', 'монеты', 'монет'))),
+      h('div', { class: 'ending-row small' },
         h('span', null, `${r.built} ${plural(r.built, 'постройка', 'постройки', 'построек')} за эпоху`),
         r.heritage > 0 && h('span', { class: 'ending-heritage' }, heritageText(r.heritage, r.glory))),
       h('div', { class: 'laid', 'data-era': r.era, style: { '--tex': `url("${art('strata/' + r.era)}")` } },
@@ -56,7 +53,7 @@ export function omensScreen(desk: Desk, end: EpochEnd, finish: () => void): Shee
     const box = h(o ? 'button' : 'div', { class: `omen${o ? '' : ' fixed'}`, style: { '--i': i ?? 0 }, ...(o ? { onclick: () => void game.send({ type: 'chooseOmen', index: i! }) } : {}) },
       h('span', { class: 'omen-ring' }), pic(`dooms/${d.id}`, 'omen-doom'),
       o && h('span', { class: `omen-gift ${o.gift.kind}` }, icon(GIFT_ICON[o.gift.kind]), o.gift.kind === 'coins' || o.gift.kind === 'labor' ? h('b', { class: 'num' }, o.gift.n) : null),
-      h('span', { class: 'omen-label' }, h('b', { class: 'omen-name' }, info.name), doomSigns(d.id, true), o && h('span', { class: 'omen-gift-text' }, 'Дар: ', o.gift.kind === 'star' ? 'звезда всем зданиям первых лотков' : o.gift.kind === 'labor' ? `${giftText(o.gift)} в первом поколении` : giftText(o.gift))))
+      h('span', { class: 'omen-label' }, h('b', { class: 'omen-name' }, info.name), doomSigns(d.id, true, doomPlace(d, game.state!.width)), o && h('span', { class: 'omen-gift-text' }, 'Дар: ', o.gift.kind === 'star' ? 'звезда всем зданиям первых лотков' : o.gift.kind === 'labor' ? `${giftText(o.gift)} в первом поколении` : giftText(o.gift))))
     tip(box as HTMLElement, () => doomTip(d.id, place), 260)
     return box
   }

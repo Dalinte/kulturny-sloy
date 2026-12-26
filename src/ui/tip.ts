@@ -127,13 +127,13 @@ export function hideTip(by: unknown = null) {
   owner = null
 }
 
-/** Подсказка для элемента интерфейса: по наведению и по фокусу с клавиатуры. */
-export function tip(el: HTMLElement, make: () => Tip | null, delay = 140) {
+/** Подсказка для элемента интерфейса: по наведению и по фокусу с клавиатуры. zones: что она не должна закрыть. */
+export function tip(el: HTMLElement, make: () => Tip | null, delay = 140, zones?: () => readonly Zone[]) {
   const open = (wait: number) => {
     clearTimeout(timer)
     timer = window.setTimeout(() => {
       const t = el.isConnected ? make() : null, r = el.getBoundingClientRect()
-      if (t) showTip(t, { x: r.x, y: r.y, w: r.width, h: r.height }, el)
+      if (t) showTip(t, { x: r.x, y: r.y, w: r.width, h: r.height }, el, zones?.())
     }, wait)
   }
   el.addEventListener('pointerenter', () => open(delay))

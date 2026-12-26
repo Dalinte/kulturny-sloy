@@ -84,7 +84,8 @@ export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; 
     end: { on: (s) => s.epoch === 1 && s.generation === 1 && s.built, at: () => union([box('.wheel'), box('.wheel-plate')]) },
     beside: { on: (s) => s.epoch === 1 && s.generation >= 2 && !s.built && yard(s).home >= 0, at: (s) => { const { home, places } = yard(s); return union(cells(s, [home, ...places])) }, marks: (s) => cells(s, yard(s).places) },
     goal: { on: (s) => s.epoch === 1 && s.generation >= 2, at: () => box('.plaque') },
-    labor: { on: (s) => (s.epoch > 1 || s.generation >= 4) && s.labor > 0, at: () => box('.belt-pockets') },
+    // Кто дошёл до третьей эпохи, про труд уже знает.
+    labor: { on: (s) => (s.epoch === 2 || (s.epoch === 1 && s.generation >= 4)) && s.labor > 0, at: () => box('.belt-pockets') },
     star: { on: (s) => !s.built && twin(s) >= 0, at: (s) => plot(same(s)) ?? box(`[data-tray="${twin(s)}"]`) },
     doom: { on: (s) => s.epoch === 1 && left(s) === 1 && s.doom.id === 'eruption', at: () => box('.doom') },
     reached: { on: (s) => s.glory >= s.goal && left(s) >= 1, at: () => box('.plaque') },

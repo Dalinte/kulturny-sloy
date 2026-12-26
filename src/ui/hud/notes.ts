@@ -57,13 +57,16 @@ export function createAim(): Thing {
           const d = f.after - f.before + f.glory, last = game.finale, extra = last ? last.after - last.before : 0
           const sum = (word: string, n: number) => h('span', { class: `aim-glory num ${n > 0 ? 'up' : n < 0 ? 'down' : ''}` }, h('small', null, word), icon('glory'), `${n > 0 ? '+' : n < 0 ? '−' : ''}${num(Math.abs(n))}`)
           const type = game.command.type, spot = ('plot' in game.command ? game.command.plot : undefined) ?? -1
+          // Место удара известно всю эпоху: на нём ничего не уцелеет.
+          const to = type === 'move' && 'to' in game.command ? game.command.to : spot, doomed = to >= 0 && c.state.doom.plot === to
+          if (doomed && !SAVES.has(type)) land.push(h('span', { class: 'aim-land strike' }, 'Сюда упадёт метеорит'))
           const fates = SAVES.has(type) ? game.fates : null, was = fates?.before[spot], will = fates?.after[spot], saved = !!was && !!will && was !== will
-          if (saved) out.push(h('span', { class: `aim-fate ${will}` }, icon(FATE[will].icon), fateChange(was, will, !!c.state.plots[spot]!.building?.star)))
+          if (saved) out.push(h('span', { class: 'aim-fate', 'data-fate': will }, icon(FATE[will].icon), fateChange(was, will, !!c.state.plots[spot]!.building?.star)))
           // Прибавку одного здания сцена пишет сама. Здесь итог города, когда меняется не только оно.
           const idle = d === 0 && !f.coins && !f.legends.length && !extra && !saved
           if (f.changes.length > 1 || f.glory || (idle && !LATER.has(type))) out.push(sum('Весь город', d))
-          else if (idle) out.push(h('span', null, 'Пока ничего не меняет'))
-          if (extra) out.push(sum('Финал', extra))
+          else if (idle) out.push(h('span', { class: 'aim-land' }, doomed && SAVES.has(type) ? 'Метеорит снесёт и укреплённое здание' : type === 'station' && !c.state.plots.some((p) => p.building?.station) ? 'Поставь вторую станцию, и эти два дома станут соседями' : 'Пока ничего не меняет'))
+          if (extra) out.push(sum(c.view.epoch === c.view.epochs ? 'Финал' : 'Катастрофа', extra))
           if (f.coins) out.push(h('span', { class: 'aim-coins num' }, icon('coin'), `${f.coins > 0 ? '+' : '−'}${Math.abs(f.coins)}`))
           // Одна легенда в двух столбцах сразу: называем её один раз.
           for (const formed of [true, false]) for (const id of new Set(f.legends.filter((l) => l.formed === formed).map((l) => l.id))) {

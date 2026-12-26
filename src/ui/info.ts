@@ -1,5 +1,5 @@
-import { BUILDINGS, DOOMS, ERAS, EXHIBITS, FINDS, FIND_SETS, LEGENDS, MATERIALS, OCCUPATIONS, TERRAIN, TRADITIONS, describe } from '../content/index.ts'
-import type { Breakdown, BuildingDef, DoomId, DoomTwist, Era, Fate, FindDef, LegendDef, Material, Part, Rarity, Ref, Ruin, TerrainId } from '../core/types.ts'
+import { BUILDINGS, DOOMS, ERAS, EXHIBITS, FINDS, FIND_SETS, LEGENDS, MATERIALS, OCCUPATIONS, STEPS, TERRAIN, TRADITIONS, describe } from '../content/index.ts'
+import type { Breakdown, BuildingDef, DoomId, DoomPlan, DoomTwist, Era, Fate, FindDef, LegendDef, Material, Part, Rarity, Ref, Ruin, TerrainId } from '../core/types.ts'
 import { art, icon, pic, thumb } from './art.ts'
 import { h, num, plural } from './dom.ts'
 import { rich, termsTip, type Tip } from './tip.ts'
@@ -18,6 +18,14 @@ export const tradition = index(TRADITIONS)
 export const exhibit = index(EXHIBITS)
 export const findSet = index(FIND_SETS)
 export const era = (n: Era) => ERAS[n - 1]!
+
+/** Насколько ступень подняла цели, вместе с прошлыми ступенями. */
+const stepGoal = (step: number) => STEPS.filter((s) => s.step <= step).flatMap((s) => s.effects).reduce((a, e) => a + ('rule' in e && e.rule === 'goal' ? e.n : 0), 0)
+/** «Ступень 3, «Смутные времена». Цели выше на 16%.» */
+export const stepLine = (step: number) => `Ступень ${step}, «${STEPS[step - 1]!.name}». Цели выше на ${stepGoal(step)}%.`
+/** Все действующие правила ступени одним списком: общий итог по целям, потом остальное с прошлых ступеней. */
+export const stepRules = (step: number) => [`Цели выше на ${stepGoal(step)}%.`, ...STEPS.filter((s) => s.step <= step).map((s) => describe(s.text, s.effects).replace(/^Цели[^.]*\.\s*/, '')).filter(Boolean)]
+export const stepTip = (step: number, foot?: string): Tip => ({ title: `Ступень ${step}, «${STEPS[step - 1]!.name}»`, body: (found) => h('ul', { class: 'step-rules' }, stepRules(step).map((x) => h('li', null, rich(x, found)))), foot })
 
 export const RARITY: Record<Rarity, string> = { common: 'обычная находка', rare: 'редкая находка', legendary: 'легендарная находка' }
 const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1)
@@ -53,7 +61,7 @@ export function lives(b: BuildingDef, o: { star?: boolean; found?: Set<string>; 
 export const FATE: Record<Fate, { icon: string; text: string }> = {
   lost: { icon: 'ash', text: 'погибнет без следа' }, ruin: { icon: 'layers', text: 'станет руиной' }, star: { icon: 'star', text: 'станет руиной со звездой' }, cursed: { icon: 'curse', text: 'останется проклятым домом' },
 }
-export const fateLine = (fate: Fate) => h('p', { class: `fate-line ${fate}` }, icon(FATE[fate].icon), h('span', null, 'Катастрофа: ', h('b', null, FATE[fate].text)))
+export const fateLine = (fate: Fate) => h('p', { class: 'fate-line', 'data-fate': fate }, icon(FATE[fate].icon), h('span', null, 'Катастрофа: ', h('b', null, FATE[fate].text)))
 /** Чем поможет укрепление или капсула. star: у здания уже есть звезда. */
 export const fateChange = (was: Fate, will: Fate, star: boolean) => (was === 'ruin' && will === 'star' ? `Руина ${star ? 'сохранит' : 'получит'} звезду` : `${was === 'lost' ? 'Погибнет' : cap(FATE[was].text)} → ${FATE[will].text}`)
 
@@ -122,9 +130,11 @@ export function doomStars(id: DoomId) {
 const TWIST: Partial<Record<DoomTwist, string>> = {
   drift: 'Руины из дерева и кости уплывут вправо', loot: 'Здания у края без стены теряют звезду', fold: 'Левые столбцы лягут на правые', curse: 'Дома останутся проклятыми', crater: 'Один участок станет кратером',
 }
-/** Строка значков: что катастрофа сделает с материалами. */
-export function doomSigns(id: DoomId, words = false) {
-  const { lose, gain } = doomStars(id), twist = TWIST[doom(id).twist ?? 'ash']
+/** Куда ударит метеорит и где пройдёт трещина: место известно всю эпоху. Ряды и столбцы игрок считает от дальнего левого угла. */
+export const doomPlace = (d: DoomPlan, width: number) => d.plot !== undefined ? `Упадёт в ряд ${Math.floor(d.plot / width) + 1}, участок ${(d.plot % width) + 1}` : d.crack !== undefined ? `Столбец ${d.crack + 1} ляжет на столбец ${d.crack + 2}` : undefined
+/** Строка значков: что катастрофа сделает с материалами. place: место удара, если оно известно. */
+export function doomSigns(id: DoomId, words = false, place?: string) {
+  const { lose, gain } = doomStars(id), twist = place ?? TWIST[doom(id).twist ?? 'ash']
   const row = (list: Material[], cls: string, text: string) => list.length > 0 && h('div', { class: `fate ${cls}` }, h('span', { class: 'fate-sign' }, icon('star'), cls === 'gain' ? '+' : '−'), list.map((m) => h('span', { class: 'fate-mat' }, icon(m))), words && h('span', { class: 'fate-word' }, `здания из ${list.map((m) => MADE_OF[m]).join(' и ')} ${text}`))
   return h('div', { class: 'fates' }, row(lose, 'lose', 'теряют звезду'), row(gain, 'gain', 'получают звезду'), twist && h('div', { class: 'fate-twist' }, twist))
 }
@@ -147,5 +157,5 @@ export function refName(ref: Ref, plots: readonly { ruins: readonly Ruin[]; buil
     case 'curse': return 'Проклятие'
   }
 }
-/** «+5», «+30%», «ещё раз». Проклятый дом не приносит славу ни разу. */
-export const partText = (p: Pick<Part, 'verb' | 'n'>) => p.verb === 'repeat' ? (p.n < 0 ? 'ни разу' : p.n === 1 ? 'ещё раз' : `ещё ${p.n} ${plural(p.n, 'раз', 'раза', 'раз')}`) : `${p.n < 0 ? '−' : '+'}${Math.abs(p.n)}${p.verb === 'bonus' ? '%' : ''}`
+/** «+5», «+30%», «ещё раз». Проклятый дом стоит без славы. */
+export const partText = (p: Pick<Part, 'verb' | 'n'>) => p.verb === 'repeat' ? (p.n < 0 ? 'без славы' : p.n === 1 ? 'ещё раз' : `ещё ${p.n} ${plural(p.n, 'раз', 'раза', 'раз')}`) : `${p.n < 0 ? '−' : '+'}${Math.abs(p.n)}${p.verb === 'bonus' ? '%' : ''}`

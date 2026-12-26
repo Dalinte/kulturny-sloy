@@ -14,7 +14,7 @@ const COMMON: readonly Slot[] = [
   { deed: 'refresh', key: 'E', code: 'KeyE', name: 'Обновить', text: 'Меняет все здания в лотках на новые.' },
   { deed: 'fortify', key: 'R', code: 'KeyR', name: 'Укрепить', text: 'Обносит здание лесами. Ему не страшны набег и катастрофа.' },
 ]
-const CAPSULE: Slot = { deed: 'capsule', key: 'Y', code: 'KeyY', name: 'Капсула', text: 'Прячет в здании капсулу времени: его [[руина]] получит [[звезда|звезду]]. Капсула одна на эпоху.' }
+const CAPSULE: Slot = { deed: 'capsule', key: 'Y', code: 'KeyY', name: 'Капсула', text: 'Прячет в здании капсулу времени. Она добавит [[звезда|звезду]] его [[руина|руине]] или спасёт дом, который погиб бы. Капсула одна на эпоху.' }
 const WORK_NAME = { wall: 'Стена', station: 'Станция', shaft: 'Шахта' } as const
 
 export function slots(c: Ctx): Slot[] {

@@ -4,7 +4,7 @@ import { POCKETS } from '../../src/ui/lessons.ts'
 import { home } from './seen.ts'
 
 // На чём споткнулся игрок, который видит игру впервые. Каждая строка это замечание из docs/QA-player.md.
-// NEWBIE=wheel,land,calm,pocket,tag,fates,robbed,card,frames,ending,pace,hire,places,find,finale,won,again выбирает часть. NEWBIE_SIZE=1366x768 проверяет в маленьком окне, снимки тогда с припиской.
+// NEWBIE=wheel,land,calm,pocket,tag,fates,robbed,card,frames,ending,pace,hire,places,find,finale,won,again,meteor,station,step,camp,vow,sums,wide выбирает часть. NEWBIE_SIZE=1366x768 проверяет в маленьком окне, снимки тогда с припиской.
 export default async (page: Page, snap: (name: string) => Promise<void>) => {
   page.setDefaultTimeout(5000)
   const size = process.env.NEWBIE_SIZE ? process.env.NEWBIE_SIZE.split('x').map(Number) : null, shot = (name: string) => snap(size ? `${name}-${size[0]}` : name)
@@ -102,7 +102,7 @@ export default async (page: Page, snap: (name: string) => Promise<void>) => {
   await part('robbed', async () => {
     await prepare(); await open('steam-6', `s.walls = []; s.raids = [{ generation: s.generation, sides: ['back', 'front', 'left', 'right'] }]`)
     const plot = await get<number>(`(window.game.city.find((x) => x.robbed) ?? { plot: -1 }).plot`); if (plot < 0) return say(false, 'набег никого не грабит')
-    await get(`window.game.point({ plot: ${plot} })`); await wait(800); const card = await text('.tips.on .sums'); say(card?.includes('Заберёт набег'), `карточка здания предупреждает о набеге: ${card?.split(' ').slice(-12).join(' ')}`); await shot('newbie-robbed')
+    await get(`window.game.point({ plot: ${plot} })`); await wait(800); const card = await text('.tips.on .sums'); say(card?.includes('Заберёт набег') && card.endsWith('Останется 0'), `карточка здания предупреждает о набеге: ${card?.split(' ').slice(-14).join(' ')}`); await shot('newbie-robbed')
     await page.locator('.core-building').hover(); await wait(400); const foot = await text('.tips.on .tip-foot'); say(foot?.includes('придёт набег'), `керн предупреждает о набеге: ${foot}`)
   })
   await part('card', async () => {
@@ -144,6 +144,47 @@ export default async (page: Page, snap: (name: string) => Promise<void>) => {
     await prepare(['museum']); await page.evaluate(`(() => { const p = JSON.parse(localStorage.getItem('sloy.profile')); p.data.tickets = 30; localStorage.setItem('sloy.profile', JSON.stringify(p)) })()`); await page.reload(); await page.waitForFunction('window.ready === true'); await page.getByRole('button', { name: /^Музей/ }).click(); await wait(900)
     const at = await get<string | undefined>(`(() => { const r = document.querySelector('.spot.on')?.getBoundingClientRect(); return r && [...document.querySelectorAll('.exhibit')].find((e) => { const b = e.getBoundingClientRect(); return Math.abs(b.left - r.left - 8) < 4 && Math.abs(b.top - r.top - 8) < 4 })?.dataset.exhibit })()`), museum = await clear()
     say(at === 'hillRiver', `урок в музее показывает на ${at}${museum.length ? `, закрыты: ${museum.join('; ')}` : ''}`); await shot('newbie-museum')
+  })
+  await part('meteor', async () => {
+    const strike = `s.labor = 3; s.generation = window.game.core.rule(s, 'generations') - 1; s.raids = []; const free = s.plots.findIndex((p) => !p.building && !p.terrain), home = s.plots.findIndex((p) => p.building)`
+    await prepare(); await open('steam-6', `${strike}; s.doom = { id: 'meteor', plot: free }`); const plot = await get<number>('window.game.state.doom.plot')
+    say((await text('.doom .fate-twist'))?.includes('участок'), `знак метеорита называет место: ${await text('.doom .fate-twist')}`)
+    await over(plot); await wait(800); say((await text('.tips.on .tip-title'))?.startsWith('Сюда упадёт метеорит'), `пустой участок под ударом: ${await text('.tips.on .tip')}`); await shot('newbie-meteor')
+    await get(`window.game.take({ kind: 'tray', tray: 0 })`); await get(`window.game.point({ plot: ${plot} })`); await wait(250); say((await text('.aim.on'))?.includes('Сюда упадёт метеорит'), `постройка под удар: ${await text('.aim.on')}`)
+    await get('window.game.point(null); window.game.take(null)'); await open('steam-6', `${strike}; s.plots.forEach((p) => { if (p.building) { p.building.fortified = false; p.building.capsule = false } }); s.doom = { id: 'meteor', plot: home }`)
+    for (const tool of ['fortify', 'capsule']) { await get(`window.game.take(null); window.game.take({ kind: 'tool', tool: '${tool}' }); window.game.point({ plot: window.game.state.doom.plot })`); await wait(250); const said = await text('.aim.on'); say(said?.includes('Метеорит снесёт') || said?.includes('уже'), `${tool} под метеоритом: ${said}`) }
+    await get('window.game.point(null); window.game.take(null)'); await open('steam-6', `${strike}; s.doom = { id: 'quake', crack: 2 }`); say((await text('.doom .fate-twist')) === 'Столбец 3 ляжет на столбец 4', `знак землетрясения: ${await text('.doom .fate-twist')}`)
+  })
+  await part('station', async () => {
+    await prepare(); await open('steam-6', `s.labor = 3; s.plots.forEach((p) => { if (p.building) { p.building.station = false; p.building.cursed = false } })`); await get(`window.game.take({ kind: 'tool', tool: 'station' })`)
+    const all = await get<string[]>(`(async () => { const g = window.game, out = []; for (let plot = 0; plot < g.state.plots.length; plot++) { if (g.core.check(g.state, { type: 'station', plot })) continue; g.point({ plot }); await new Promise((ok) => setTimeout(ok, 60)); out.push(document.querySelector('.aim.on')?.textContent ?? '') } return out })()`)
+    say(all.some((x) => x.includes('Поставь вторую станцию')), `первая станция объясняет себя: ${[...new Set(all)].slice(0, 3).join(' / ')}`); await shot('newbie-station')
+  })
+  await part('step', async () => {
+    await prepare(); await open('medieval-5'); say(!(await text('.plaque .step-seal')), 'на ступени 0 печати нет')
+    await open('medieval-5', 's.config = { ...s.config, step: 3 }'); await page.locator('.plaque .step-seal').hover(); await wait(400); const tip = await text('.tips.on'); say(tip?.includes('Цели выше на 16%') && tip.includes('Набеги'), `печать ступени: ${await text('.plaque .step-seal')}, правила: ${tip}`); await shot('newbie-step')
+    await page.keyboard.press('Escape'); await wait(500); say((await text('.pref-step'))?.includes('Ступень 3'), `пауза: ${await text('.pref-step')}`); await shot('newbie-step-pause'); await page.keyboard.press('Escape'); await wait(300)
+    await open('shop', 's.config = { ...s.config, step: 5 }'); await page.getByRole('button', { name: 'Начать новую эпоху' }).click(); await wait(100); await get('window.game.skip()'); await wait(2300); say((await text('.epoch-card'))?.includes('Цели выше на 30%'), `заставка эпохи: ${await text('.epoch-card .epoch-row:last-child')}`); await shot('newbie-step-epoch')
+  })
+  await part('camp', async () => {
+    await prepare(); await page.evaluate(`(() => { const p = JSON.parse(localStorage.getItem('sloy.profile')); p.data.runs = 4; p.data.hills = { knoll: { won: true, step: 5, best: 900 } }; localStorage.setItem('sloy.profile', JSON.stringify(p)) })()`); await page.reload(); await page.waitForFunction('window.ready === true')
+    await page.getByRole('button', { name: 'Новый забег' }).click(); await wait(700); await page.locator('.stair').nth(5).hover(); await wait(400); const tip = await text('.tips.on'); say(tip?.includes('Цели выше на 30%') && !tip.includes('ещё на'), `ступень на сборах: ${tip}`); await shot('newbie-camp')
+  })
+  await part('vow', async () => {
+    // Слава катастрофы вне последней эпохи: последние слова зданий и находки.
+    await prepare(); await open('steam-6', `s.generation = window.game.core.rule(s, 'generations'); s.doom = { id: 'fire' }; s.plots.forEach((p) => { if (p.building) p.building.cursed = false }); s.finds = ['graveBoat', ...s.finds].slice(0, 5)`); const f = await get<{ before: number } | null>('window.game.finale'), tag = await text('.finale-tag.on')
+    say(f && tag?.startsWith('Катастрофа добавит'), `слава катастрофы: расчёт ${f?.before ?? 'пусто'}, бирка ${tag ?? 'молчит'}`); await shot('newbie-vow')
+  })
+  await part('sums', async () => {
+    await prepare(); await open('atom-7'); const plot = await get<number>(`[...window.game.city].sort((a, b) => b.parts.length - a.parts.length)[0].plot`); await get(`window.game.point({ plot: ${plot} })`); await wait(800)
+    const heads = await get<string[]>(`[...document.querySelectorAll('.tips.on .sum span')].map((e) => e.textContent)`), tall = (await page.locator('.tips.on .tip-building').boundingBox())!.height; say(heads.includes('Сила') && heads.at(-1) === 'Приносит славы', `карточка сильного дома: ${heads.join(', ')}, высота ${Math.round(tall)}`); await shot('newbie-sums')
+  })
+  await part('wide', async () => {
+    // Самый широкий пояс и полный список легенд: ничего не закрыто. Карточка второго лотка не ложится на третий и на пояс.
+    await prepare(); await open('atom-7', 's.coins = 1220; s.labor = 7'); await get(`window.game.point({ plot: window.game.state.plots.findIndex((p) => p.building) })`); await wait(200)
+    const hit = (a: string, b: string) => get<boolean>(`(() => { const box = (s) => document.querySelector(s)?.getBoundingClientRect(), a = box('${a}'), b = box('${b}'); return !!a && !!b && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2 })()`)
+    say(!(await hit('.core-legends.on', '.belt')), 'пояс не закрывает список легенд'); await shot('newbie-wide'); await get('window.game.point(null)')
+    await page.locator('[data-tray="1"]').hover(); await wait(700); say(!(await hit('.tips.on > .tip', '[data-tray="2"]')) && !(await hit('.tips.on > .tip', '.belt')), 'карточка второго лотка не закрывает третий и пояс'); await shot('newbie-tray')
   })
   await part('find', async () => {
     await prepare(); await open('find', 's.finds = []; s.choice = { ...s.choice, from: "dig", options: s.choice.options.slice(0, 1) }'); await wait(500)

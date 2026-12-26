@@ -2,7 +2,7 @@ import { REFUSALS, SUMMON_COINS } from '../../content/index.ts'
 import type { Side } from '../../core/types.ts'
 import { icon, pic } from '../art.ts'
 import { h, plural } from '../dom.ts'
-import { doom, doomSigns, doomTip } from '../info.ts'
+import { doom, doomPlace, doomSigns, doomTip } from '../info.ts'
 import { tip } from '../tip.ts'
 import { eraName } from '../view.ts'
 import { keyed, type Ctx, type Thing } from './ctx.ts'
@@ -63,7 +63,7 @@ export function createWheel(confirm: (text: string, ok: string, act: () => void,
     if (ctx.state.phase !== 'build') return null
     return { title: `${eraName(view.epoch)}, поколение ${view.generation} из ${view.generations}`, text: last ? 'Город в последний раз принесёт [[слава|славу]], и придёт катастрофа.' : 'Заверши поколение, и город принесёт [[слава|славу]].', foot: 'Клавиша Пробел' }
   }, 420)
-  tip(sign, () => !ctx.has('signs') ? { title: doom(ctx.view.doom.id).name, text: 'Катастрофа закончит эпоху. Город станет слоем истории, а на нём вырастет новый.' } : doomTip(ctx.view.doom.id, ctx.view.epoch === ctx.view.epochs ? 'Это последняя катастрофа забега.' : undefined))
+  tip(sign, () => !ctx.has('signs') ? { title: doom(ctx.view.doom.id).name, text: 'Катастрофа закончит эпоху. Город станет слоем истории, а на нём вырастет новый.' } : doomTip(ctx.view.doom.id, [doomPlace(ctx.view.doom, ctx.state.width)?.concat(ctx.view.doom.plot === undefined ? ', если считать слева.' : ', если считать от дальнего левого угла.'), ctx.view.epoch === ctx.view.epochs && 'Это последняя катастрофа забега.'].filter(Boolean).join(' ') || undefined))
   tip(summon, () => {
     const no = ctx.game.core.check(ctx.state, { type: 'summon' })
     return { title: 'Призвать катастрофу', text: no ? REFUSALS[no] : 'Цель достигнута: эпоху можно закончить раньше. Каждое пропущенное поколение принесёт монеты.' }
@@ -92,7 +92,7 @@ export function createWheel(confirm: (text: string, ok: string, act: () => void,
           h('div', { class: 'doom-text' },
             h('div', { class: 'doom-name' }, doom(view.doom.id).name),
             h('div', { class: 'doom-when' }, last ? 'в конце поколения' : `через ${left} ${plural(left, 'поколение', 'поколения', 'поколений')}`),
-            signs && doomSigns(view.doom.id)),
+            signs && doomSigns(view.doom.id, false, doomPlace(view.doom, state.width))),
         ]
       })
       // Флаги набегов стоят на ободе у своего поколения.

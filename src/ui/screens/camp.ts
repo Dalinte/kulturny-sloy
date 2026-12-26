@@ -1,8 +1,8 @@
-import { HILLS, STEPS, TRADITIONS, describe } from '../../content/index.ts'
+import { HILLS, STEPS, TRADITIONS } from '../../content/index.ts'
 import type { TraditionId } from '../../core/types.ts'
 import { icon, pic } from '../art.ts'
 import { h, num, plural } from '../dom.ts'
-import { exhibit } from '../info.ts'
+import { exhibit, stepTip } from '../info.ts'
 import { rich, tip } from '../tip.ts'
 import { plate, stage, type Desk, type Sheet } from './sheet.ts'
 
@@ -59,7 +59,7 @@ export function campScreen(desk: Desk): Sheet {
       h('div', { class: 'stairs-row' }, Array.from({ length: STEPS.length + 1 }, (_, n) => {
         const open = n <= max, s = STEPS[n - 1]
         const b = h('button', { class: `stair${open ? '' : ' locked'}`, 'aria-pressed': String(n === step), 'aria-disabled': String(!open), style: { '--n': n }, onclick: () => { if (open) { step = n; draw() } } }, h('b', { class: 'num' }, n))
-        tip(b, () => ({ title: s ? `${n}. ${s.name}` : 'Обычная сложность', text: s ? (n > 1 ? `${describe(s.text, s.effects)} Прошлые ступени тоже действуют.` : describe(s.text, s.effects)) : 'Без дополнительных условий.', foot: open ? undefined : n === 1 ? 'Откроется после победы на этом холме.' : `Откроется после победы на ступени ${n - 1}.` }))
+        tip(b, () => { const foot = open ? undefined : n === 1 ? 'Откроется после победы на этом холме.' : `Откроется после победы на ступени ${n - 1}.`; return s ? stepTip(n, foot) : { title: 'Обычная сложность', text: 'Без дополнительных условий.', foot } })
         return b
       })))
     const note = h('div', { class: 'pair-note sheet' }, h('h2', null, 'Твои традиции'), pair.map((id) => { const t = TRADITIONS.find((x) => x.id === id)!; return h('p', null, h('b', null, `${t.name}. `), rich(t.text)) }))

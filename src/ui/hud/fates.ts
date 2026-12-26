@@ -39,7 +39,7 @@ export function createFates(): Thing & { watch(on: boolean): void } {
     const aimed = game.command && game.aim && 'plot' in game.aim ? game.aim.plot : -1
     if (fates) for (const [plot, fate] of Object.entries(fates.after)) if ((all || fate === 'lost') && Number(plot) !== aimed) want.set(Number(plot), fate)
     for (const [plot, mark] of marks) if (want.get(plot) !== mark.dataset.fate) { mark.remove(); marks.delete(plot) }
-    for (const [plot, fate] of want) if (!marks.has(plot)) { const mark = h('div', { class: `fate-mark ${fate}`, 'data-fate': fate, 'data-plot': plot }, h('span', null, icon(FATE[fate].icon))); marks.set(plot, mark); el.append(mark) }
+    for (const [plot, fate] of want) if (!marks.has(plot)) { const mark = h('div', { class: 'fate-mark', 'data-fate': fate, 'data-plot': plot }, h('span', null, icon(FATE[fate].icon))); marks.set(plot, mark); el.append(mark) }
     if (marks.size && !frame) follow()
   }
   return { el, draw, watch(on) { if (watched === on) return; watched = on; if (ctx?.game.state) draw(ctx) } }

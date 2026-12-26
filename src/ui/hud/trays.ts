@@ -3,7 +3,7 @@ import { h, plural } from '../dom.ts'
 import { building, buildingTip } from '../info.ts'
 import { MATERIALS, OCCUPATIONS } from '../../content/index.ts'
 import type { Gift } from '../../core/types.ts'
-import { tip } from '../tip.ts'
+import { tip, type Zone } from '../tip.ts'
 import type { Ctx, Thing } from './ctx.ts'
 
 export const GIFT_ICON: Record<Gift['kind'], string> = { coins: 'coin', labor: 'labor', star: 'star', find: 'gift' }
@@ -29,11 +29,13 @@ export function createTrays(): Thing {
       h('kbd', { class: 'tray-key' }, i + 1),
       t.gift && h('span', { class: `tray-gift ${t.gift.kind}` }, icon(GIFT_ICON[t.gift.kind]), t.gift.kind !== 'star' && h('b', { class: 'num' }, t.gift.n)),
       h('span', { class: 'tray-up' }, icon('star'), 'Можно улучшить'))
-    tip(btn, () => buildingTip(t.id, { star: t.gift?.kind === 'star', under: ctx.has('core'), foot: [t.gift && `В лотке лежит дар: ${giftText(t.gift)}.`, ctx.has('star') && twin(t.id) && 'Такое же здание уже стоит в городе. Поставь на него, и оно получит звезду.'].filter(Boolean).join(' ') || undefined }), 260)
+    tip(btn, () => buildingTip(t.id, { star: t.gift?.kind === 'star', under: ctx.has('core'), foot: [t.gift && `В лотке лежит дар: ${giftText(t.gift)}.`, ctx.has('star') && twin(t.id) && 'Такое же здание уже стоит в городе. Поставь на него, и оно получит звезду.'].filter(Boolean).join(' ') || undefined }), 260, () => around(btn))
     btn.addEventListener('click', (e) => { if (e.detail === 0 || !dragged) ctx.game.take({ kind: 'tray', tray: i }) })
     btn.addEventListener('pointerdown', (e) => { if (e.button === 0) grab(e, i) })
     return btn
   }
+  /** Карточка лотка не ложится на соседние лотки, пояс и табло: ей остаётся место над холмом. */
+  const around = (own: HTMLElement): Zone[] => [...document.querySelectorAll('.tray[data-tray], .belt, .plaque, .wheel, .doom, .core-tube, .core-legends.on')].map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, cost: e === own ? 16 : e.classList.contains('tray') ? 9 : 5 } })
   const twin = (id: string) => ctx.state.plots.some((p) => p.building?.id === id && !p.building.star)
 
   /** Длинное имя сжимаем до ширины бумаги на бирке: мельче 13 пикселей буквы делать нельзя. */
