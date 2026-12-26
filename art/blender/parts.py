@@ -52,7 +52,7 @@ def thing(name, ground=True):
 
 def finish(path, limit=(1500, 700), width=.93):
     for o in K.MODELS:
-        n = o.name; hang = n.startswith(('ground', 'edge')) or n in ('rock1', 'rock2', 'rock3')
+        n = o.name; hang = n.startswith(('ground', 'edge')) or n in ('rock1', 'rock2', 'rock3', 'windmill_sails')
         for v in o.data.vertices:
             if not hang and v.co.z < 0: v.co.z = 0   # наклонённые камни не уходят под землю
             if n.startswith('soil'): v.co.x = max(-.5, min(.5, v.co.x)); v.co.y = max(-.08, v.co.y); v.co.z = min(.42, v.co.z)
@@ -179,6 +179,38 @@ def hoop(m, paint, r, w, depth, at=(0, 0, 0), sides=12, rot=0, a0=0, a1=360, **k
     f = [tuple((4 * i + p, 4 * i + (p + 1) % 4, 4 * ((i + 1) % c) + (p + 1) % 4, 4 * ((i + 1) % c) + p)) for i in range(n) for p in range(4)]
     if not full: f += [(0, 1, 2, 3), tuple(4 * n + p for p in (3, 2, 1, 0))]
     return m.poly(paint, v, f, at, rot, **k)
+
+
+def band(m, paint, r, w, h, at=(0, 0, 0), a0=0, a1=360, sides=12, **k):
+    """Дуга или кольцо лежит на земле: грядка, скамья, дорожка. Углы от +X, 90 это даль, 270 перед."""
+    full = a1 - a0 >= 360; c = sides if full else sides + 1; v = []
+    for i in range(c):
+        a = math.radians(a0 + (a1 - a0) * i / sides); v += [(math.cos(a) * q, math.sin(a) * q, z) for q, z in ((r, 0), (r + w, 0), (r + w, h), (r, h))]
+    f = [(4 * i + p, 4 * i + (p + 1) % 4, 4 * ((i + 1) % c) + (p + 1) % 4, 4 * ((i + 1) % c) + p) for i in range(sides) for p in range(4)]
+    if not full: f += [(0, 1, 2, 3), tuple(4 * sides + p for p in (3, 2, 1, 0))]
+    return m.poly(paint, v, f, at, **k)
+
+
+def around(n, r, a0, a1, c=(0, 0)):
+    """Точки по дуге: x, y, угол поворота наружу для m.move."""
+    for i in range(n): a = math.radians(a0 + (a1 - a0) * (i / (n - 1) if n > 1 else .5)); yield c[0] + math.cos(a) * r, c[1] + math.sin(a) * r, math.degrees(a) + 90
+
+
+def man(m, c, at=(0, 0, 0), s=1, rot=0, left=((-.2, -.02, .62), (-.22, -.12, .45)), right=((.2, -.02, .62), (.22, -.12, .45)), skirt=None, head=None, sides=6):
+    """Фигура высотой 1·s лицом на -Y. left и right: локоть и кисть."""
+    with m.move(at, rot, scale=s):
+        for x in (-1, 1): tube(m, c, [(x * .09, 0, 0), (x * .075, 0, .45)], [.055, .07], 5)
+        m.lathe(skirt or c, [(.17, .32), (.12, .52)], sides, turn=.5); m.box(c, (.24, .15, .28), at=(0, 0, .5), bevel=0, taper=(1.25, 1)); m.ball(head or c, .095, at=(0, 0, .9), sides=7, rows=4)
+        for x, (e, h) in ((-1, left), (1, right)): tube(m, c, [(x * .15, 0, .75), e, h], [.05, .045, .04], 5)
+
+
+def horse(m, at, s=1, rot=0, c='#8a5a3c', cloth=None, legs=((.0, 0), (.0, 0))):
+    """Конь мордой на -Y, высота холки .55·s. legs: вынос передних и задних ног вперёд и вверх."""
+    with m.move(at, rot, scale=s):
+        m.box(cloth or c, (.24, .62, .27), at=(0, 0, .33), bevel=0, taper=(.8, .95)); tube(m, c, [(0, -.25, .5), (0, -.4, .78)], [.11, .075], 5); m.beam(c, (0, -.37, .8), (0, -.6, .68), .1, bevel=0, taper=.7); tube(m, 'dark', [(0, .3, .56), (0, .42, .42), (0, .4, .2)], [.03, .04, 0], 4)
+        if cloth: m.box(cloth, (.27, .56, .18), at=(0, .02, .2), bevel=0, taper=(.9, 1))
+        for x in (-.08, .08):
+            for y, (f, u) in ((-.24, legs[0]), (.24, legs[1])): tube(m, c, [(x, y, .4), (x, y - f, u)], [.05, .035], 4)
 
 
 # --- каменный век ----------------------------------------------------------------

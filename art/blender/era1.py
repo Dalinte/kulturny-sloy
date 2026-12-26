@@ -202,4 +202,151 @@ def _(m):
     face(m, 'dark', arch(.24, .3), -.335); face(m, 'glow:glow', [(-.09, 0), (.02, 0), (.0, .23), (-.06, .23)], -.342); m.poly('hideDark', [(.0, -.36, 0), (.12, -.35, 0), (.1, -.33, .28), (-.03, -.33, .3)], [(0, 1, 2, 3)])
 
 
+# --- вторая волна -------------------------------------------------------------------------
+def bull(m, at, s=1, rot=0):
+    B = '#94603a'
+    with m.move(at, rot, scale=s):
+        m.box(B, (.34, .6, .34), at=(0, .06, .22), bevel=.03, taper=(.85, .9)); m.ball('#7a4a2c', .21, at=(0, -.2, .5), sides=8, rows=5, squash=.9); m.box('#7a4a2c', (.2, .24, .2), at=(0, -.46, .34), bevel=.02, taper=(.9, .9)); m.box('hide', (.17, .06, .1), at=(0, -.59, .33), bevel=0)
+        for x in (-1, 1):
+            tusk(m, (x * .09, -.44, .52), (x * .34, -.5, .78), 0, .05, (x * .14, 0, -.08), n=4); m.box('dark', (.035, .02, .04), at=(x * .075, -.585, .46), bevel=0)
+            for y in (-.16, .28): tube(m, '#7a4a2c', [(x * .11, y, .26), (x * .11, y, 0)], [.07, .05], 5)
+        tube(m, '#7a4a2c', [(0, .36, .5), (0, .46, .36), (.02, .46, .16)], [.025, .02, .03], 4)
+
+
+@building('dolmen', height=.36, stay=['left'], fallen={'cap': dict(at=(.08, -.02), rot=8, tilt=(4, 24), scale=.93, sink=.03)}, drop=['wreath'], rubble=4, budget=200)
+def _(m):
+    patch(m, 'grass', .43, .02)
+    with m.part('left'): m.box('boulder', (.17, .5, .4), at=(-.25, .06, 0), taper=(.85, .9), bevel=.03, tilt=(0, 3))
+    m.box('boulder', (.17, .46, .4), at=(.25, .06, 0), taper=(.85, .9), bevel=.03, tilt=(0, -3)); m.box('boulderDark', (.36, .12, .34), at=(0, .26, 0), bevel=.02)
+    with m.part('cap'): m.poly('boulder', [(-.44, -.33, .4), (.42, -.36, .41), (.45, .3, .41), (-.4, .36, .4), (-.41, -.3, .55), (.38, -.32, .58), (.41, .27, .57), (-.37, .32, .54)], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], bevel=.035)
+    with m.part('wreath'):
+        band(m, 'leafDark', .13, .07, .06, at=(0, -.02, .56), sides=10)
+        for i, (x, y, a) in enumerate(around(8, .165, 0, 315, (0, -.02))): m.ball(('#e8c13c', 'ochre', 'bone')[i % 3], .036, at=(x, y, .63), sides=5, rows=3)
+    flame(m, (0, -.05, .02), .2, .06); m.cyl('boulderDark', .09, .05, at=(0, -.05, 0), sides=7)
+    rock(m, 'boulder', (.11, .1, .09), at=(-.36, -.3, 0)); rock(m, 'boulderDark', (.09, .08, .07), at=(.38, -.28, 0))
+
+
+def axe(m, at, s=1, rot=0):
+    with m.move(at, rot, (0, 28), s): tube(m, 'wood', [(0, 0, 0), (0, 0, .26)], [.014, .016], 5); m.poly('flint', [(-.03, -.02, .19), (-.03, .02, .19), (-.03, .02, .25), (-.03, -.02, .25), (.1, 0, .16), (.1, 0, .28)], [(0, 1, 2, 3), (0, 3, 5, 4), (1, 4, 5, 2), (3, 2, 5), (0, 4, 1)])
+
+
+@building('timberYard', height=.3, stay=['logs', 'stump'], fallen={'big': dict(at=(.02, -.12), rot=14, tilt=(0, 6))}, rubble=2, budget=200)
+def _(m):
+    patch(m, 'soil', .43)
+    with m.part('horses'):
+        for x in (-.24, .2):
+            for q in (-1, 1): m.beam('woodDark', (x - .02, q * .13 - .08, 0), (x, -q * .06 - .08, .32), .04, bevel=0)
+            m.beam('woodDark', (x, -.17, .1), (x, .01, .1), .03, bevel=0)
+    with m.part('big'):
+        tube(m, 'woodDark', [(-.4, -.08, .33), (.38, -.08, .33)], .095, 8); tube(m, '#e0b277', [(-.405, -.08, .33), (.385, -.08, .33)], .075, 8); m.box('#e0b277', (.3, .06, .02), at=(-.02, -.09, .415), bevel=0)
+    with m.part('logs'):
+        for i in range(4):
+            for j in range(4 - (i > 2)): m.box(('wood', '#c48a54', '#b57a45')[(i + j) % 3], (.62, .062, .042), at=(random.uniform(-.03, .03), .16 + j * .07 + (i % 2) * .01, i * .048), bevel=0)
+    with m.part('stump'): m.cyl('woodDark', .1, .13, at=(.25, -.32, 0), sides=8, top=.085); m.cyl('#e0b277', .075, .006, at=(.25, -.32, .13), sides=8); axe(m, (.25, -.32, .12), 1.05, 15)
+    for x, y, r in ((-.3, -.33, 20), (-.18, -.36, -30), (-.36, -.24, 80), (.08, -.35, 50)): m.box('#e0b277', (.07, .03, .015), at=(x, y, .02), rot=r, bevel=0)
+
+
+@building('garden', height=.2, stay=['beds'], fallen={'crow': dict(at=(.05, -.2), rot=40, tilt=(80, 0), sink=.01)}, drop=['tops'], rubble=2, budget=170, mound=0)
+def _(m):
+    patch(m, '#8a6a45', .45, .015, sides=14); c = (0, -.3)
+    with m.part('beds'):
+        for i, r in enumerate((.2, .36, .52)): band(m, 'soil', r, .09, .05, at=(*c, .01), a0=(8, 24, 38)[i], a1=(172, 156, 142)[i], sides=8)
+    with m.part('tops'):
+        for x, y, a in around(6, .245, 14, 166, c): m.ball('#e8873a', .05, at=(x, y, .08), sides=6, rows=3, squash=.8)
+        for x, y, a in around(8, .405, 30, 150, c): m.ball('leaf', .052, at=(x, y, .08), sides=6, rows=3); 
+        for x, y, a in around(9, .565, 42, 138, c): tube(m, 'leafDark', [(x, y, .04), (x, y, .27)], [.028, 0], 4); m.ball('#e8c13c', .022, at=(x, y - .02, .17), sides=5, rows=3)
+    for x, y, a in around(9, .43, 0, 180, (0, .02)): pole(m, (x, y, 0), (x, y, .2), .014)
+    P = [(x, y) for x, y, a in around(9, .43, 0, 180, (0, .02))]
+    for z in (.07, .13): tube(m, 'wood', [(x * (1.03 if (i + (z > .1)) % 2 else .97), y, z) for i, (x, y) in enumerate(P)], .013, 4)
+    with m.part('crow'):
+        pole(m, (0, -.27, 0), (0, -.27, .52), .02); pole(m, (-.2, -.27, .37), (.2, -.27, .39), .016); m.box('ochre', (.17, .08, .2), at=(0, -.27, .22), bevel=0, taper=.75)
+        for x in (-1, 1): m.box('ochre', (.12, .06, .07), at=(x * .12, -.27, .345), bevel=0); tube(m, 'thatch', [(x * .18, -.27, .38), (x * .25, -.27, .37)], [.02, .035], 4)
+        m.ball('thatch', .065, at=(0, -.27, .5), sides=7, rows=4); m.lathe('hideDark', [(.11, .53), (.105, .545), (.05, .55), (0, .66)], 7, at=(0, -.27, 0)); [m.box('dark', (.016, .01, .02), at=(x, -.335, .5), bevel=0) for x in (-.025, .025)]
+
+
+@building('corral', height=.24, stay=['front', 'skull'], drop=['bull'], rubble=3, budget=330, extra=lambda m: [skull(m, (.02, -.02, .03), .2, 15), tusk(m, (.08, -.02, .16), (.26, -.06, .2), .06, .03), tusk(m, (-.05, -.0, .16), (-.22, .02, .18), .06, .03)] + [hoop(m, 'bone', .1, .02, .025, at=(-.02, .16 + i * .07, .02), sides=6, a0=0, a1=180) for i in range(3)])
+def _(m):
+    patch(m, '#9a7a50', .44, .015, sides=13); n = 14
+    for i in range(n):
+        a = 360 * i / n - 90 + 360 / n / 2; x, y = math.cos(math.radians(a)) * .4, math.sin(math.radians(a)) * .4
+        with m.part('front' if i in (0, 13, 1, 12) else ''): tube(m, 'bone', [(x, y, 0), (x, y, .24)], [.026, .02], 5); m.ball('bone', .036, at=(x, y, .25), sides=5, rows=3)
+    P = [(math.cos(math.radians(a)) * .4, math.sin(math.radians(a)) * .4) for a in [-90 + 180 / n + 360 * i / n for i in range(n)]]
+    for z in (.09, .18): tube(m, 'bone', [(x, y, z + (i % 2) * .012) for i, (x, y) in enumerate(P)], .014, 4)
+    with m.part('bull'): bull(m, (-.02, .05, .015), .74, 48)
+    with m.part('skull'): m.box('wood', (.03, .03, .36), at=(-.1, -.41, 0), bevel=0); m.box('wood', (.03, .03, .36), at=(.1, -.41, 0), bevel=0)
+    m.cyl('#c9a55a', .07, .06, at=(.24, .2, .01), sides=7, top=.03)
+
+
+@building('palisade', height=.2, stay=['front'], fallen={'deck': dict(at=(.02, .06), rot=20, tilt=(24, 10), scale=.9)}, rubble=4, budget=300, wedges=4)
+def _(m):
+    patch(m, 'soil', .44); n = 22
+    for i in range(n):
+        a = -90 + 360 * (i + .5) / n
+        if i in (0, n - 1): continue
+        x, y = math.cos(math.radians(a)) * .4, math.sin(math.radians(a)) * .4; h = random.uniform(.31, .37)
+        with m.part('front' if i in (1, 2, 3, n - 2, n - 4) else ''): m.lathe(('wood', '#94592f', '#b57a45')[i % 3], [(.05, 0), (.046, h - .09), (0, h)], 6, at=(x, y, 0)); 
+    band(m, 'woodDark', .43, .02, .03, at=(0, 0, .17), a0=-66, a1=246, sides=16)
+    for x in (-.1, .1): m.box('woodDark', (.045, .045, .42), at=(x, -.4, 0), bevel=0); 
+    m.box('woodDark', (.29, .05, .045), at=(0, -.4, .38), bevel=0); skull(m, (0, -.42, .42), .11)
+    with m.part('deck'):
+        for x in (-.13, .13):
+            for y in (.02, .26): pole(m, (x * 1.25, y, 0), (x, y, .5), .02, 'woodDark')
+        m.box('wood', (.36, .34, .03), at=(0, .14, .5), bevel=0); [m.box('woodDark', (.36, .02, .05), at=(0, y, .57), bevel=0) for y in (-.02, .3)]; [m.box('woodDark', (.02, .02, .3), at=(x, y, .53), bevel=0) for x in (-.16, .16) for y in (-.02, .3)]
+        m.hip('thatch', (.46, .44, .2), at=(0, .14, .82), ridge=0)
+    [m.beam('wood', (x, -.18, 0), (x, .0, .5), .018, bevel=0) for x in (-.04, .04)]; [m.box('wood', (.1, .016, .016), at=(0, -.18 + .036 * i, .1 * i), bevel=0) for i in range(1, 5)]
+    flame(m, (.24, -.16, .02), .16, .045)
+
+
+HAND = [(-.1, 0), (.08, 0), (.12, .12), (.2, .2), (.17, .25), (.09, .2), (.11, .4), (.05, .41), (.035, .24), (.02, .46), (-.045, .46), (-.045, .24), (-.08, .42), (-.14, .4), (-.11, .22), (-.18, .32), (-.22, .28), (-.14, .12)]
+
+
+@building('chiefStone', height=.45, stay=['half'], fallen={'print': dict(at=(.14, -.12), rot=-14, tilt=(-30, 16), scale=.9, sink=.03)}, drop=['pelt'], rubble=5, budget=150)
+def _(m):
+    patch(m, 'grass', .44, .015)
+    with m.part('print'), m.move((0, -.02, 0), tilt=(-12, 0)):
+        O = [(-.32, 0), (-.36, .3), (-.28, .58), (-.08, .72), (.16, .7), (.33, .5), (.36, .22), (.3, 0)]; m.extrude('boulder', O, .3, at=(0, 0, 0), bevel=.05); face(m, 'ochre', [(x * 1.15, z * 1.1) for x, z in HAND], -.153, (.0, 0, .12))
+    with m.part('half'): rock(m, 'boulderDark', (.5, .36, .36), at=(-.1, .22, 0), sides=7)
+    with m.part('pelt'):
+        F = [(-.07, -.2), (-.2, -.24), (-.22, -.18), (-.12, -.1), (-.13, .08), (-.24, .14), (-.22, .21), (-.06, .18), (0, .28), (.06, .18), (.22, .21), (.24, .14), (.13, .08), (.12, -.1), (.22, -.18), (.2, -.24), (.07, -.2)]
+        m.extrude('#8b5a37', [(x * .95, y * .62) for x, y in F], .022, at=(0, -.31, .012), rot=0, flat=True); m.extrude('hide', [(x * .6, y * .42) for x, y in F], .006, at=(0, -.31, .034), flat=True)
+    for x in (-.37, .37): spear(m, (x, -.12, 0), (x * 1.02, -.08, .52)); m.box('ochre', (.09, .012, .1), at=(x * 1.02 + .045 * (1 if x < 0 else -1), -.1, .36), bevel=0)
+    rock(m, 'boulderDark', (.13, .12, .1), at=(.34, .22, 0)); flame(m, (-.29, -.31, .01), .14, .04)
+
+
+def antlers(m, at, s=1):
+    with m.move(at, scale=s):
+        for x in (-1, 1):
+            tube(m, 'bone', [(x * .04, 0, 0), (x * .16, 0, .14), (x * .22, -.02, .34), (x * .16, -.03, .5)], [.028, .024, .018, 0], 4)
+            for a, b in (((.16, .14), (.3, .2)), ((.21, .28), (.34, .38)), ((.1, .08), (.12, .26))): tube(m, 'bone', [(x * a[0], 0, a[1]), (x * b[0], -.04, b[1])], [.017, 0], 4)
+
+
+@building('shamanHut', height=.24, stay=['drum'], fallen={'deer': dict(at=(-.12, -.18), rot=-15, tilt=(-35, 0), sink=.03)}, rubble=3, budget=250)
+def _(m):
+    patch(m, 'soil', .43); G = '#5f6b45'
+    tube(m, G, [(-.05, .08, 0), (-.05, .08, .2), (0, .07, .42), (.09, .06, .64), (.17, .06, .82)], [.31, .29, .21, .11, .02], 9, jitter=.09)
+    for a in range(9): q = a * .7; pole(m, (-.05 + math.cos(q) * .32, .08 + math.sin(q) * .32, 0), (.12 + math.cos(q) * .07, .06 + math.sin(q) * .07, .72), .013)
+    with m.move((-.05, -.21, 0), tilt=(-10, 0)): face(m, 'dark', arch(.2, .28), -.02); face(m, 'glow:#b9f07a', arch(.13, .22), -.026)
+    with m.part('deer'): skull(m, (-.02, -.2, .36), .19, tilt=(-15, 0)); antlers(m, (-.02, -.19, .49), .72)
+    with m.part('drum'):
+        with m.move((.29, -.24, .16), rot=22, tilt=(-14, 0)): disc(m, 'hideDark', .165, .07, sides=12); disc(m, 'bone', .145, .008, at=(0, -.07, 0), sides=12); face(m, 'ochre', [(-.09, -.01), (0, -.09), (.09, -.01), (.03, -.01), (.03, .09), (-.03, .09), (-.03, -.01)], -.083); [m.ball('ochre', .018, at=(math.cos(a) * .115, -.078, math.sin(a) * .115), sides=5, rows=3) for a in (.6, 2.5)]
+    puffs(m, (.19, .06, .88), 3, .045, .09, (.035, 0), paint='#9fd6a0')
+    for x, y in ((-.36, -.2), (-.3, -.33)): tube(m, 'bone', [(x, y, 0), (x + .02, y, .22)], [.016, .01], 4); m.ball('ochre', .025, at=(x + .02, y, .23), sides=5, rows=3)
+    tube(m, 'wood', [(.12, -.36, .03), (.27, -.4, .03)], .012, 4); m.ball('hide', .032, at=(.12, -.36, .035), sides=6, rows=3)
+
+
+STARS = [(-.28, .1), (-.17, .24), (-.03, .2), (.08, .33), (.2, .44), (.27, .3), (.1, .1), (-.24, .47), (-.08, .5), (.26, .12)]
+
+
+@building('starMap', height=.4, fallen={'slab': dict(at=(.04, -.02), rot=12, tilt=(-14, 0), scale=.98, sink=.02, z=.03)}, rubble=4, budget=200)
+def _(m):
+    patch(m, 'grass', .44, .015)
+    with m.part('slab'), m.move((0, -.22, .1), tilt=(-36, 0)):
+        O = [(-.38, .02), (-.41, .36), (-.3, .62), (.1, .66), (.37, .56), (.41, .2), (.33, 0)]; m.extrude('#39506b', O, .11, at=(0, .06, 0), bevel=.025, jitter=.02); y = -.004
+        for a, b in ((0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (2, 6), (7, 8)): p, q = STARS[a], STARS[b]; m.beam('gold', (p[0], y, p[1]), (q[0], y, q[1]), .011, bevel=0)
+        for i, (x, z) in enumerate(STARS): r = .042 if i in (1, 3, 4) else .028; m.poly('glow:gold', [(x + math.cos(1.5708 + k * .7854) * (r if k % 2 == 0 else r * .45), y - .012, z + math.sin(1.5708 + k * .7854) * (r if k % 2 == 0 else r * .45)) for k in range(8)], [tuple(range(8))])
+    for x, y, s in ((-.27, .2, .3), (.26, .22, .32), (0, .3, .28)): rock(m, 'boulder', (s, s * .8, s * 1.15), at=(x, y, 0), sides=6, top=.7)
+    for x, y in ((-.36, -.26), (.38, -.24), (-.2, -.37)): rock(m, 'boulderDark', (.13, .11, .11), at=(x, y, 0), sides=5)
+    m.cyl('boulderDark', .05, .1, at=(.2, -.37, 0), sides=6); flame(m, (.2, -.37, .1), .13, .035)
+
+
 finish('public/models/era1.glb')

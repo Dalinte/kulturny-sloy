@@ -216,4 +216,150 @@ def _(m):
     m.lathe(C, [(.04, .28), (.04, .42), (.065, .43), (.05, .47), (0, .48)], 7, at=(-.19, .16, 0)); m.lathe(C, [(.04, .28), (.04, .4), (.065, .41), (.05, .45), (0, .46)], 7, at=(.2, .2, 0)); tube(m, 'metal:iron', [(.03, .08, .3), (.03, .08, .52), (.03, .0, .54)], .02, 6); m.cyl('metal:iron', .008, .3, at=(-.05, .2, .33), sides=4); lamp(m, (-.05, .2, .64), .018)
 
 
+# --- вторая волна -------------------------------------------------------------------------
+@building('megaBlock', height=.36, drop=['roof'], budget=330, wedges=4, rubble=6, extra=lambda m: [m.box('concrete', (.26, .2, .025), at=(.16, -.28, .05), rot=20, tilt=(18, 8), bevel=0), m.box('concrete', (.2, .16, .025), at=(-.1, -.33, .03), rot=-25, tilt=(-14, 0), bevel=0)])
+def _(m):
+    slab(m, .88, .86, .025)
+    for i, (x, y, w, d, h, c) in enumerate(((-.26, .2, .3, .28, 1.12, 'concrete'), (.06, .16, .28, .28, .84, '#c4cbc9'), (.31, .1, .22, .28, .56, 'concrete'))):
+        m.box(c, (w, d, h), at=(x, y, .02), bevel=0); n = round(h / .094); k = 4 if w > .25 else 3; f = y - d / 2
+        m.box(('teal', 'red', 'yellow')[i], (.03, d + .015, h), at=(x - w / 2 + .012, y, .02), bevel=0)
+        for r in range(n):
+            z = .05 + r * .094; m.poly('concreteDark', [(x - w / 2 + .03, f - .003, z - .012), (x + w / 2, f - .003, z - .012), (x + w / 2, f - .003, z), (x - w / 2 + .03, f - .003, z)], [(0, 1, 2, 3)])
+            for q in range(k): a = x - w / 2 + .05 + (w - .06) * q / k; m.poly('glow:glow' if random.random() < .52 else 'glassDark', [(a, f - .004, z + .012), (a + (w - .06) / k * .68, f - .004, z + .012), (a + (w - .06) / k * .68, f - .004, z + .062), (a, f - .004, z + .062)], [(0, 1, 2, 3)], jitter=.08)
+            for q in range(2): b = y - d * .3 + q * d * .4; m.poly('glow:glow' if random.random() < .4 else 'glassDark', [(x + w / 2 + .003, b, z + .012), (x + w / 2 + .003, b + d * .2, z + .012), (x + w / 2 + .003, b + d * .2, z + .062), (x + w / 2 + .003, b, z + .062)], [(0, 1, 2, 3)], toward=(1, 0, 0)) if (i == 2 or z > (.84, .56)[i]) else None
+        with m.part('roof'): m.box(CD, (w * .4, d * .4, .06), at=(x, y + .03, h + .02), bevel=0); m.cyl('metal:iron', .006, .13, at=(x + w * .25, y, h + .02), sides=4)
+    lamp(m, (-.185, .2, 1.28), .018); [m.tree(at=(x, y, .02), r=.06, height=.19) for x, y in ((-.35, -.18), (-.02, -.26), (.36, -.22))]; m.box('grass', (.5, .16, .012), at=(-.1, -.28, .022), bevel=0); car(m, (.24, -.33, .025), 'yellow', 70, .85); car(m, (-.2, -.38, .025), 'red', 90, .85)
+
+
+@building('dam', height=.34, drop=['jet', 'lake'], budget=300, wedges=5, rubble=6, extra=lambda m: [m.box('concrete', (.16, .12, .1), at=(-.05, -.2, .02), rot=30, tilt=(20, 0), bevel=0), m.box('concrete', (.12, .1, .08), at=(.12, -.28, .01), rot=-20, tilt=(0, 20), bevel=0)])
+def _(m):
+    m.box('#7d8a6a', (.9, .88, .02), bevel=0); n = 10; H = .66; c = (0, -.42)   # стена выгнута к водохранилищу
+    A = [math.radians(138 - 96 * i / n) for i in range(n + 1)]; v = []
+    for a in A:
+        for r, z in ((.62, .02), (.72, H), (.8, H), (.8, .02)): v.append((c[0] + math.cos(a) * r * .8, c[1] + math.sin(a) * r, z))
+    m.poly('concrete', v, [(4 * i + p, 4 * i + (p + 1) % 4, 4 * (i + 1) + (p + 1) % 4, 4 * (i + 1) + p) for i in range(n) for p in range(4)] + [(0, 1, 2, 3), tuple(4 * n + p for p in range(4))], jitter=.03)
+    for i in range(n + 1): x, y = c[0] + math.cos(A[i]) * .715 * .8, c[1] + math.sin(A[i]) * .715; m.box(CD, (.03, .03, .035), at=(x, y, H), bevel=0); m.beam(CD, (c[0] + math.cos(A[i]) * .612 * .8, c[1] + math.sin(A[i]) * .612, .02), (c[0] + math.cos(A[i]) * .712 * .8, c[1] + math.sin(A[i]) * .712, H), .02, bevel=0) if i % 2 == 0 else None
+    with m.part('lake'): m.poly('water', [(c[0] + math.cos(a) * .79 * .8, c[1] + math.sin(a) * .79, H - .07) for a in A] + [(.44, .44, H - .07), (-.44, .44, H - .07)], [tuple(range(n + 3))], toward=(0, 0, 1)); m.poly('#4f7f93', [(-.44, .44, .02), (.44, .44, .02), (.44, .44, H - .07), (-.44, .44, H - .07)], [(0, 1, 2, 3)], toward=(0, 1, 0))
+    for s in (-1, 1): rock(m, '#8a8278', (.24, .5, .74), at=(s * .37, .2, 0), sides=7, top=.8); rock(m, '#7a736a', (.18, .3, .34), at=(s * .38, -.12, 0), sides=6); m.tree(at=(s * .36, -.12, .3), r=.06, height=.2, kind='pine')
+    with m.part('jet'):
+        for x in (-.13, 0, .13): tube(m, 'white', [(x, .22, .46), (x * 1.05, .12, .42), (x * 1.1, .02, .26), (x * 1.15, -.06, .04)], [.034, .042, .05, .07], 6, smooth=True)
+        for i in range(8): m.ball('white', random.uniform(.035, .055), at=(-.2 + i * .057, -.09 - (i % 2) * .05, .04), sides=6, rows=3)
+    m.poly('water', [(-.28, .1, .026), (.28, .1, .026), (.2, -.2, .026), (.26, -.44, .026), (-.2, -.44, .026), (-.26, -.2, .026)], [tuple(range(6))], toward=(0, 0, 1)); [m.box('dark', (.06, .03, .05), at=(x, .235, .43), bevel=0) for x in (-.13, 0, .13)]
+    m.box('white', (.15, .12, .1), at=(.3, -.32, .02), bevel=0); m.box('teal', (.17, .14, .02), at=(.3, -.32, .12), bevel=0); wins(m, 2, .265, .335, -.381, .05, (.04, .045), frame='white')
+
+
+def tractor(m, at, s=1, rot=0, c='#4f9e3c'):
+    with m.move(at, rot, scale=s):
+        m.box(c, (.15, .26, .11), at=(0, -.1, .1), bevel=.01); m.box('dark', (.11, .01, .07), at=(0, -.235, .12), bevel=0); m.box(c, (.17, .16, .07), at=(0, .1, .1), bevel=0); m.box('glassDark', (.15, .14, .13), at=(0, .09, .17), bevel=0, taper=.9); m.box(c, (.18, .18, .025), at=(0, .09, .3), bevel=0); m.cyl('metal:iron', .012, .13, at=(.05, -.12, .2), sides=5); [m.ball('glow:glow', .016, at=(x, -.235, .18), sides=5, rows=3) for x in (-.05, .05)]
+        for x in (-1, 1):
+            m.lathe('dark', [(.105, -.03), (.105, .03)], 10, at=(x * .125, .11, .105), tilt=(0, 90)); m.lathe('yellow', [(.055, -.035), (.055, .035)], 8, at=(x * .125, .11, .105), tilt=(0, 90)); m.lathe('dark', [(.06, -.02), (.06, .02)], 9, at=(x * .1, -.16, .06), tilt=(0, 90)); m.lathe('yellow', [(.03, -.025), (.03, .025)], 7, at=(x * .1, -.16, .06), tilt=(0, 90))
+
+
+@building('agroComplex', height=.2, stay=['tractor'], drop=['glass'], budget=70, rubble=0, wedges=3, extra=lambda m: [hoop(m, 'white', .15, .014, .016, at=(x, y, .02), sides=7, a0=a, a1=b) for x, y, a, b in ((-.27, .3, 0, 120), (.05, .2, 0, 80))] + [m.ball('leaf', .06, at=(x, y, .05), sides=5, rows=3) for x, y in ((-.24, .12), (.08, .32))])
+def _(m):
+    m.box('#8a6a45', (.88, .86, .02), bevel=0); N = 6
+    for i, x in enumerate((-.28, .05)):
+        R_ = .155; m.box('white', (R_ * 2 + .02, .66, .05), at=(x, .1, .015), bevel=0); m.box('leafDark', (R_ * 1.7, .62, .06), at=(x, .1, .02), bevel=0)
+        with m.part('glass'):
+            for k in range(N):
+                a, b = (math.pi * (k + q) / N for q in (0, 1)); top = 1 < k < 4
+                for j in range(4):
+                    if top and j % 2 == 0: continue
+                    y0 = -.23 + j * .165; m.poly('glass:#bfeee6' if (j + k) % 3 else 'glow:#ffe9b0', [(x + math.cos(q) * R_, y, .06 + math.sin(q) * R_ * 1.25) for q, y in ((a, y0), (b, y0), (b, y0 + .165), (a, y0 + .165))], [(0, 1, 2, 3)], toward=(math.cos((a + b) / 2), 0, math.sin((a + b) / 2)))
+            for y in (-.23, .1, .43): tube(m, 'white', [(x + math.cos(math.pi * k / N) * R_, y, .06 + math.sin(math.pi * k / N) * R_ * 1.25) for k in range(N + 1)], .01, 3)
+            m.poly('glow:glow', [(x + math.cos(math.pi * k / N) * R_ * .96, -.226, .06 + math.sin(math.pi * k / N) * R_ * 1.2) for k in range(N + 1)], [tuple(range(N + 1))]); m.box('white', (.09, .012, .15), at=(x, -.232, .03), bevel=0)
+        for j in range(6): m.ball(('leaf', 'red')[j % 3 == 2], .045, at=(x + (-1) ** j * .05, -.12 + j * .09, .1), sides=5, rows=3)
+    m.cyl('metal:steel', .1, .4, at=(.33, .28, .02), sides=10); m.lathe('teal', [(.108, .42), (.0, .52)], 10, at=(.33, .28, 0)); m.lathe('teal', [(.1, .2), (.105, .215), (.1, .23)], 10, at=(.33, .28, 0), open=True)
+    with m.part('tractor'): tractor(m, (.25, -.2, .02), 1.0, -28)
+    for i in range(3):
+      with m.part('glass'): m.box('#6b4f33', (.5, .03, .02), at=(-.17, -.3 - i * .055, .018), bevel=0); [m.ball('leaf', .02, at=(-.38 + k * .085, -.3 - i * .055, .045), sides=4, rows=3) for k in range(6)]
+
+
+@building('seedVault', height=.3, stay=['door'], budget=230, rubble=4, wedges=4, extra=lambda m: [tube(m, 'leafDark', [(x, y, .02), (x + .01, y, .1), (x + d, y, h)], [.012, .01, .006], 4) or m.ball('leaf', .04, at=(x + d, y, h), sides=6, rows=3, squash=.6) for x, y, d, h in ((-.12, -.36, .03, .2), (.14, -.38, -.02, .16), (.26, -.28, .04, .24))])
+def _(m):
+    S = '#eef3f5'; m.lathe(S, [(.45, 0), (.43, .03)], 12)
+    rock(m, '#7f858a', (.84, .56, .46), at=(0, .16, 0), sides=8, top=.65); rock(m, '#8d9398', (.4, .36, .34), at=(-.27, .02, 0), sides=6); rock(m, '#757b80', (.36, .34, .3), at=(.29, .04, 0), sides=6)
+    for x, y, z, r in ((-.02, .2, .42, .24), (-.28, .04, .3, .14), (.3, .06, .27, .13)): m.ball(S, r, at=(x, y, z), sides=8, rows=3, squash=.34)
+    with m.part('door'):
+        W = .13; P = [(-.4, 0), (.14, 0), (.14, .56), (-.4, .68)]   # клин: профиль (y, z), острый нос вперёд
+        v = [(s * W, y, z) for s in (-1, 1) for y, z in P]; m.poly('concrete', v, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], bevel=.012)
+        for s in (-1, 1): m.box(CD, (.012, .5, .02), at=(s * (W + .004), -.13, .3), bevel=0)
+        m.poly('glow:ice', [(-.1, -.405, .36), (.1, -.405, .36), (.1, -.405, .63), (-.1, -.405, .63)], [(0, 1, 2, 3)], jitter=.0)
+        for i in range(3): m.beam('glow:white', (-.1 + i * .05, -.41, .37), (-.0 + i * .05, -.41, .62), .012, bevel=0)
+        m.poly('glow:teal', [(-.09, -.38, .686), (.09, -.38, .686), (.09, -.15, .634), (-.09, -.15, .634)], [(0, 1, 2, 3)], toward=(0, 0, 1)); m.box('metal:steel', (.18, .02, .28), at=(0, -.405, .02), bevel=0); m.box('glow:#c9fff2', (.13, .012, .22), at=(0, -.418, .03), bevel=0); m.box('metal:iron', (.012, .014, .22), at=(0, -.424, .03), bevel=0)
+        m.poly('leaf', [(0, -.428, .15), (.035, -.428, .19), (.03, -.428, .23), (0, -.428, .21), (-.03, -.428, .23), (-.035, -.428, .19)], [tuple(range(6))])
+    for x in (-.2, .2): m.cyl('metal:iron', .008, .14, at=(x, -.36, .02), sides=4); m.ball('glow:ice', .024, at=(x, -.36, .17), sides=5, rows=3)
+
+
+@building('missileBase', height=.24, stay=['one'], drop=['two'], budget=230, rubble=3, wedges=4, extra=lambda m: [m.lathe('white', [(.06, 0), (.06, .2)], 9, at=(.12, -.26, .07), rot=30, tilt=(90, 0)), m.lathe('red', [(.055, 0), (0, .12)], 8, at=(-.18, -.32, .0))])
+def _(m):
+    m.box('#7f8a78', (.88, .86, .03), bevel=0); G = '#5f7050'
+    for i in range(9): m.box('yellow' if i % 2 else 'dark', (.09, .03, .006), at=(-.38 + i * .095, -.41, .03), bevel=0)
+    m.box(G, (.66, .6, .07), at=(.0, .05, .07), bevel=0)
+    for x in (-.24, 0, .24):
+        for y in (-.27, .37): m.lathe('dark', [(.07, -.03), (.07, .03)], 9, at=(x, y, .08), tilt=(90, 0)); m.lathe(G, [(.035, -.036), (.035, .036)], 7, at=(x, y, .08), tilt=(90, 0))
+    m.cyl('metal:iron', .16, .05, at=(-.05, .05, .14), sides=10); [m.beam(G, (.14, y, .14), (.1, y, .5), .05, bevel=0) for y in (-.13, .23)]
+    for i, y in enumerate((-.16, .05, .26)):
+        with m.part('one' if i == 0 else 'two'), m.move((-.3, y, .2), tilt=(0, 50)):
+            m.box(G, (.03, .13, .66), at=(.09, 0, 0), bevel=0)
+            m.lathe('white', [(.055, -.02), (.075, .02), (.075, .62), (.06, .74), (.03, .85), (0, .92)], 10); m.lathe('red', [(.0765, .56), (.079, .57), (.079, .61), (.0765, .62)], 10, open=True); m.lathe('red', [(.043, .815), (.0315, .85), (0, .925)], 8); m.cyl('dark', .045, .03, at=(0, 0, -.04), sides=8)
+            for a in (0, 90, 180, 270):
+                with m.move(rot=a + 45): m.poly('red', [(.07, -.008, .0), (.15, -.008, -.03), (.15, -.008, .06), (.07, -.008, .17), (.07, .008, .0), (.15, .008, -.03), (.15, .008, .06), (.07, .008, .17)], [(0, 1, 2, 3), (7, 6, 5, 4), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6)])
+    m.box(C, (.16, .14, .12), at=(-.34, -.33, .03), bevel=0); m.box('glow:glow', (.1, .01, .04), at=(-.34, -.402, .08), bevel=0); m.cyl('metal:iron', .008, .24, at=(-.39, -.3, .15), sides=4); lamp(m, (-.39, -.3, .4), .022); lamp(m, (.38, -.36, .06), .02); lamp(m, (.38, .38, .06), .02)
+
+
+def tank(m, at, s=1, rot=0):
+    G, D = '#6f7f4a', '#55633a'
+    with m.move(at, rot, scale=s):
+        for x in (-.12, .12): m.extrude('dark', [(-.24, .06), (-.18, 0), (.18, 0), (.24, .06), (.2, .11), (-.2, .11)], .085, at=(x, 0, 0), rot=90); [m.lathe('metal:iron', [(.035, -.048), (.035, .048)], 7, at=(x, y, .05), tilt=(0, 90)) for y in (-.13, 0, .13)]
+        m.box(G, (.2, .44, .08), at=(0, 0, .09), bevel=0, taper=(1.3, .9)); m.lathe(D, [(.13, .17), (.12, .25), (.07, .27)], 9, at=(0, .03, 0)); tube(m, G, [(0, -.07, .215), (0, -.42, .235)], [.026, .02], 7); tube(m, D, [(0, -.38, .234), (0, -.43, .236)], .03, 7); m.poly('gold', [(math.cos(1.5708 + i * .6283) * (.05 if i % 2 == 0 else .02), -.02 + math.sin(1.5708 + i * .6283) * (.05 if i % 2 == 0 else .02), .275) for i in range(10)], [tuple(range(10))], toward=(0, 0, 1))
+
+
+@building('paradeSquare', height=.24, stay=['tank'], drop=['flags'], budget=200, rubble=4, wedges=4, extra=lambda m: m.poly('red', [(-.38, -.02, .03), (-.12, .04, .06), (-.08, -.12, .03), (-.22, -.1, .08), (-.36, -.2, .03)], [(0, 1, 3), (1, 2, 3), (2, 4, 3), (4, 0, 3)], toward=(0, -.2, 1)))
+def _(m):
+    m.box('#b9b2ab', (.9, .88, .02), bevel=0); [m.box('#a49c95', (.9, .008, .003), at=(0, -.36 + i * .12, .02), bevel=0) for i in range(4)]
+    for i, (w, d, h) in enumerate(((.8, .3, .13), (.62, .22, .13), (.4, .14, .1))): m.box(('stone', '#a8443a', 'stone')[i], (w, d, h), at=(0, .24 + i * .03, .02 + (0, .13, .26)[i]), bevel=0); m.box('#6f2822', (w + .02, d + .02, .018), at=(0, .24 + i * .03, .02 + (.13, .26, .36)[i] - .012), bevel=0)
+    m.box('#6f2822', (.12, .05, .07), at=(0, .22, .38), bevel=0); m.steps('stone', .12, 4, .03, .035, at=(0, .095, .02))
+    with m.part('flags'):
+        for x, h in ((-.33, .86), (0, 1.1), (.33, .86)):
+            m.box('#6f2822', (.03, .03, h), at=(x, .385, .02), bevel=0); m.box('red', (.2, .02, h * .62), at=(x, .37, h * .36), bevel=0); m.box('gold', (.22, .03, .02), at=(x, .372, h * .98), bevel=0); m.ball('metal:gold', .026, at=(x, .385, h + .04), sides=6, rows=3); r = .075 if x == 0 else .055
+            m.poly('gold', [(x + math.cos(1.5708 + i * .6283) * (r if i % 2 == 0 else r * .42), .357, h * .76 + math.sin(1.5708 + i * .6283) * (r if i % 2 == 0 else r * .42)) for i in range(10)], [tuple(range(10))])
+    with m.part('tank'): tank(m, (.03, -.13, .02), .95, -42)
+    for x in (-.4, .4): m.cyl('metal:iron', .012, .3, at=(x, -.36, .02), sides=5); [m.ball('glow:#fff0c8', .028, at=(x + q, -.36, .33), sides=6, rows=3) for q in (-.04, .04)]; m.box('metal:iron', (.09, .012, .012), at=(x, -.36, .3), bevel=0)
+    [m.ball('red', .03, at=(x, .08, .05), sides=5, rows=3) for x in (-.3, -.22, .22, .3)]; [m.box('leafDark', (.2, .06, .03), at=(x, .08, .02), bevel=0) for x in (-.26, .26)]
+
+
+@building('computeCenter', height=.3, fallen={'dish': dict(at=(.2, -.22), rot=-20, tilt=(12, 18), scale=1.0, sink=.02)}, budget=260, rubble=4, wedges=4, extra=lambda m: [tube(m, c, [(x, -.1, .16), (x + .03, -.2, .1), (x + d, -.34, .03), (x + d * 1.6, -.4, .03)], .009, 4) for x, d, c in ((-.2, -.05, 'red'), (-.1, .04, 'teal'), (-.02, -.06, 'yellow'), (-.28, -.04, '#2f6fa8'))])
+def _(m):
+    slab(m, .88, .86, .025); B = '#20262c'; m.box(CD, (.66, .6, .04), at=(-.09, .11, .02), bevel=0); m.box(B, (.58, .54, .56), at=(-.09, .11, .06), bevel=.012, jitter=.01)
+    f, T = .11 - .27, 'glow:#3fe0d0'
+    for r in range(6):
+        for q in range(7):
+            if random.random() < .72: x = -.09 - .24 + q * .08; z = .12 + r * .078; w = random.choice((.02, .045, .06)); m.poly(T if random.random() < .85 else 'glow:#ffc766', [(x - w / 2, f - .003, z), (x + w / 2, f - .003, z), (x + w / 2, f - .003, z + .02), (x - w / 2, f - .003, z + .02)], [(0, 1, 2, 3)])
+            if random.random() < .5: y = -.1 + q * .068; z = .12 + r * .078; m.poly(T, [(.203, y, z), (.203, y + .04, z), (.203, y + .04, z + .02), (.203, y, z + .02)], [(0, 1, 2, 3)], toward=(1, 0, 0))
+    for a, b in (((-.38, -.16), (.2, -.16)), ((.2, -.16), (.2, .38)), ((.2, .38), (-.38, .38)), ((-.38, .38), (-.38, -.16))): m.beam(T, (*a, .628), (*b, .628), .014, bevel=0)
+    for x in (-.24, .02): m.box('metal:iron', (.14, .16, .05), at=(x, .26, .62), bevel=0); m.cyl('dark', .05, .01, at=(x, .26, .67), sides=8)
+    with m.part('dish'):
+        m.lathe('metal:iron', [(.05, 0), (.03, .12)], 7, at=(-.06, .05, .62))
+        with m.move((-.06, .05, .82), rot=18, tilt=(48, 0)): m.lathe('white', [(0, -.09), (.1, -.065), (.18, -.01), (.23, .05), (.215, .055), (.165, 0), (.09, -.05), (0, -.07)], 12); m.cyl('metal:iron', .008, .15, at=(0, 0, -.07), sides=4); m.ball('glow:red', .026, at=(0, 0, .09), sides=6, rows=3); [m.beam('metal:iron', (math.cos(a) * .18, math.sin(a) * .18, .01), (0, 0, .08), .008, bevel=0) for a in (0, 2.1, 4.2)]
+    m.box('white', (.18, .16, .14), at=(.33, -.28, .02), bevel=0); m.box('teal', (.2, .18, .02), at=(.33, -.28, .16), bevel=0); face(m, 'glow:glow', [(-.04, 0), (.04, 0), (.04, .09), (-.04, .09)], -.362, (.33, 0, .03)); tube(m, 'metal:steel', [(.33, -.2, .1), (.33, .0, .1), (.2, .05, .1)], .022, 6); m.tree(at=(-.34, -.33, .02), r=.05, height=.16)
+
+
+@building('collider', height=.24, stay=['core'], budget=160, rubble=0, wedges=4, floor=.02, mound=.3)
+def _(m):
+    m.box('grass', (.9, .88, .02), bevel=0); n = 20; R_ = .355; c = (0, .06); band(m, CD, .27, .17, .03, at=(*c, .01), sides=20)
+    def ring(r, z, i0, i1, paint, k=n): return tube(m, paint, [(c[0] + math.cos(2 * math.pi * i / k) * R_, c[1] + math.sin(2 * math.pi * i / k) * R_, z) for i in range(i0, i1 + 1)], r, 6)
+    for i in range(5): ring(.062, .11, i * 4, i * 4 + 4, ('#3f78b0', 'metal:steel')[i % 2] if i < 4 else '#3f78b0')
+    for x, y, a in around(10, R_, 0, 324, c):
+        with m.move((x, y, .11), rot=a + 90): m.lathe('metal:gold', [(.075, -.016), (.075, .016)], 6, tilt=(90, 0)) if y > -.18 else None
+    with m.part('core'):
+        with m.move((0, -.26, .2)):
+            m.lathe('white', [(.17, -.19), (.18, -.17), (.18, .17), (.17, .19)], 12, tilt=(0, 90)); [m.lathe('red', [(.182, q - .015), (.187, q), (.182, q + .015)], 12, tilt=(0, 90), open=True) for q in (-.1, .1)]
+            for s in (-1, 1): [m.lathe(p, [(r, 0), (r, .008 + k * .006)], 12 if k < 2 else 8, at=(s * .19 if s > 0 else s * .19 - .008 - k * .006, 0, 0), tilt=(0, 90)) for k, (r, p) in enumerate(((.15, 'metal:gold'), (.115, 'red'), (.08, 'metal:gold'), (.045, 'glow:ice')))]
+            face(m, 'glow:ice', [(-.12, -.03), (.12, -.03), (.12, .03), (-.12, .03)], -.186)
+        for x in (-.12, .12): m.box('metal:iron', (.05, .3, .08), at=(x, -.26, .01), bevel=0)
+    m.cyl('white', .13, .14, at=(*c, .02), sides=12); m.dome('teal', .135, at=(*c, .16), sides=12, rows=3, squash=.7); m.cyl('metal:iron', .007, .16, at=(*c, .25), sides=4); lamp(m, (*c, .42), .02); [m.beam('metal:steel', (c[0] + math.cos(a) * .12, c[1] + math.sin(a) * .12, .09), (c[0] + math.cos(a) * .3, c[1] + math.sin(a) * .3, .1), .03, bevel=0) for a in (.5, 2.64)]
+    [m.tree(at=(x, y, .02), r=.05, height=.16) for x, y in ((-.39, -.36), (.39, -.36))]
+
+
 finish('public/models/era5.glb')

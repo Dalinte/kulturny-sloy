@@ -1,6 +1,10 @@
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from parts import *
 begin(3)
+
+# КРЫЛЬЯ МЕЛЬНИЦЫ. Узел windmill_sails стоит отдельно, центр вращения у него в начале координат, лицом на перед.
+# В Three.js: sails.position.set(0, 0.78, 0.2) внутри мельницы, крутить sails.rotation.z. Размах 1.0.
+HUB = (0, -.2, .78)   # то же место в осях Blender
 SHINGLE = '#96603f'
 
 
@@ -23,8 +27,7 @@ def _(m):
     for x in (-.1, .1): win(m, (x, -.092, .62), (.045, .08), arched=True, frame='castleDark')
 
 
-@building('windmill', height=.24, fallen={'sails': dict(at=(.0, -.12), z=.1, rot=12, tilt=(-62, 0), scale=.78, sink=.02)}, drop=['cap', 'deck'], budget=300)
-def _(m):
+def mill(m, sails=True):
     m.lathe('castle', [(.31, 0), (.29, .16)], 8, turn=.5, bevel=.01); m.lathe('wood', [(.265, .16), (.17, .72)], 8, turn=.5)
     for i, a in m.ring(8, 0, 22.5): m.beam('timber', (0, -.27, .16), (0, -.172, .73), .024, bevel=0)
     with m.part('deck'):
@@ -32,8 +35,21 @@ def _(m):
         for i, a in m.ring(8, .34, 22.5): m.box('timber', (.018, .018, .08), at=(0, 0, .22), bevel=0)
     with m.part('cap'): m.lathe('bordeaux', [(.23, .7), (.2, .76), (.12, .9), (0, .98)], 8, turn=.5)
     m.door(at=(0, -.285, 0), size=(.12, .15)); win(m, (0, -.232, .32), (.07, .1), frame='timber', arched=True); win(m, (0, -.2, .52), (.055, .08), frame='timber', arched=True)
-    with m.part('sails'): m.sails(at=(0, -.2, .78), r=.5, width=.16, turn=22, wood='timber')
+    if sails:
+        with m.part('sails'), m.move(HUB): wings(m)
     for x, y in ((.3, -.26), (.37, -.18)): m.lathe('cloth', [(.05, 0), (.06, .05), (.025, .1), (.035, .12)], 6, at=(x, y, 0))
+
+
+def wings(m): m.sails(r=.5, width=.16, turn=22, wood='timber')
+
+
+# Руина помнит мельницу с крыльями, а в игру идут два узла: windmill и windmill_sails.
+building('windmill', height=.24, fallen={'sails': dict(at=(.0, -.12), z=.1, rot=12, tilt=(-62, 0), scale=.78, sink=.02)}, drop=['cap', 'deck'], budget=300)(mill)
+full = next(o for o in K.MODELS if o.name == 'windmill')
+if os.environ.get('CARD'): full.name = 'windmill_card'; K.export('public/models/zz_card.glb', ['windmill_card'])
+K.drop(full)
+thing('windmill')(lambda m: mill(m, False))
+thing('windmill_sails', ground=False)(wings)
 
 
 GREEN = '#7bdc4a'
@@ -211,6 +227,156 @@ def _(m):
     with m.part('high'): skull(m, (0, -.24, .43), .2)
     with m.part('steeple'): m.box(W, (.13, .13, .16), at=(0, .3, .6), bevel=0); m.lathe('slateDark', [(.12, .76), (0, 1.0)], 4, at=(0, .3, 0), turn=.5); cross(m, (0, .3, .97), .08, 'bone'); face(m, 'glow:glow', arch(.06, .1), .232, (0, 0, .63))
     for x in (-.33, .33): m.lathe('bone', [(.03, .03), (.025, .1)], 6, at=(x, -.36, 0)); flame(m, (x, -.36, .1), .1, .028)
+
+
+# --- вторая волна -------------------------------------------------------------------------
+@building('gatehouse', height=.33, stay=['gate'], drop=['roofs'], budget=230, wedges=4, rubble=4, extra=lambda m: [m.box('castleDark', (.1, .06, .05), at=(x, -.13, z), bevel=0) for x, z in ((-.1, .02), (.02, .02), (-.04, .075), (.09, .075), (-.09, .13), (.03, .13))])
+def _(m):
+    m.box('#8f8674', (.2, .88, .02), bevel=0); [m.box('castleDark', (.18, .02, .006), at=(0, -.38 + i * .15, .02), bevel=0) for i in range(6)]
+    for x in (-.255, .255):
+        m.lathe('castleDark', [(.2, 0), (.18, .1)], 12, at=(x, 0, 0)); m.lathe('castle', [(.175, .1), (.165, .56), (.2, .63), (.2, .7)], 12, at=(x, 0, 0))
+        with m.part('roofs'): m.lathe('slate', [(.225, .69), (.18, .77), (0, 1.12)], 12, at=(x, 0, 0)); m.cyl('woodDark', .008, .14, at=(x, 0, 1.1), sides=4); m.poly('banner', [(x, 0, 1.15), (x + .12, 0, 1.185), (x, 0, 1.22), (x, .01, 1.15), (x + .12, .01, 1.185), (x, .01, 1.22)], [(0, 1, 2), (5, 4, 3), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+        win(m, (x, -.17, .42), (.045, .12), arched=True, frame='castleDark'); win(m, (x, -.18, .2), (.045, .1), arched=True, frame='castleDark')
+    with m.part('gate'): m.extrude('castle', [(-.14, .3), (-.13, 0), (-.105, 0)] + arch(.21, .34, 6)[1:-1] + [(.105, 0), (.13, 0), (.14, .3)] + [(.14, .4), (-.14, .4)], .24)
+    with m.part('roofs'): m.box('castle', (.26, .26, .16), at=(0, 0, .4), bevel=0); m.box('castleDark', (.28, .3, .03), at=(0, 0, .54), bevel=0); [m.box('castle', (.055, .05, .06), at=(q, -.125, .57), bevel=0) for q in (-.09, 0, .09)]; m.banner('banner', at=(0, -.142, .4), size=(.12, .15))
+    for x in (-.075, -.025, .025, .075): m.box('metal:iron', (.014, .014, .2), at=(x, -.1, .17), bevel=0); m.lathe('metal:iron', [(0, .13), (.012, .17)], 4, at=(x, -.1, 0))
+    for z in (.2, .27): m.box('metal:iron', (.18, .012, .014), at=(0, -.1, z), bevel=0)
+    for x in (-.14, .14): m.box('woodDark', (.02, .02, .1), at=(x, -.2, .24), bevel=0); flame(m, (x, -.2, .33), .1, .028)
+
+
+@building('masonsLodge', height=.26, stay=['block', 'work'], fallen={'crane': dict(at=(.05, -.02), rot=62, tilt=(78, 0), scale=.8, z=.06)}, drop=['roof'], budget=220, wedges=4, rubble=5)
+def _(m):
+    patch(m, 'castleDark', .45, .015, sides=13); m.box('castle', (.46, .42, .32), at=(-.17, .16, 0), bevel=0)
+    for i in range(7): m.box(('castleDark', '#cbc6b5')[i % 2], (.09, .43, .04), at=(-.36 + (i % 4) * .125, .158, .05 + (i * 3 % 5) * .055), bevel=0)
+    with m.part('roof'): m.gable('#6f7d62', (.56, .54, .26), at=(-.17, .16, .32), wall='castle'); m.chimney(at=(-.33, .25, .42), size=(.09, .09, .24), paint='castle')
+    face(m, 'castleDark', arch(.17, .25), -.056, (-.24, 0, 0)); face(m, 'glow:glow', arch(.12, .2), -.062, (-.24, 0, 0)); win(m, (-.05, -.05, .1), (.08, .12), arched=True, frame='castleDark')
+    with m.move((-.17, -.07, .27)): m.beam('metal:gold', (-.06, 0, 0), (0, 0, .09), .016, bevel=0); m.beam('metal:gold', (.06, 0, 0), (0, 0, .09), .016, bevel=0)
+    with m.part('crane'):
+        m.box('wood', (.06, .06, .86), at=(.2, .1, 0), bevel=0); m.beam('wood', (.12, .16, .72), (.38, -.2, .96), .045, bevel=0); m.beam('woodDark', (.2, .1, .48), (.3, -.08, .84), .03, bevel=0)
+        for q in (-1, 1): m.beam('woodDark', (.2 + q * .15, .1, 0), (.2, .1, .22), .03, bevel=0)
+        with m.move((.2, .02, .3), rot=0): hoop(m, 'wood', .09, .025, .03, sides=9); [m.beam('wood', (-.1 * math.cos(a), 0, -.1 * math.sin(a)), (.1 * math.cos(a), 0, .1 * math.sin(a)), .014, bevel=0) for a in (.3, 1.35, 2.4)]
+    m.beam('thatch', (.36, -.17, .94), (.36, -.17, .55), .012, bevel=0); m.beam('thatch', (.2, .0, .39), (.36, -.17, .94), .01, bevel=0)
+    with m.part('block'): m.box('#d6d0be', (.18, .17, .16), at=(.33, -.17, .36), bevel=.015); m.box('thatch', (.19, .02, .17), at=(.33, -.17, .356), bevel=0)
+    with m.part('work'):
+        m.box('#d6d0be', (.17, .13, .11), at=(-.05, -.33, 0), bevel=.01); m.box('#c8c2b0', (.15, .13, .1), at=(.13, -.34, 0), rot=8, bevel=.01); m.box('#d6d0be', (.14, .12, .09), at=(.03, -.33, .11), rot=-6, bevel=.01); m.cyl('#d6d0be', .05, .2, at=(-.33, -.26, 0), sides=8); m.box('#d6d0be', (.13, .13, .04), at=(-.33, -.26, .2), bevel=0)
+
+
+def skep(m, at, r, h=1.15):
+    """Соломенный улей из витков."""
+    x, y, z = at; n = 4; p = []
+    for i in range(n): q = math.cos(1.45 * i / n); p += [(r * q * .96, h * r * i / n), (r * math.cos(1.45 * (i + .5) / n) * 1.05, h * r * (i + .5) / n)]
+    m.lathe('thatch', p + [(0, h * r)], 8, at=at, jitter=.08); face(m, 'dark', arch(r * .42, r * .36, 4), -r * 1.03, at); m.ball('woodDark', r * .1, at=(x, y, z + h * r), sides=5, rows=3)
+
+
+@building('apiary', height=.2, stay=['one', 'two'], fallen={'three': dict(at=(.22, -.12), rot=40, tilt=(95, 0), sink=.03)}, rubble=0, budget=20, mound=.38)
+def _(m):
+    patch(m, 'grass', .45, .015, sides=14)
+    for (x, y, r), p in zip(((-.02, .17, .2), (-.27, -.08, .15), (.25, -.05, .15), (.31, .27, .115), (-.31, .27, .115)), ('one', 'two', 'three', '', '')):
+        with m.part(p): m.box('wood', (r * 1.9, r * 1.8, .03), at=(x, y, .07), bevel=0); m.box('woodDark', (r * 1.3, r * 1.2, .07), at=(x, y, 0), bevel=0); skep(m, (x, y, .1), r)
+    F = ('lilac', 'banner', '#f2d24b', 'white', '#e88ab8')
+    for i in range(13): a = i * 2.4; r = .1 + .055 * math.sqrt(i) * 1.3; x, y = math.cos(a) * r * 1.1, -.27 + math.sin(a) * r * .42; m.lathe(F[i % 5], [(0, .01), (.03, .06), (0, .085)], 5, at=(x, y, 0))
+    for x, y, z in ((-.1, -.1, .36), (.12, -.14, .3), (.02, -.05, .47), (-.33, -.22, .34), (.33, -.2, .36)): m.ball('glow:#ffd23c', .017, at=(x, y, z), sides=5, rows=3); m.box('white', (.045, .012, .004), at=(x, y, z + .012), bevel=0)
+
+
+@building('manor', height=.24, stay=['front'], drop=['roof'], budget=230, wedges=4, rubble=5, floor=.02)
+def _(m):
+    m.box('grass', (.88, .86, .02), bevel=0); W = '#f4efe2'; R = 'bordeaux'
+    band(m, 'sand', .2, .09, .012, at=(0, -.12, .018), a0=180, a1=360, sides=9); m.lathe('castle', [(.09, 0), (.09, .05), (.07, .05), (.07, .03)], 9, at=(0, -.27, .02)); m.cyl('water', .07, .01, at=(0, -.27, .055), sides=9); m.lathe('castle', [(.02, .03), (.015, .12), (.04, .14)], 6, at=(0, -.27, .02))
+    m.box(W, (.44, .28, .36), at=(0, .2, .02), bevel=0)
+    for s in (-1, 1): m.box(W, (.2, .34, .24), at=(s * .31, .17, .02), bevel=0); wins(m, 2, s * .31 - .045, s * .31 + .045, -.0, .1, (.05, .1), frame='bordeaux')
+    with m.part('roof'):
+        m.hip(R, (.54, .38, .17), at=(0, .2, .38), ridge=.5); [m.hip(R, (.26, .4, .12), at=(s * .32, .17, .26), ridge=.02) for s in (-1, 1)]; [m.chimney(at=(x, .25, .42), size=(.06, .07, .18), paint=W, cap=R) for x in (-.15, .15)]
+        m.gable(R, (.2, .34, .11), at=(0, .02, .4), rot=90, wall=W)
+    with m.part('front'): m.box('castle', (.34, .12, .03), at=(0, .02, .02), bevel=0); [m.cyl(W, .017, .33, at=(x, -.02, .05), sides=6) for x in (-.13, -.045, .045, .13)]; m.box(W, (.32, .12, .03), at=(0, .02, .38), bevel=0); m.box(W, (.32, .1, .02), at=(0, .02, .21), bevel=0)
+    face(m, 'glow:glow', [(-.035, 0), (.035, 0), (.035, .13), (-.035, .13)], .056, (0, 0, .05)); wins(m, 3, -.09, .09, .058, .26, (.045, .08), frame='bordeaux'); wins(m, 2, -.18, .18, .058, .1, (.045, .1), frame='bordeaux')
+    for x, y in ((-.38, -.12), (.38, -.12), (-.38, -.36), (.38, -.36)): m.tree(at=(x, y, .02), r=.055, height=.2)
+    for x in (-.17, .17): m.ball('leafDark', .035, at=(x, -.08, .04), sides=6, rows=3)
+
+
+@building('watchtower', height=.36, stay=['foot'], fallen={'nest': dict(at=(.18, -.16), rot=30, tilt=(48, 12), scale=.85, sink=.03)}, drop=['up'], budget=230, rubble=5)
+def _(m):
+    D = '#8b877b'; patch(m, 'grass', .42, .015)
+    with m.part('foot'): [rock(m, 'castleDark', (w, w * .8, h), at=(x, y, 0), sides=6) for x, y, w, h in ((-.24, .1, .24, .16), (.23, .14, .26, .2), (.2, -.18, .18, .1), (-.2, -.2, .16, .09))]
+    m.box(D, (.34, .34, .3), at=(0, .02, 0), taper=.82, bevel=.01); m.box('castle', (.05, .02, .05), at=(-.1, -.14, .1), bevel=0)
+    with m.part('up'): m.box(D, (.27, .27, .52), at=(0, .02, .3), taper=.88, bevel=.01); [m.box('castle', (.07, .02, .035), at=(x, -.108, z), bevel=0) for x, z in ((-.06, .36), (.07, .44), (-.05, .7), (.05, .62))]; win(m, (0, -.113, .5), (.04, .12), arched=True, frame='castleDark')
+    m.door(at=(0, -.15, 0), size=(.1, .17))
+    with m.part('nest'):
+        for a in (-1, 1): m.beam('timber', (a * .1, -.08, .72), (a * .17, -.17, .85), .025, bevel=0)
+        m.box('wood', (.42, .42, .04), at=(0, .02, .84), bevel=0)
+        for q in (-1, 1): m.box('timber', (.42, .025, .1), at=(0, .02 + q * .195, .88), bevel=0); m.box('timber', (.025, .4, .1), at=(q * .195, .02, .88), bevel=0)
+        m.lathe('metal:iron', [(.05, .88), (.05, .96), (.13, 1.04), (.14, 1.08), (.11, 1.08)], 8, at=(0, .02, 0))
+    flame(m, (0, .02, 1.05), .36, .11)
+    m.banner('banner', at=(.0, -.195, .66), size=(.1, .2)); [m.beam('wood', (x, -.33, 0), (x + .02, -.14, .36), .018, bevel=0) for x in (.1, .17)] ; [m.box('wood', (.08, .014, .014), at=(.14 + .003 * i, -.33 + .037 * i, .07 * i), bevel=0) for i in range(1, 5)]
+
+
+def knight(m, at, rot, c, s=.62):
+    with m.move(at, rot):
+        horse(m, (0, 0, 0), s, 0, '#6f4a34' if c == 'banner' else '#d8cdb8', c, legs=((.14, .12), (-.1, .03)))
+        z = .37; m.box('metal:metal', (.1, .08, .15), at=(0, .02, z), bevel=0, taper=1.2); m.ball('metal:metal', .045, at=(0, .02, z + .2), sides=6, rows=4); m.lathe(c, [(.03, z + .23), (.012, z + .32), (0, z + .33)], 5, at=(0, .04, 0)); [m.box('metal:metal', (.035, .1, .1), at=(q * .085, -.02, z - .06), bevel=0) for q in (-1, 1)]
+        tube(m, 'cloth', [(-.075, .16, z + .06), (-.075, -.34, z + .08)], [.016, .008], 5); m.lathe(c, [(.035, 0), (.012, .05)], 6, at=(-.075, -.02, z + .07), tilt=(90, 0))
+        m.box('gold', (.02, .09, .11), at=(.085, -.03, z + .03), bevel=0)
+
+
+@building('jousting', height=.2, stay=['rail'], drop=['knights', 'tents'], budget=100, rubble=2, extra=lambda m: [booth(m, (x, .27, .015), .13, .13, c, 'cloth', 7) for x, c in ((-.26, 'banner'), (.27, 'azure'))] + [tube(m, 'cloth', [(-.3, -.3, .04), (.12, -.22, .04)], [.016, .008], 5), m.ball('metal:metal', .06, at=(.26, -.28, .05), sides=7, rows=5), m.box('dark', (.08, .02, .015), at=(.26, -.335, .055), bevel=0), m.box('banner', (.12, .15, .02), at=(-.05, -.34, .02), rot=20, bevel=0)])
+def _(m):
+    patch(m, '#b3955c', .46, .015, sides=14)
+    with m.part('rail'):
+        for x in (-.36, -.12, .12, .36): m.box('wood', (.03, .03, .17), at=(x, -.08, 0), bevel=0)
+        for i in range(6): m.box(('banner', 'cloth')[i % 2], (.125, .025, .06), at=(-.3125 + i * .125, -.08, .11), bevel=0)
+    with m.part('knights'): knight(m, (-.2, -.25, .015), 84, 'banner'); knight(m, (.2, .09, .015), -96, 'azure')
+    with m.part('tents'): booth(m, (-.27, .3, .015), .13, .36, 'banner', 'cloth', 7); booth(m, (.0, .35, .015), .1, .3, 'gold', 'cloth', 7); booth(m, (.27, .33, .015), .12, .36, 'azure', 'cloth', 7)
+
+
+def openbook(m, at, w, tilt, cover='bordeaux'):
+    """Раскрытая книга: ширина разворота w, страницы дугой."""
+    with m.move(at, tilt=(tilt, 0), scale=w):
+        m.box(cover, (1.06, .04, .74), at=(0, .06, -.02), bevel=0); m.box('gold', (.05, .05, .74), at=(0, .07, -.02), bevel=0)
+        for s in (-1, 1):
+            p = [(0, .035), (s * .1, -.045), (s * .28, -.05), (s * .5, .02), (s * .5, .05), (0, .05)]; m.poly('#fbf3dd', [(x, y, z) for z in (.02, .68) for x, y in p], [tuple(range(6)), tuple(range(11, 5, -1))] + [(i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i) for i in range(6)], jitter=.01)
+            for r in range(5): l = .32 if r % 2 else .26; m.poly('#8a5a3a', [(s * .1, -.052, .56 - r * .1), (s * (.1 + l * .56), -.057, .56 - r * .1), (s * (.1 + l * .56), -.057, .59 - r * .1), (s * .1, -.052, .59 - r * .1)], [(0, 1, 2, 3)]) if not (s < 0 and r < 2) else None
+        m.box('banner', (.16, .012, .16), at=(-.2, -.054, .47), bevel=0); m.box('gold', (.08, .016, .08), at=(-.2, -.056, .51), bevel=0); m.poly('banner', [(.02, -.05, .7), (.07, -.05, .7), (.09, -.12, -.1), (.04, -.12, -.1)], [(0, 1, 2, 3)])
+
+
+@building('scriptorium', height=.24, stay=['book'], drop=['roof'], budget=200, wedges=4, rubble=4, extra=lambda m: [tube(m, 'bone', [(-.38, -.3, .04), (-.26, -.36, .04)], .025, 6), tube(m, 'bone', [(.3, -.36, .04), (.4, -.3, .04)], .025, 6)])
+def _(m):
+    patch(m, 'castleDark', .44, .015); m.box('castle', (.4, .34, .12), at=(0, .22, 0), bevel=0)
+    m.box('plaster', (.36, .3, .5), at=(0, .22, .12), bevel=0)
+    for x in (-.18, 0, .18): m.box('timber', (.028, .028, .5), at=(x, .07, .12), bevel=0)
+    for z in (.12, .36, .6): m.box('timber', (.39, .33, .026), at=(0, .22, z), bevel=0)
+    with m.part('roof'): m.gable('slate', (.42, .46, .4), at=(0, .22, .62), rot=90, wall='plaster'); [m.beam('timber', (q * .2, .0, .63), (0, .0, .99), .028, bevel=0) for q in (-1, 1)]; m.chimney(at=(.12, .32, .72), size=(.07, .07, .26), paint='castle'); m.lathe('gold', [(.012, 1.03), (.02, 1.08), (0, 1.16)], 5, at=(0, -.0, 0))
+    wins(m, 2, -.09, .09, .055, .42, (.08, .13), frame='timber', arched=True); win(m, (0, .055, .68), (.08, .11), frame='timber', arched=True)
+    with m.part('book'): openbook(m, (0, -.34, .08), .8, -38); [m.beam('timber', (x, -.36, 0), (x, -.3, .12), .035, bevel=0) for x in (-.26, .26)]; [m.beam('timber', (x, .02, 0), (x, -.02, .4), .035, bevel=0) for x in (-.26, .26)]
+    for x, h in ((-.39, .1), (.39, .14)): m.cyl('cloth', .024, h, at=(x, -.3, .0), sides=6); m.ball('glow:fireHot', .02, at=(x, -.3, h + .02), sides=5, rows=3, squash=1.6)
+
+
+def croc(m, at, s=1, rot=0):
+    G, D = '#5f8f3f', '#3f6a2e'
+    with m.move(at, rot, scale=s):
+        tube(m, G, [(.62, .1, .1), (.4, -.02, .09), (.2, 0, .1), (-.1, 0, .11), (-.28, 0, .1)], [0, .05, .1, .11, .08], 6); m.box(G, (.32, .13, .055), at=(-.44, 0, .08), bevel=0, taper=(1, .8)); m.box(D, (.3, .12, .035), at=(-.42, 0, .02), bevel=0, tilt=(0, 10)); m.box('red', (.24, .08, .012), at=(-.42, 0, .06), bevel=0)
+        for y in (-.045, .045): m.ball('gold', .026, at=(-.31, y, .16), sides=5, rows=3)
+        for i in range(5): m.lathe(D, [(.03, 0), (0, .06)], 4, at=(-.16 + i * .13, 0, .19 - max(0, i - 2) * .025))
+        for i in range(4): m.lathe('white', [(0, -.035), (.014, 0)], 3, at=(-.57 + i * .06, -.066, .08))
+        for x in (-.14, .18): [tube(m, D, [(x, y * .07, .06), (x - .04, y * .17, .02)], [.035, .02], 4) for y in (-1, 1)]
+
+
+def jar(m, at, s, c, thing_=None):
+    with m.move(at, scale=s): m.lathe('glow:' + c, [(.36, 0), (.42, .1), (.42, .7), (.3, .82)], 7); m.lathe('woodDark', [(.33, .82), (.33, .95), (0, 1.0)], 7); m.ball(thing_ or 'dark', .15, at=(0, -.34, .4), sides=5, rows=3)
+
+
+@building('cabinet', height=.24, stay=['jars'], fallen={'croc': dict(at=(.0, .02), rot=18, tilt=(0, 0), z=.1, scale=1.02, sink=0)}, drop=['roof', 'gone'], budget=110, wedges=3, rubble=0, extra=lambda m: m.poly('glass:#bfe6dc', [(.3, -.34, .02), (.4, -.3, .02), (.36, -.38, .08)], [(0, 1, 2)], toward=(0, -1, 1)))
+def _(m):
+    patch(m, 'castleDark', .44, .015); m.box('#3f6f6a', (.76, .42, .34), at=(0, .16, 0), bevel=0)
+    for x in (-.38, -.13, .13, .38): m.box('gold', (.03, .03, .34), at=(x, -.05, 0), bevel=0)
+    m.box('gold', (.8, .46, .03), at=(0, .16, .34), bevel=0)
+    with m.part('roof'): m.box('bordeaux', (.76, .4, .2), at=(0, .18, .37), taper=(.8, .55), bevel=0); m.box('gold', (.6, .22, .02), at=(0, .18, .57), bevel=0); m.lathe('metal:gold', [(.05, .58), (.03, .64), (.05, .68), (0, .76)], 7, at=(0, .18, 0)); [win(m, (x, .02, .4), (.07, .1), arched=True, frame='gold') for x in (-.22, .22)]
+    for x in (-.255, .255): face(m, 'glow:glow', [(-.095, 0), (.095, 0), (.095, .2), (-.095, .2)], -.055, (x, 0, .09))
+    face(m, 'woodDark', [(-.07, 0), (.07, 0), (.07, .25), (-.07, .25)], -.056); face(m, 'glow:glow', [(-.04, .1), (.04, .1), (.04, .21), (-.04, .21)], -.06)
+    with m.part('croc'): croc(m, (.0, -.13, .36), .68)
+    for x in (-.3, .3): m.beam('metal:iron', (x, -.03, .36), (x * .6, -.13, .39), .012, bevel=0)
+    with m.part('jars'):
+        m.box('wood', (.32, .12, .1), at=(-.25, -.28, 0), bevel=0); m.box('wood', (.32, .12, .1), at=(.25, -.28, 0), bevel=0)
+        for i, (x, s, c, t) in enumerate(((-.36, .15, GREEN, 'bone'), (-.25, .19, '#6fd8e8', 'banner'), (-.14, .14, '#f0b43c', 'dark'), (.15, .18, 'lilac', 'bone'), (.27, .14, GREEN, 'dark'), (.37, .17, '#f0b43c', 'banner'))): 
+            with m.part('jars' if i in (0, 1, 3) else 'gone'): jar(m, (x, -.28, .1), s, c, t)
 
 
 finish('public/models/era3.glb')
