@@ -101,7 +101,7 @@ export function syncLegends(w: World, quiet = false) {
   const s = w.s, now: Record<number, string[]> = {}
   s.plots.forEach((_, p) => {
     const list = legendsAt(w, p), was = s.legends[p] ?? []
-    if (list.length) now[p] = list
+    if (list.length) now[p] = [...list]
     if (quiet) return
     for (const id of was) if (!list.includes(id)) emit(w, { type: 'legendBroken', plot: p, id })
     for (const id of list) if (!was.includes(id)) {

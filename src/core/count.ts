@@ -82,12 +82,9 @@ export function targets(w: World, e: Effect, o: Owner): number[] {
 
 // ───────── Легенды ─────────
 
-export const legendsAt = (w: World, p: number): string[] => (w.s.plots[p]!.building ? LEGENDS.filter((l) => holds(w, l.if, p, null)).map((l) => l.id) : [])
-function legendCount(w: World): number {
-  if (w.frozenLegends !== null) return w.frozenLegends
-  if (w.memo.legends < 0) w.memo.legends = w.s.plots.reduce((n, _, p) => n + legendsAt(w, p).length, 0)
-  return w.memo.legends
-}
+export const legendsAt = (w: World, p: number): readonly string[] => (w.memo.legends[p] ??= w.s.plots[p]!.building ? LEGENDS.filter((l) => holds(w, l.if, p, null)).map((l) => l.id) : [])
+export const allLegends = (w: World) => w.s.plots.reduce((n, _, p) => n + legendsAt(w, p).length, 0)
+const legendCount = (w: World) => w.frozenLegends ?? allLegends(w)
 /** Легенды, до которых собрана половина или больше. */
 export function hints(w: World, p: number): LegendHint[] {
   if (!w.s.plots[p]) return []

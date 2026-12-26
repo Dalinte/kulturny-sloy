@@ -1,6 +1,8 @@
 import { BUILDINGS } from '../src/content/index.ts'
+import { legendsAt } from '../src/core/count.ts'
 import { core } from '../src/core/index.ts'
 import type { Building, GameState, Plot, Ruin, RunConfig, Side, TerrainId } from '../src/core/types.ts'
+import { open } from '../src/core/world.ts'
 
 export const CONFIG: RunConfig = {
   seed: 'проверка', hill: 'ore', step: 0, traditions: ['priests', 'smiths'], features: ['gifts', 'shop', 'omens', 'restore', 'projects', 'capsule'],
@@ -30,5 +32,6 @@ export function town({ hill = 'ore', at, land = {}, shafts = [], config, ...rest
     }
     return { terrain: land[p] ?? null, ash: false, shaft: shafts.includes(p), ruins, building }
   })
-  return { ...base, coins: 0, trays: [], glory: 0, goal: 1, raids: [], nextUid: uid, ...rest, plots }
+  const state: GameState = { ...base, coins: 0, trays: [], glory: 0, goal: 1, raids: [], nextUid: uid, ...rest, plots }, w = open(state, false)
+  return { ...state, legends: Object.fromEntries(plots.map((_, p) => [p, legendsAt(w, p)] as const).filter(([, list]) => list.length)) }
 }

@@ -1,4 +1,4 @@
-// Боты играют забеги без картинки: npm run bots [забегов на строку] [холм] [ступень]. Таблицы идут в docs/BALANCE.md.
+// Боты играют забеги без картинки. Пока их зовёт только tools/fixtures.ts, прогон с таблицами для docs/BALANCE.md впереди.
 // Ходят они обычными командами ядра, а варианты оценивают на рабочих копиях без журнала.
 import { BUILDINGS, DOOMS, EXHIBITS, FIND_SETS, FINDS } from '../src/content/index.ts'
 import { check } from '../src/core/check.ts'

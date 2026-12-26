@@ -19,12 +19,12 @@ export interface World {
   /** null: расчёт без журнала, для прогноза и ботов. */
   log: Bare[] | null
   /** Всё, что выводится из состояния. Сбрасывает touch. */
-  memo: { rules: Partial<Record<RuleKey, number>>; near: (number[] | undefined)[]; legends: number; sets: string[] | null }
+  memo: { rules: Partial<Record<RuleKey, number>>; near: (number[] | undefined)[]; legends: (string[] | undefined)[]; sets: string[] | null }
   /** Число легенд на миг катастрофы: в финале городов уже нет, а легенды ещё считаются. */
   frozenLegends: number | null
 }
 
-const fresh = (): World['memo'] => ({ rules: {}, near: [], legends: -1, sets: null })
+const fresh = (): World['memo'] => ({ rules: {}, near: [], legends: [], sets: null })
 /** Руины не меняются на месте: их список всегда заменяют новым. Поэтому сами руины не копируются. */
 export function open(state: GameState, log = true): World {
   const s = {

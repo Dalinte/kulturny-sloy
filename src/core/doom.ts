@@ -1,7 +1,7 @@
 import { BUILDINGS } from '../content/index.ts'
 import type { Breakdown, TraditionId } from './types.ts'
 import { pick } from './rng.ts'
-import { amount, city, legendsAt, ruinOwner } from './count.ts'
+import { allLegends, amount, city, ruinOwner } from './count.ts'
 import { addCoins, lastWords, settle } from './fire.ts'
 import { DOOM, SIDES, def, emit, onSide, touch, type World } from './world.ts'
 
@@ -19,7 +19,7 @@ export function fate(w: World, p: number, fortified: boolean, capsule = w.s.plot
 export function strike(w: World, last: readonly Breakdown[], early: boolean): number {
   const s = w.s, d = DOOM.get(s.doom.id)!, finale = s.epoch === s.epochs, once = new Map(last.map((r) => [r.plot, r.times ? r.once : 0]))
   let lost = 0
-  w.frozenLegends = s.plots.reduce((n, _, p) => n + legendsAt(w, p).length, 0)
+  w.frozenLegends = allLegends(w)
   emit(w, { type: 'doomStruck', doom: { ...s.doom }, early })
 
   if (d.twist === 'loot') addCoins(w, Math.floor(s.coins / 2) - s.coins, 'loot')
