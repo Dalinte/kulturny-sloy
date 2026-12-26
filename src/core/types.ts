@@ -317,6 +317,8 @@ export interface DoomDef {
   twist?: DoomTwist
   /** Не приходит в последнюю эпоху. */
   notLast?: true
+  /** Раньше этой эпохи не приходит. */
+  era?: Era
   from?: ExhibitId
 }
 

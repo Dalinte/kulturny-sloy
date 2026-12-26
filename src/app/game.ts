@@ -140,7 +140,12 @@ export function createGame(core: Core, store: { hill: HillView | null }): Game &
     get refusal() { return view().refusal },
     get forecast() { return view().forecast },
     get city() { const v = view(); return (v.city ??= state ? core.city(state) : []) },
-    get finale() { const d = state && state.epoch === state.epochs ? doom() : null; return d && { before: d.before.glory, after: d.after.glory } },
+    get finale() {
+      const last = !!state && state.epoch === state.epochs
+      if (!state || (!last && state.generation < core.rule(state, 'generations'))) return null
+      const d = doom()
+      return d && (last || d.before.glory || d.after.glory) ? { before: d.before.glory, after: d.after.glory } : null
+    },
     get fates() { const d = doom(); return d && { before: d.before.fates, after: d.after.fates } },
     get hints() { const v = view(); return (v.hints ??= state && aim && 'plot' in aim ? core.hints(state, aim.plot) : []) },
     get hasSave() { return runs.load() !== null },

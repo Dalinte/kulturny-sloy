@@ -34,7 +34,7 @@ export function planDoom(w: World, id: DoomId): DoomPlan {
 }
 /** Катастрофы, которые могут прийти в эту эпоху. */
 function doomPool(w: World): DoomId[] {
-  const { config, epoch, epochs } = w.s, ok = DOOMS.filter((d) => config.dooms.includes(d.id) && !(d.notLast && epoch === epochs)).map((d) => d.id)
+  const { config, epoch, epochs } = w.s, ok = DOOMS.filter((d) => config.dooms.includes(d.id) && !(d.notLast && epoch === epochs) && epoch >= (d.era ?? 1)).map((d) => d.id)
   return ok.length ? ok : ['eruption']
 }
 export const nextDoom = (w: World) => planDoom(w, w.s.config.script?.dooms[w.s.epoch - 1] ?? pick(rng(w, 'omen'), doomPool(w)))
