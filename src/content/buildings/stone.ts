@@ -77,7 +77,7 @@ export const STONE: readonly BuildingDef[] = [
     best: 'Ставь, когда собираешься копить, а не тратить.',
     ruin: {
       name: 'Горсть ракушек', text: 'Здание сверху получает +{0} к силе за каждые {0.each|монету|монеты|монет}, но не больше +{0.max}.',
-      effects: [{ do: 'power', n: 1, per: { stat: 'coins' }, each: 3, max: 6 }],
+      effects: [{ do: 'power', n: 1, per: { stat: 'coins' }, each: 3, max: 9 }],
     },
   },
   // Гробовщики

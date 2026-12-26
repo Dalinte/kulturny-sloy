@@ -9,6 +9,7 @@ export const FIRST_RUN: Omit<RunConfig, 'seed'> = {
   dooms: ['fire', 'eruption'],
   finds: ['stoneVenus', 'bellows', 'ancestorSkull', 'trowel', 'mosaic'],
   exhibits: [],
+  legends: ['holyPlace', 'crossroads', 'oldMine', 'goldenGround', 'necropolis', 'eternalCity', 'familyNest', 'bedrock', 'virginSoil', 'starColumn'],
   script: {
     goal: 90,
     dooms: ['eruption', 'fire', 'eruption'],

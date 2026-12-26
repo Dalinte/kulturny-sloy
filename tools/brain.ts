@@ -1,6 +1,6 @@
 // Голова бота: по состоянию выбирает следующую команду. Прогоняет ботов tools/bots.ts, примеры пишет tools/fixtures.ts.
 // Ходят они обычными командами ядра, а варианты оценивают на рабочих копиях без журнала.
-import { BUILDINGS, DOOMS, EXHIBITS, FIND_SETS, FINDS } from '../src/content/index.ts'
+import { BUILDINGS, DOOMS, EXHIBITS, FIND_SETS, FINDS, TRADITIONS } from '../src/content/index.ts'
 import { check } from '../src/core/check.ts'
 import { city } from '../src/core/count.ts'
 import { fate } from '../src/core/doom.ts'
@@ -9,12 +9,13 @@ import { core, perform } from '../src/core/index.ts'
 import { makeRng, pick, rand, type RngState } from '../src/core/rng.ts'
 import { closeGeneration } from '../src/core/run.ts'
 import type { Command, DoomId, GameState, Ruin, RunConfig, TraditionId } from '../src/core/types.ts'
-import { FIND, SIDES, def, left, neighbors, onSide, open, rule, touch, type World } from '../src/core/world.ts'
+import { FIND, SIDES, def, empties, left, neighbors, onSide, open, rule, touch, type World } from '../src/core/world.ts'
 
 export type Level = 'novice' | 'simple' | 'strong' | 'master'
 export const LEVELS: Record<Level, string> = { novice: 'Новичок', simple: 'Простой, видит один ход', strong: 'Сильный, видит эпоху и руины', master: 'Мастер, держит стратегию' }
 type Pair = readonly [TraditionId, TraditionId]
-export const PAIRS: readonly Pair[] = [['priests', 'smiths'], ['priests', 'merchants'], ['priests', 'undertakers'], ['smiths', 'merchants'], ['smiths', 'undertakers'], ['merchants', 'undertakers']]
+/** Все пары открытых традиций: шесть в первой волне, двадцать восемь во второй. */
+export const PAIRS: readonly Pair[] = TRADITIONS.flatMap((a, i) => TRADITIONS.slice(i + 1).map((b): Pair => [a.id, b.id]))
 
 /** Память бота между ходами. */
 export interface Mind { level: Level; r: RngState; sample: GameState | null; mean: number; moved: number; /** Расхититель: раскапывает всё, что может. */ digger: boolean }
@@ -88,7 +89,7 @@ function legacy(w: World, p: number, fortified: boolean, capsule = w.s.plots[p]!
 
 // ───────── Решения ─────────
 
-const RULE_VALUE: Record<string, number> = { labor: 0.12, trays: 0.1, generations: 0.2, freeDigs: 0.08, growth: 0.1, overbuild: 0.05, diagonal: 0.05 }
+const RULE_VALUE: Record<string, number> = { labor: 0.12, trays: 0.1, generations: 0.2, freeDigs: 0.08, growth: 0.1, overbuild: 0.05, diagonal: 0.05, freeRefreshes: 0.05, findChoice: 0.04 }
 /** Насколько находка усилит город: прирост на образце, правила оценены на глаз. */
 function findValue(state: GameState, mind: Mind, finds: readonly string[], f: string): number {
   const town = state.plots.filter((p) => p.building).length > 2 || !mind.sample ? state : mind.sample
@@ -140,11 +141,24 @@ function shopping(state: GameState, mind: Mind): Command {
   return { type: 'leaveShop' }
 }
 
-/** Стратегия мастера: чем занимается главный столбец. */
-const CREED: Record<TraditionId, (id: string) => boolean> = Object.fromEntries((['priests', 'smiths', 'merchants', 'undertakers', 'builders', 'farmers', 'warriors', 'sages'] as const).map((t) => [t, (id: string) => {
-  const d = BUILDINGS.find((b) => b.id === id)!
-  return t === 'priests' ? d.occupation === 'faith' : t === 'smiths' ? d.occupation === 'craft' : t === 'merchants' ? d.occupation === 'trade' : t === 'undertakers' ? d.material === 'bone' : false
-}])) as Record<TraditionId, (id: string) => boolean>
+/** Стратегия мастера: насколько этот ход в духе традиции, от 0 до 4. before это город до хода, w после. */
+type Creed = (w: World, p: number, id: string, before: GameState) => number
+const tag = (id: string) => BUILDINGS.find((b) => b.id === id)!
+/** Главный столбец: чем больше в нём своего, тем лучше. */
+const column = (mine: (id: string) => boolean): Creed => (_w, p, id, before) => { const deep = before.plots[p]!.ruins.filter((r) => mine(r.id)).length; return mine(id) && (before.epoch === 1 || deep) ? 1 + deep * 0.75 : 0 }
+const stars = (list: World['s']['plots']) => list.filter((p) => p.building?.star).length
+const CREED: Record<TraditionId, Creed> = {
+  priests: column((id) => tag(id).occupation === 'faith'),
+  smiths: column((id) => tag(id).occupation === 'craft'),
+  merchants: column((id) => tag(id).occupation === 'trade'),
+  undertakers: column((id) => tag(id).material === 'bone'),
+  // Раздать звёзды и встать рядом с ними.
+  builders: (w, p, _id, before) => stars(w.s.plots) - stars(before.plots as World['s']['plots']) + neighbors(w, p).filter((q) => w.s.plots[q]!.building!.star).length * 0.5,
+  // Чистая земля и простор вокруг.
+  farmers: (w, p) => (w.s.plots[p]!.ruins.length ? 0 : 1.5) + (empties(w, p) >= 2 ? 0.5 : 0),
+  warriors: (w, p, id) => (tag(id).occupation === 'war' ? 1 + SIDES.filter((side) => onSide(w.s, p, side)).length : 0),
+  sages: (_w, _p, id) => (tag(id).occupation === 'lore' ? 1.5 : 0),
+}
 
 type Place = Extract<Command, { type: 'build' }>
 export function chooseBuild(state: GameState, mind: Mind): { x: Place; v: number } | null {
@@ -162,10 +176,7 @@ export function chooseBuild(state: GameState, mind: Mind): { x: Place; v: number
     // Потомки не дождутся наследства, если город не дотянет до цели.
     q.v = today + legacy(a, p, false) - 3 * Math.max(0, state.goal * 1.1 - state.glory - today)
     if (state.epoch === state.epochs) { const r = city(a).find((x) => x.plot === p)!; q.v += r.once * Math.min(1, Math.max(0, fate(a, p, r.fortified) + 1)) }
-    if (mind.level === 'master') for (const t of state.config.traditions.slice(0, 1)) {
-      const deep = state.plots[p]!.ruins.filter((r) => CREED[t](r.id)).length
-      if (CREED[t](id) && (state.epoch === 1 || deep)) q.v += Math.abs(q.v) * (0.08 + 0.06 * deep)
-    }
+    if (mind.level === 'master') for (const t of state.config.traditions) q.v += Math.abs(q.v) * 0.05 * Math.min(4, CREED[t](a, p, id, state))
   }
   return best(short, (q) => q.v)!.x
 }
@@ -173,7 +184,9 @@ export function chooseBuild(state: GameState, mind: Mind): { x: Place; v: number
 /** Верхняя руина, которую не жалко. */
 function digging(state: GameState, mind: Mind): Command | null {
   const free = state.freeUsed.digs < core.rule(state, 'freeDigs')
-  if (mind.digger && state.epoch > 1 && (free || state.labor > 0)) {
+  // Мудрецы копают каждое поколение, расхитители копают всё.
+  const daily = mind.level === 'master' && state.config.traditions.includes('sages') && mind.moved === 0
+  if ((mind.digger || daily) && state.epoch > 1 && (free || state.labor > 0)) {
     const list = plots(state).filter((p) => !state.plots[p]!.building && state.plots[p]!.ruins.length)
     return list.length ? { type: 'dig', plot: best(list, (p) => { const { ruins } = state.plots[p]!; return solo(state, p, ruins.slice(0, -1), state.epoch) - solo(state, p, ruins, state.epoch) })!.x } : null
   }

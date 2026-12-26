@@ -411,6 +411,8 @@ export interface RunConfig {
   exhibits: readonly ExhibitId[]
   /** Открытые традиции: из них приходят чужие проекты лавки. Без поля подходят все. */
   known?: readonly TraditionId[]
+  /** Легенды, которые могут сложиться. Без поля все. Учебный забег не знает второй волны. */
+  legends?: readonly LegendId[]
   /** Сценарий обучения: цели в процентах, катастрофы по эпохам и предложения первых поколений. */
   script?: { goal: number; dooms: readonly DoomId[]; offers: readonly (readonly BuildingId[])[] }
 }

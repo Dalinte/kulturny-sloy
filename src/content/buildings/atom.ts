@@ -84,7 +84,7 @@ export const ATOM: readonly BuildingDef[] = [
     },
   },
   {
-    id: 'mall', era: 5, tradition: 'merchants', occupation: 'trade', material: 'stone', name: 'Торговый центр', power: 11,
+    id: 'mall', era: 5, tradition: 'merchants', occupation: 'trade', material: 'stone', name: 'Торговый центр', power: 13,
     text: 'Соседи получают +{0}% славы за каждое разное занятие вокруг него.',
     effects: [{ to: 'neighbors', do: 'bonus', n: 20, per: { of: 'neighbors', distinct: 'occupation' } }],
     best: 'Ставь между четырьмя непохожими сильными соседями.',

@@ -51,8 +51,8 @@ export const STEAM: readonly BuildingDef[] = [
     effects: [{ on: 'gen', to: 'city', only: { occupation: 'craft' }, do: 'grow', n: 2 }],
     best: 'Ставь первой, если в эпохе будет три здания ремесла и больше.',
     ruin: {
-      name: 'Отвалы шлака', text: 'Новое здание сверху сразу [[рост|вырастает]] на {0} за каждую руину в столбце.',
-      effects: [{ on: 'above', do: 'grow', n: 3, per: { of: 'ruins' } }],
+      name: 'Отвалы шлака', text: 'Новое здание сверху сразу [[рост|вырастает]] на {0} за каждую руину в столбце, но не больше чем на {0.max}.',
+      effects: [{ on: 'above', do: 'grow', n: 2, per: { of: 'ruins' }, max: 4 }],
     },
   },
   {
@@ -67,7 +67,7 @@ export const STEAM: readonly BuildingDef[] = [
   },
   // Купцы
   {
-    id: 'exchange', era: 4, tradition: 'merchants', occupation: 'trade', material: 'gold', name: 'Биржа', power: 9,
+    id: 'exchange', era: 4, tradition: 'merchants', occupation: 'trade', material: 'gold', name: 'Биржа', power: 13,
     text: 'Каждое поколение приносит {0|монету|монеты|монет} за каждые {0.each|накопленную|накопленные|накопленных}, но не больше {0.max}.',
     effects: [{ on: 'gen', do: 'coins', n: 1, per: { stat: 'coins' }, each: 6, max: 3 }],
     best: 'Ставь в начале эпохи, когда накоплено хотя бы двенадцать монет.',
@@ -77,7 +77,7 @@ export const STEAM: readonly BuildingDef[] = [
     },
   },
   {
-    id: 'arcade', era: 4, tradition: 'merchants', occupation: 'trade', material: 'metal', name: 'Пассаж', power: 10,
+    id: 'arcade', era: 4, tradition: 'merchants', occupation: 'trade', material: 'metal', name: 'Пассаж', power: 12,
     text: 'Получает +{0}% славы за каждое разное занятие в городе.',
     effects: [{ do: 'bonus', n: 15, per: { of: 'city', distinct: 'occupation' } }],
     best: 'Ставь в пёстрый город, где есть почти все семь занятий.',
@@ -88,7 +88,7 @@ export const STEAM: readonly BuildingDef[] = [
   },
   // Гробовщики
   {
-    id: 'funeralHome', era: 4, tradition: 'undertakers', occupation: 'trade', material: 'wood', name: 'Похоронное бюро', power: 7, buries: true,
+    id: 'funeralHome', era: 4, tradition: 'undertakers', occupation: 'trade', material: 'wood', name: 'Похоронное бюро', power: 11, buries: true,
     text: 'Приносит {0|монету|монеты|монет}, когда другое здание становится руиной.',
     effects: [{ on: 'burial', do: 'coins', n: 2 }],
     best: 'Ставь до катастрофы: каждый погибший дом принесёт монеты.',

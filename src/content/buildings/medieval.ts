@@ -86,7 +86,7 @@ export const MEDIEVAL: readonly BuildingDef[] = [
     best: 'Ставь, когда в кошельке больше двадцати монет.',
     ruin: {
       name: 'Сундук менялы', text: 'Здание сверху получает +{0}% славы за каждые {0.each|монету|монеты|монет}, но не больше +{0.max}%.',
-      effects: [{ do: 'bonus', n: 8, per: { stat: 'coins' }, each: 5, max: 5 }],
+      effects: [{ do: 'bonus', n: 8, per: { stat: 'coins' }, each: 5, max: 9 }],
     },
   },
   // Гробовщики

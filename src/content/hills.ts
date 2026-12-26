@@ -5,28 +5,28 @@ import { second } from './wave.ts'
 export const HILLS: readonly HillDef[] = [
   {
     id: 'knoll', name: 'Пригорок', text: 'Маленький холм и три эпохи. Здесь учатся.',
-    width: 4, height: 3, epochs: 3, generations: 6, goals: [80, 170, 600],
+    width: 4, height: 3, epochs: 3, generations: 6, goals: [85, 185, 650],
     terrain: ['spring', 'vein'], tickets: 3,
   },
   {
     id: 'river', name: 'Речной холм', text: 'Четыре эпохи. У воды хорошо живут торговля и пища.',
-    width: 5, height: 4, epochs: 4, generations: 8, goals: [160, 420, 1250, 3700],
+    width: 5, height: 4, epochs: 4, generations: 8, goals: [160, 460, 1450, 4400],
     terrain: ['spring', 'cave', 'cliff', 'bog'], front: 'shore', tickets: 6, from: 'hillRiver',
   },
   {
     id: 'ore', name: 'Рудная гора', text: 'Пять эпох и две жилы руды. Здесь складывается вся история.',
-    width: 6, height: 4, epochs: 5, generations: 8, goals: [160, 480, 1500, 4500, 22000],
+    width: 6, height: 4, epochs: 5, generations: 8, goals: [170, 540, 1800, 5200, 25000],
     terrain: ['vein', 'vein', 'spring', 'cave', 'cliff', 'bog'], tickets: 10, from: 'hillOre',
   },
   ...second<HillDef>([
     {
       id: 'peat', name: 'Торфяной холм', text: 'Пять эпох на болоте. Торф хранит руины так хорошо, что они действуют дважды.',
-      width: 5, height: 4, epochs: 5, generations: 8, goals: [150, 480, 1600, 5000, 26000],
+      width: 5, height: 4, epochs: 5, generations: 8, goals: [160, 520, 1800, 5500, 30000],
       terrain: ['bog', 'bog', 'bog', 'bog', 'spring', 'cave'], tickets: 11, from: 'hillPeat',
     },
     {
       id: 'ridge', name: 'Скалистый гребень', text: 'Пять эпох на узком гребне. Почти каждый участок стоит у края, а на обрывах живут без соседей.',
-      width: 6, height: 3, epochs: 5, generations: 8, goals: [160, 500, 1600, 5000, 24000],
+      width: 6, height: 3, epochs: 5, generations: 8, goals: [160, 500, 1600, 4600, 22000],
       terrain: ['cliff', 'cliff', 'cliff', 'cliff', 'vein', 'cave'], tickets: 12, from: 'hillRidge',
     },
   ]),

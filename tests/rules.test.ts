@@ -73,6 +73,12 @@ test('керн подсказывает, чего не хватает леген
   assert.equal(core.hints(town({ at: { 8: ['totem', 'temple', '^stoneCircle'] } }), 8).some((h) => h.id === 'holyPlace'), false)
 })
 
+test('здание приносит славу не больше шести раз за поколение', () => {
+  const [r] = core.city(town({ at: { 8: ['bellFoundry', 'bellFoundry', '^stoneCircle'] }, generation: 8 }))
+  // Круг камней три раза и два колокола по два: вместе с первым разом вышло бы восемь.
+  assert.deepEqual([r!.times, r!.glory], [6, r!.once * 6])
+})
+
 // ───────── Труд, монеты, находки ─────────
 
 test('раскоп: только свободный участок, верхняя руина исчезает, выбор растёт с возрастом', () => {

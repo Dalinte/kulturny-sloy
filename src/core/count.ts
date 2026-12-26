@@ -1,4 +1,4 @@
-import { ASH_BONUS, LEGENDS, WALL_POWER } from '../content/index.ts'
+import { ASH_BONUS, LEGENDS, TIMES_MAX, WALL_POWER } from '../content/index.ts'
 import type { Breakdown, Check, Count, Effect, Filter, LegendHint, Part, Ref } from './types.ts'
 import { DEF, FIND, LAND, LEGEND, SET, def, empties, left, neighbors, onSide, sets, type Item, type World } from './world.ts'
 
@@ -88,13 +88,14 @@ export function targets(w: World, e: Effect, o: Owner): number[] {
 
 // ───────── Легенды ─────────
 
-export const legendsAt = (w: World, p: number): readonly string[] => (w.memo.legends[p] ??= w.s.plots[p]!.building ? LEGENDS.filter((l) => holds(w, l.if, p, null)).map((l) => l.id) : [])
+const openLegends = (w: World) => { const list = w.s.config.legends; return list ? LEGENDS.filter((l) => list.includes(l.id)) : LEGENDS }
+export const legendsAt = (w: World, p: number): readonly string[] => (w.memo.legends[p] ??= w.s.plots[p]!.building ? openLegends(w).filter((l) => holds(w, l.if, p, null)).map((l) => l.id) : [])
 export const allLegends = (w: World) => w.s.plots.reduce((n, _, p) => n + legendsAt(w, p).length, 0)
 const legendCount = (w: World) => w.frozenLegends ?? allLegends(w)
 /** Легенды, до которых собрана половина или больше. */
 export function hints(w: World, p: number): LegendHint[] {
   if (!w.s.plots[p]) return []
-  return LEGENDS.flatMap((l) => {
+  return openLegends(w).flatMap((l) => {
     const main = l.if.find((c) => c.min !== undefined && 'of' in c.count)
     if (!main || !l.if.every((c) => c === main || holds(w, [c], p, null))) return []
     const have = count(w, main.count, p, null), need = main.min!
@@ -172,7 +173,7 @@ export function city(w: World): Breakdown[] {
     if (!r) return []
     const b = plots[plot]!.building!, base = DEF.get(b.id)!.power * (b.star ? 2 : 1)
     const power = Math.max(0, base + b.grown + r.power), percent = Math.max(0, 100 + r.bonus)
-    let times = Math.max(0, 1 + r.repeat)
+    let times = Math.max(0, Math.min(TIMES_MAX, 1 + r.repeat))
     if (b.cursed) { r.parts.push({ from: { at: 'curse', plot }, verb: 'repeat', n: -times }); times = 0 }
     const once = Math.floor((power * percent) / 100)
     return [{ plot, base, grown: b.grown, parts: r.parts, power, percent, times, once, glory: once * times, fortified: r.fortified }]

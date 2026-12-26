@@ -70,7 +70,7 @@ export const ANTIQUITY: readonly BuildingDef[] = [
   },
   // Купцы
   {
-    id: 'market', era: 2, tradition: 'merchants', occupation: 'trade', material: 'stone', name: 'Рынок', power: 4,
+    id: 'market', era: 2, tradition: 'merchants', occupation: 'trade', material: 'stone', name: 'Рынок', power: 5,
     text: 'Получает +{0} к силе за каждое разное занятие соседей.',
     effects: [{ do: 'power', n: 3, per: { of: 'neighbors', distinct: 'occupation' } }],
     best: 'Ставь между четырьмя непохожими соседями.',
@@ -80,7 +80,7 @@ export const ANTIQUITY: readonly BuildingDef[] = [
     },
   },
   {
-    id: 'amphoraStore', era: 2, tradition: 'merchants', occupation: 'trade', material: 'clay', name: 'Склад амфор', power: 4,
+    id: 'amphoraStore', era: 2, tradition: 'merchants', occupation: 'trade', material: 'clay', name: 'Склад амфор', power: 5,
     text: 'Приносит {0|монету|монеты|монет}, когда рядом строят.',
     effects: [{ on: 'beside', do: 'coins', n: 2 }],
     best: 'Ставь как вклад: чем дольше амфоры лежат в земле, тем больше монет даст раскоп.',
