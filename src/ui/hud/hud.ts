@@ -39,6 +39,9 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
     const s = game.state
     el.classList.toggle('off', !s)
     if (!s) { view = null; return }
+    // Дело закончилось: труда нет или капсула уже спрятана. Инструмент возвращается в карман.
+    const tool = !game.playing && game.hand?.kind === 'tool' && game.hand.tool !== 'restore' ? game.hand.tool : null
+    if (tool && view && blocked(ctx, tool)) return game.take(null)
     // Пока журнал идёт, числа меняют события, а не новое состояние.
     if (!view || !game.playing) view = viewOf(game, s)
     if (!game.playing) { scoring = false; before = s }

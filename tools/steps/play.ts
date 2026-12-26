@@ -11,7 +11,8 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
   const step = async (name: string, act: () => Promise<void>) => { try { await act() } catch (e) { bad++; console.log(`НЕТ ${name}: ${String(e).split('\n')[0]}`); await shot(`play-${bad}`) } }
   const at = async (plot: number) => (await get<{ x: number; y: number }>(`(() => { const p = window.hill.place({ at: 'plot', plot: ${plot} }); return { x: p.x + (p.w ?? 0) / 2, y: p.y + (p.h ?? 0) * 0.62 } })()`))
   const click = async (plot: number) => { const p = await at(plot); await page.mouse.move(p.x - 3, p.y); await page.mouse.move(p.x, p.y); await wait(60); await page.mouse.click(p.x, p.y) }
-  const open = async (name: string) => { await get(`window.openState('${name}')`); await wait(500) }
+  // Экран начала эпохи от прошлого шага остаётся сверху и съел бы первое нажатие.
+  const open = async (name: string) => { await get(`window.openState('${name}')`); await wait(500); if (await page.locator('.epoch-screen').count()) { await page.mouse.click(960, 540); await wait(400) } }
   await page.waitForFunction('window.ready === true')
   await get(`localStorage.setItem('settings', JSON.stringify({ music: 0, sfx: 0, speed: 4, calm: false, hints: false }))`)
   await page.reload(); await page.waitForFunction('window.ready === true')
@@ -56,6 +57,31 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
     await page.locator('[data-exhibit="restorer"]').click(); await wait(80); await page.locator('.ask .enamel').click(); await wait(1000); await shot('play-buy'); await wait(1300); await shot('play-bought')
     await ok('экспонат куплен', `window.game.profile.exhibits.includes('restorer') && window.game.profile.tickets === 9`)
     await page.keyboard.press('Escape'); await wait(350); await page.getByRole('button', { name: 'Новый забег' }).click(); await wait(200); if (await page.locator('.ask').count()) await page.locator('.ask .enamel').click(); await wait(400); await page.getByRole('button', { name: 'Начать раскопки' }).click(); await idle(); await ok('забег со сборов начался', `window.game.state?.config.hill === 'ore'`)
+  })
+  await step('дела пояса', async () => {
+    // Предпоследнее поколение и полный труд: доступны все дела эпохи сразу.
+    const ready = async (name: string) => { await open(name); await get(`(() => { const s = structuredClone(window.game.state); s.labor = 6; s.generation = window.game.core.rule(s, 'generations') - 1; s.capsuled = false; for (const p of s.plots) if (p.building) p.building.station = false; window.game.load(s) })()`); await wait(250) }
+    const use = async (key: string, type: string, done: string) => {
+      const n = await get<number>(`window.game.state.plots.findIndex((_, i) => !window.game.core.check(window.game.state, { type: '${type}', plot: i }))`)
+      if (n < 0) return ok(`${type}: нашёлся подходящий участок`, 'false')
+      await page.keyboard.press(key); await click(n); await idle(); await ok(`${type}: дело сделано клавишей и щелчком`, done.replaceAll('#', String(n)))
+    }
+    await ready('medieval-5')
+    await use('KeyR', 'fortify', 'window.game.state.plots[#].building.fortified'); await get('window.game.take(null)')
+    await use('KeyY', 'capsule', 'window.game.state.plots[#].building.capsule'); await ok('после капсулы рука пуста', 'window.game.hand === null')
+    await page.keyboard.press('KeyT'); const side = await get<{ x: number; y: number }>(`(() => { const p = window.hill.place({ at: 'side', side: 'right' }); return { x: p.x + (p.w ?? 0) / 2, y: p.y + (p.h ?? 0) / 2 } })()`)
+    await page.mouse.move(side.x - 3, side.y); await page.mouse.move(side.x, side.y); await wait(60); await page.mouse.click(side.x, side.y); await idle(); await ok('стена встала со стороны щелчка', `window.game.state.walls.includes('right')`); await get('window.game.take(null)')
+    const [from, to] = await get<[number, number]>('[window.game.state.plots.findIndex((p) => p.building), window.game.state.plots.findIndex((p) => !p.building)]')
+    await page.keyboard.press('KeyW'); await click(from); await wait(80); await click(to); await idle(); await ok('здание перенесли двумя щелчками', `window.game.state.plots[${to}].building && !window.game.state.plots[${from}].building`); await get('window.game.take(null)')
+    const [coins, labor] = await get<[number, number]>('[window.game.state.coins, window.game.state.labor]')
+    await page.locator('.hire').click(); await idle(); await ok('наём меняет монеты на труд', `window.game.state.coins < ${coins} && window.game.state.labor === ${labor + 1}`)
+    await ready('steam-6'); await use('KeyT', 'station', 'window.game.state.plots[#].building.station'); await get('window.game.take(null)')
+    await ready('atom-7'); await use('KeyT', 'shaft', 'window.game.state.plots[#].shaft'); await get('window.game.take(null)')
+  })
+  await step('призыв катастрофы', async () => {
+    await open('steam-6'); const epochs = await get<number>('window.game.state.history.length')
+    await page.locator('.summon').click(); await wait(80); await ok('призыв переспрашивает и называет монеты', `/получит \\d+ монет/.test(document.querySelector('.ask')?.textContent ?? '')`)
+    await page.locator('.ask .enamel').click(); await idle(); await wait(500); await ok('катастрофа пришла, открылся итог эпохи', `window.game.state.history.length === ${epochs + 1} && !!document.querySelector('.stage.omens.on')`)
   })
   // Перезагрузка посреди выбора: экран должен открыться снова.
   const again = async () => { await page.reload(); await page.waitForFunction('window.ready === true'); await page.getByRole('button', { name: 'Продолжить' }).click(); await wait(600) }
