@@ -13,6 +13,7 @@ import { pauseScreen } from './screens/pause.ts'
 import type { Desk, ScreenName, Sheet } from './screens/sheet.ts'
 import { titleScreen } from './screens/title.ts'
 import { defineTerms } from './tip.ts'
+import { createTutor } from './tutor.ts'
 import './style/theme.css'
 import './style/plates.css'
 import './style/hud.css'
@@ -25,7 +26,6 @@ export const createUi: CreateUi = (root, game, hill) => {
   const screens = new Screens(root), confirm = createConfirm(root), hud = createHud(root, game, hill, confirm)
   /** Экраны музея: фасад лежит внизу стопки, остальные открываются поверх него или поверх холма. */
   const open = new Map<ScreenName, Sheet>()
-  const relearn = () => game.saveGuide([])
 
   function push(name: ScreenName, sheet: Sheet) {
     open.set(name, sheet)
@@ -43,10 +43,10 @@ export const createUi: CreateUi = (root, game, hill) => {
       if (game.profile.runs === 0) return game.start({ hill: 'knoll', step: 0, traditions: ['priests', 'smiths'] })
       return push(name, campScreen(desk))
     }
-    push(name, name === 'museum' ? museumScreen(desk) : name === 'catalog' ? catalogScreen(desk) : pauseScreen(desk, relearn))
+    push(name, name === 'museum' ? museumScreen(desk) : name === 'catalog' ? catalogScreen(desk) : pauseScreen(desk, tutor.reset))
   }
   const desk: Desk = { game, hill, confirm, go, back: () => screens.close() }
-  const director = createDirector(desk, screens)
+  const director = createDirector(desk, screens), tutor = createTutor({ game, hill, root, covered: () => screens.open })
 
   /** Без забега внизу стопки всегда стоит фасад, с забегом экранов музея нет. */
   function settle() {
@@ -64,4 +64,5 @@ export const createUi: CreateUi = (root, game, hill) => {
   onSettings((s) => { document.documentElement.classList.toggle('calm', s.calm); speed.textContent = `×${s.speed}` })
   settle()
   director.next()
+  tutor.look()
 }

@@ -5,6 +5,7 @@ import type { Page } from 'playwright-core'
 export default async (page: Page, shot: (name: string) => Promise<void>) => {
   page.setDefaultTimeout(4000)
   const prefix = process.env.SHOT_PREFIX ?? ''
+  await page.waitForFunction('window.ready === true')
   for (const name of (process.env.SHOTS ?? 'medieval-5,omen,shop,find').split(',')) {
     await page.evaluate(`window.openState('${name}')`)
     await page.waitForTimeout(900)

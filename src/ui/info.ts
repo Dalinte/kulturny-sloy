@@ -1,5 +1,5 @@
 import { BUILDINGS, DOOMS, ERAS, EXHIBITS, FINDS, FIND_SETS, LEGENDS, MATERIALS, OCCUPATIONS, TERRAIN, TRADITIONS, describe } from '../content/index.ts'
-import type { BuildingDef, DoomId, Era, FindDef, LegendDef, Material, Part, Rarity, Ref, Ruin, TerrainId } from '../core/types.ts'
+import type { BuildingDef, DoomId, DoomTwist, Era, FindDef, LegendDef, Material, Part, Rarity, Ref, Ruin, TerrainId } from '../core/types.ts'
 import { art, icon, pic, thumb } from './art.ts'
 import { h } from './dom.ts'
 import { rich, type Tip } from './tip.ts'
@@ -93,11 +93,15 @@ export function doomStars(id: DoomId) {
   const stars = doom(id).stars
   return { lose: MATERIAL_ORDER.filter((m) => stars[m] === -1), gain: MATERIAL_ORDER.filter((m) => stars[m] === 1) }
 }
+/** Особое последствие в несколько слов: для знака катастрофы и предзнаменования. */
+const TWIST: Partial<Record<DoomTwist, string>> = {
+  drift: 'Лёгкие руины уплывут вправо', loot: 'Край холма без стены теряет звезду', fold: 'Левые столбцы лягут на правые', curse: 'Дома останутся проклятыми', crater: 'Один участок станет кратером',
+}
 /** Строка значков: что катастрофа сделает с материалами. */
 export function doomSigns(id: DoomId, words = false) {
-  const { lose, gain } = doomStars(id)
+  const { lose, gain } = doomStars(id), twist = TWIST[doom(id).twist ?? 'ash']
   const row = (list: Material[], cls: string, text: string) => list.length > 0 && h('div', { class: `fate ${cls}` }, h('span', { class: 'fate-sign' }, icon('star'), cls === 'gain' ? '+' : '−'), list.map((m) => h('span', { class: 'fate-mat' }, icon(m), words && MATERIALS[m].name)), words && h('span', { class: 'fate-word' }, text))
-  return h('div', { class: 'fates' }, row(lose, 'lose', lose.length > 1 ? 'теряют звезду' : 'теряет звезду'), row(gain, 'gain', gain.length > 1 ? 'получают звезду' : 'получает звезду'))
+  return h('div', { class: 'fates' }, row(lose, 'lose', lose.length > 1 ? 'теряют звезду' : 'теряет звезду'), row(gain, 'gain', gain.length > 1 ? 'получают звезду' : 'получает звезду'), twist && h('div', { class: 'fate-twist' }, twist))
 }
 export function doomTip(id: DoomId, foot?: string): Tip {
   const d = doom(id)

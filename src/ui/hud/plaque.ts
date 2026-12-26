@@ -16,9 +16,9 @@ export function createPlaque(): Thing {
     h('div', { class: 'plaque-in' }, h('div', { class: 'plaque-head' }, name), h('div', { class: 'plaque-count' }, icon('glory'), odo.el, goal), bar, line))
   let ctx: Ctx
   tip(el, () => {
-    const { view, state, game } = ctx, before = game.forecast?.before
+    const { view, state } = ctx
     return {
-      title: 'Слава эпохи', text: `Набрано ${num(view.glory)} из ${num(view.goal)}. Набери цель раньше катастрофы, и город войдёт в историю.${before !== undefined ? '' : ''}`,
+      title: 'Слава эпохи', text: `Набрано ${num(view.glory)} из ${num(view.goal)}. Набери цель раньше катастрофы, и город войдёт в историю.`,
       foot: state.history.length ? state.history.map((r) => `${eraName(r.era)}: ${num(r.glory)}`).join('\n') : undefined,
     }
   })
@@ -29,6 +29,7 @@ export function createPlaque(): Thing {
       const { view, game, state } = c, f = game.forecast, city = game.city.reduce((a, b) => a + b.glory, 0)
       name.textContent = eraName(view.epoch)
       odo.set(view.glory)
+      el.classList.toggle('long', Math.max(view.glory, view.goal) >= 1e4)
       goal.textContent = `из ${num(view.goal)}`
       const base = f ? f.before : city, after = f ? f.after : base, part = (n: number) => `${Math.max(0, Math.min(1, n / view.goal)) * 100}%`
       const quiet = game.playing || state.phase !== 'build'

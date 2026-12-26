@@ -28,7 +28,7 @@ export function createCore(): Thing {
   const el = h('section', { class: 'core', 'aria-label': 'Керн' },
     h('div', { class: 'core-tube' }, top, soil), pic('desk/core', 'core-glass'), marks, layers, legends)
   /** Участок остаётся в керне, пока мышь не покажет на другой: иначе до слоёв не дотянуться. */
-  let plot = 0, run = '', ctx: Ctx
+  let plot = 0, run = '', read = -1, readTimer = 0, ctx: Ctx
 
   layers.addEventListener('click', () => ctx.game.openLayers(!ctx.game.layersOpen))
   tip(layers, () => ({ title: ctx.game.layersOpen ? 'Сложить слои' : 'Раздвинуть слои', text: 'Поднимает город и показывает руины каждой эпохи.', foot: 'Удерживай Shift' }))
@@ -114,7 +114,9 @@ export function createCore(): Thing {
         tip(row, () => legendTip(x.id))
         return row
       }))
-      if (aimed && p.ruins.length && !game.playing) game.did('coreRead')
+      // Игрок задержался на участке с руинами: значит, керн он увидел.
+      const reading = aimed && p.ruins.length && !game.playing ? plot : -1
+      if (reading !== read) { read = reading; clearTimeout(readTimer); if (reading >= 0) readTimer = window.setTimeout(() => game.did('coreRead'), 900) }
     },
   }
 }

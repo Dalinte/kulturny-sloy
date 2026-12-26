@@ -64,7 +64,7 @@ export function createDirector(desk: Desk, screens: Screens) {
     if (!game.state) { ending = epoch = null; finished = null; if (now) close(); return }
     if (now) {
       if (now.kind === 'shop' && game.hand?.kind === 'tool' && game.hand.tool === 'restore') { close(); return }
-      if (now.kind !== 'result' && !game.playing && now.sheet.done?.()) close()
+      if (!game.playing && now.sheet.done?.()) close()
       else now.sheet.draw?.()
     }
     next()

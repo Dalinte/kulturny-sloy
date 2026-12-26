@@ -1,7 +1,7 @@
 import { settings } from '../../app/settings.ts'
 import type { GameEvent } from '../../core/types.ts'
 import { icon, pic } from '../art.ts'
-import { h, num, plural } from '../dom.ts'
+import { h, num } from '../dom.ts'
 import { doom, doomSigns, era } from '../info.ts'
 import { SIDE_NAME, disc } from '../hud/wheel.ts'
 import type { Sheet } from './sheet.ts'
@@ -13,7 +13,7 @@ export function epochScreen(e: Extract<GameEvent, { type: 'epochStarted' }>, clo
     wheel, h('div', { class: 'epoch-pointer' }),
     h('div', { class: 'epoch-card' },
       h('h1', null, info.name),
-      h('div', { class: 'epoch-row' }, icon('glory'), h('p', null, 'Набери ', h('b', { class: 'num' }, num(e.goal)), ` ${plural(e.goal, 'единицу', 'единицы', 'единиц')} славы до катастрофы`)),
+      h('div', { class: 'epoch-row' }, icon('glory'), h('p', null, 'Набери ', h('b', { class: 'num' }, num(e.goal)), ' славы до катастрофы')),
       h('div', { class: 'epoch-row' }, pic(`dooms/${e.doom.id}`, 'epoch-doom'), h('div', null, h('p', null, 'Эпоху закончит ', h('b', null, d.name.toLowerCase())), doomSigns(e.doom.id, true))),
       e.raids.length > 0 && h('div', { class: 'epoch-row' }, icon('raid'), h('p', null, 'Набеги придут ', e.raids.map((r) => `${r.sides.map((s) => SIDE_NAME[s]).join(' и ')} в поколении ${r.generation}`).join(', '))),
       info.work && h('div', { class: 'epoch-row' }, icon(info.work), h('p', null, h('b', null, `${info.workName}. `), info.workText))),

@@ -1,6 +1,6 @@
 import type { RunResult } from '../../app/contract.ts'
 import { HILLS, LEGENDS } from '../../content/index.ts'
-import type { Era } from '../../core/types.ts'
+import type { EpochRecord, Era } from '../../core/types.ts'
 import { icon, pic, thumb } from '../art.ts'
 import { h, num, plural } from '../dom.ts'
 import { building, doom, era } from '../info.ts'
@@ -10,7 +10,9 @@ export interface Best { id: string; glory: number; era: Era }
 
 /** Итог забега: холм стоит в музейной нише, слои раздвинуты, у каждого города своя бирка. */
 export function resultScreen(desk: Desk, result: RunResult, best: Best | null): Sheet {
-  const { game, hill } = desk, s = game.state!, history = s.history, last = history.at(-1), won = result.won
+  const { game, hill } = desk, s = game.state!, won = result.won
+  // Сдался посреди эпохи: недостроенный город тоже получает бирку.
+  const history: readonly EpochRecord[] = s.history.some((r) => r.era === s.epoch) ? s.history : [...s.history, { era: s.epoch, glory: s.glory, goal: s.goal, doom: s.doom.id, built: 0, ruined: 0, lost: 0 }], last = s.history.at(-1)
   const total = history.reduce((a, r) => a + r.glory, 0), short = last && last.glory < last.goal ? last.goal - last.glory : 0
   const tags = history.map((r) => {
     const ok = r.glory >= r.goal
@@ -23,23 +25,22 @@ export function resultScreen(desk: Desk, result: RunResult, best: Best | null): 
   const legends = s.stats.legends.length, b = best && s.stats.bestScore <= best.glory ? building(best.id) : null
   const el = h('div', { class: `result ${won ? 'won' : 'lost'}` },
     h('div', { class: 'result-light' }), h('div', { class: 'result-frame' }),
-    h('header', { class: 'result-head' }, h('h1', null, title), h('p', null, text)),
+    h('header', { class: 'result-head slab' }, h('h1', null, title), h('p', null, text)),
     h('div', { class: 'city-tags' }, tags),
+    result.opened.length > 0 && h('aside', { class: 'opened sheet' }, h('h2', null, 'Теперь в игре есть'), h('ul', null, result.opened.map((x) => h('li', null, x)))),
     h('footer', { class: 'result-foot' },
       h('div', { class: 'result-best' },
-        b && best ? [h('span', { class: 'best-pic' }, thumb(b.id, b.occupation)), h('div', null, h('span', null, 'Лучшее здание'), h('b', null, b.name), h('span', { class: 'num' }, icon('glory'), `${num(best.glory)} за поколение`))]
-          : h('div', null, h('span', null, 'Лучшее здание принесло'), h('b', { class: 'num' }, icon('glory'), `${num(s.stats.bestScore)} за поколение`))),
+        b && best ? [h('span', { class: 'best-pic' }, thumb(b.id, b.occupation)), h('div', null, h('span', null, 'Лучшее здание'), h('b', null, b.name), h('span', { class: 'num' }, icon('glory'), num(best.glory)))]
+          : h('div', null, h('span', null, 'Лучшее здание принесло'), h('b', { class: 'num' }, icon('glory'), num(s.stats.bestScore)))),
       h('div', { class: 'result-sum' },
-        h('div', null, h('span', null, 'Слава всех эпох'), h('b', { class: 'num' }, num(total)), result.record && h('i', { class: 'record' }, 'Новый рекорд холма')),
+        h('div', null, h('span', null, 'Слава всех эпох'), h('b', { class: 'num' }, num(total)), result.record && h('i', { class: 'record' }, 'Новый рекорд')),
         h('div', null, h('span', null, 'Легенды места'), h('b', { class: 'num' }, legends, h('small', null, ` из ${LEGENDS.length}`)))),
       h('div', { class: 'result-tickets' },
-        h('ul', null, result.tickets.map((t, i) => h('li', { style: { '--i': i } }, h('span', null, t.reason), h('b', { class: 'num' }, `+${t.n}`, icon('ticket'))))),
-        !result.tickets.length && h('p', null, 'Билетов в этот раз нет.'),
-        h('div', { class: 'tickets-total' }, h('span', null, `${plural(result.total, 'Билет', 'Билета', 'Билетов')} в музей`), h('b', { class: 'num' }, result.total, icon('ticket')))),
-      h('div', { class: 'result-go' },
-        result.opened.length > 0 && h('p', { class: 'opened' }, icon('gift'), h('span', null, 'Открылось: ', result.opened.map((x) => x[0]!.toLowerCase() + x.slice(1)).join(', '), '.')),
-        plate('enamel', 'В музей', () => desk.go('museum'), { cls: 'big' }), plate('leather', 'Новый забег', () => desk.go('camp')))))
+        h('ul', null, result.tickets.map((t, i) => h('li', { style: { '--i': i } }, h('span', null, t.reason), h('b', { class: 'num' }, `+${t.n}`)))),
+        h('div', { class: 'tickets-total' }, h('span', null, result.total ? `${plural(result.total, 'Билет', 'Билета', 'Билетов')} в музей` : 'Билетов в этот раз нет'), result.total > 0 && h('b', { class: 'num' }, result.total, icon('ticket')))),
+      h('div', { class: 'result-go' }, plate('enamel', 'В музей', () => desk.go('museum'), { cls: 'big' }), plate('leather', 'Новый забег', () => desk.go('camp')))))
 
+  document.documentElement.classList.add('ended')
   game.openLayers(true)
   // Бирки держатся у своих слоёв: пока слои раздвигаются, место меняется каждый кадр.
   let frame = 0
@@ -52,6 +53,9 @@ export function resultScreen(desk: Desk, result: RunResult, best: Best | null): 
     })
   }
   follow()
-  return { el, closable: false, onClose: () => { cancelAnimationFrame(frame); game.openLayers(false) } }
+  return {
+    el, closable: false, done: () => game.state?.phase !== 'won' && game.state?.phase !== 'lost',
+    onClose: () => { cancelAnimationFrame(frame); document.documentElement.classList.remove('ended'); game.openLayers(false) },
+  }
 }
 export const hillName = (id: string) => HILLS.find((x) => x.id === id)!.name

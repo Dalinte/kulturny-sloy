@@ -2,7 +2,7 @@ import { REFUSALS } from '../../content/index.ts'
 import type { ShopItem } from '../../core/types.ts'
 import { icon, pic, thumb } from '../art.ts'
 import { h, num, plural } from '../dom.ts'
-import { building, buildingTip, era, find, findTip, tradition } from '../info.ts'
+import { building, buildingTip, find, findTip, tradition } from '../info.ts'
 import { sellText } from '../hud/showcase.ts'
 import { pulse } from '../hud/ctx.ts'
 import { tip } from '../tip.ts'
@@ -10,7 +10,8 @@ import { findCard, plate, stage, type Desk, type Sheet } from './sheet.ts'
 
 /** Лавка антиквара: пять ниш с товаром, на прилавке звонок, кошелёк и своя витрина. */
 export function shopScreen(desk: Desk): Sheet {
-  const { game } = desk, shelf = h('div', { class: 'shelf' }), counter = h('div', { class: 'counter' }), el = stage('shop', shelf, counter)
+  const { game } = desk, shelf = h('div', { class: 'shelf' }), counter = h('div', { class: 'counter' }), bell = h('button', { class: 'bell-spot', 'aria-label': 'Обновить товар', onclick: () => { if (!game.core.check(game.state!, { type: 'refreshShop' })) void game.send({ type: 'refreshShop' }) } }), el = stage('shop', shelf, counter, bell)
+  tip(bell, () => ({ title: 'Позвонить', text: 'Антиквар выложит другой товар.', foot: `Цена ${game.state?.shop?.refreshPrice ?? 0}` }))
   const price = (n: number, sold = false) => h('span', { class: 'price num' }, sold ? 'Продано' : [String(n), icon('coin')])
 
   function buy(item: ShopItem, i: number, at: HTMLElement) {
@@ -62,7 +63,7 @@ export function shopScreen(desk: Desk): Sheet {
         tip(c, () => findTip(id, { owned: s.finds, foot: `Нажми, чтобы продать за ${sellText(id)}.` }))
         return c
       }))),
-      again, plate('enamel', `Начать: ${era(s.epoch).name}`, () => void game.send({ type: 'leaveShop' }), { cls: 'leave' }))
+      again, plate('enamel', 'Начать новую эпоху', () => void game.send({ type: 'leaveShop' }), { cls: 'leave' }))
   }
   draw()
   return { el, draw, closable: false, done: () => game.state?.phase !== 'shop' }

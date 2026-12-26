@@ -36,6 +36,10 @@ export class Guide {
   did(action: string) { if (this.now?.until === action) this.done() }
   has(id: string) { return this.seen.has(id) }
   get active() { return this.now?.id ?? null }
+  /** Повод прошёл, а игрок ничего не сделал: подсказка уходит и вернётся при следующем поводе. */
+  drop() { this.now = null; this.queue = []; this.hide() }
+  /** Кнопка внутри подсказки, которая выключает обучение. */
+  onQuiet: () => void = () => {}
   /** Пропустить обучение целиком. */
   skip() { for (const s of [...(this.now ? [this.now] : []), ...this.queue]) this.seen.add(s.id); this.save([...this.seen]); this.queue = []; this.now = null; this.hide() }
   reset() { this.seen.clear(); this.save([]) }
@@ -51,7 +55,7 @@ export class Guide {
     if (this.now) return
     const step = (this.now = this.queue.shift() ?? null)
     if (!step) return
-    this.bubble.replaceChildren(h('p', null, rich(step.text)), ...(step.until ? [] : [h('button', { class: 'hint-ok', onclick: () => this.done() }, 'Понятно')]))
+    this.bubble.replaceChildren(h('p', null, rich(step.text)), h('div', { class: 'hint-row' }, step.until ? null : h('button', { class: 'hint-ok', onclick: () => this.done() }, 'Понятно'), h('button', { class: 'hint-off', onclick: () => this.onQuiet() }, 'Не подсказывать')))
     this.ring.classList.toggle('dim', !!step.spot)
     document.body.append(this.ring, this.bubble)
     const follow = () => {
@@ -61,9 +65,12 @@ export class Guide {
       this.ring.classList.toggle('on', !!p)
       if (!p) return
       const w = p.w ?? 0, hgt = p.h ?? 0, bw = this.bubble.offsetWidth, bh = this.bubble.offsetHeight, gap = 26
-      const above = p.y - bh - gap > 8, x = Math.max(12, Math.min(innerWidth - bw - 12, p.x + w / 2 - bw / 2)), y = above ? p.y - bh - gap : Math.min(innerHeight - bh - 12, p.y + hgt + gap)
-      this.bubble.dataset.side = above ? 'top' : 'bottom'
-      this.bubble.style.setProperty('--tail', `${Math.max(24, Math.min(bw - 24, p.x + w / 2 - x))}px`)
+      // Сверху, снизу или сбоку: где подсказка не закроет сам предмет.
+      const side = p.y - bh - gap > 8 ? 'top' : p.y + hgt + gap + bh < innerHeight - 8 ? 'bottom' : p.x + w + gap + bw < innerWidth - 8 ? 'right' : 'left', flat = side === 'top' || side === 'bottom'
+      const x = flat ? Math.max(12, Math.min(innerWidth - bw - 12, p.x + w / 2 - bw / 2)) : side === 'right' ? p.x + w + gap : p.x - bw - gap
+      const y = side === 'top' ? p.y - bh - gap : side === 'bottom' ? p.y + hgt + gap : Math.max(12, Math.min(innerHeight - bh - 12, p.y + hgt / 2 - bh / 2))
+      this.bubble.dataset.side = side
+      this.bubble.style.setProperty('--tail', flat ? `${Math.max(24, Math.min(bw - 24, p.x + w / 2 - x))}px` : `${Math.max(24, Math.min(bh - 24, p.y + hgt / 2 - y))}px`)
       this.bubble.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
       Object.assign(this.ring.style, { left: `${p.x - 8}px`, top: `${p.y - 8}px`, width: `${w + 16}px`, height: `${hgt + 16}px` })
     }
