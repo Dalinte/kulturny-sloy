@@ -1,5 +1,6 @@
 import type { Page } from 'playwright-core'
 
+// LOOK=deep проверяет только керн самого глубокого столбца.
 // Карточка здания под мышью не закрывает само здание, соседей и срез под ним, а при раздвинутых слоях не закрывает холм.
 type Box = { x: number; y: number; w: number; h: number }
 const part = (a: Box, b: Box) => { const x = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), y = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); return x > 0 && y > 0 ? Math.round((x * y * 100) / (b.w * b.h)) : 0 }
@@ -12,15 +13,17 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
   const card = () => get<Box | null>(`(() => { const t = document.querySelector('.tips.on'); if (!t) return null; const r = t.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })()`)
   let bad = 0
   for (const [name, width, height] of [['medieval-5', 1920, 1080], ['atom-7', 1920, 1080], ['steam-6', 1366, 768]] as const) {
+    if (process.env.LOOK === 'deep' && name !== 'atom-7') continue
     await page.setViewportSize({ width, height })
     await get(`window.openState('${name}')`); await wait(800)
     const s = await get<{ w: number; plots: boolean[] }>('({ w: window.game.state.width, plots: window.game.state.plots.map((p) => !!p.building) })')
     for (const open of [false, true]) {
+      if (open && process.env.LOOK === 'deep') continue
       if (open) { await page.keyboard.down('Shift'); await wait(1300) }
       const lines: string[] = []
       let seen = 0
       for (let plot = 0; plot < s.plots.length; plot++) {
-        if (!s.plots[plot]) continue
+        if (!s.plots[plot] || process.env.LOOK === 'deep') continue
         const home = (await place(`{ at: 'building', plot: ${plot} }`))!
         await page.mouse.move(width / 2, 4); await wait(60)
         let hit = false

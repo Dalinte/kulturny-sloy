@@ -10,7 +10,7 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
   await page.evaluate('localStorage.clear()'); await page.goto(home(page))
   await page.waitForFunction('window.ready === true')
   await page.getByRole('button', { name: 'Новый забег' }).click()
-  await wait(900); await shot(`${prefix}ui-first-epoch`)
+  await wait(2000); await shot(`${prefix}ui-first-epoch`)
   await page.mouse.click(960, 1000); await idle(); await wait(700); await shot(`${prefix}ui-first-pick`)
   await page.keyboard.press('1'); await wait(500); await over(5); await shot(`${prefix}ui-first-aim`)
   const p = await at(5); await page.mouse.click(p.x, p.y); await idle(); await wait(700); await shot(`${prefix}ui-first-built`)

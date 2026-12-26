@@ -1,6 +1,6 @@
 import type { Breakdown, LegendId, Part, Ruin } from '../../core/types.ts'
 import { art, icon, pic, thumb } from '../art.ts'
-import { h } from '../dom.ts'
+import { h, plural } from '../dom.ts'
 import { building, buildingTip, era, legend, legendTip, partText, refName, ruinTip, terrain, terrainTip } from '../info.ts'
 import { tip } from '../tip.ts'
 import { keyed, type Ctx, type Thing } from './ctx.ts'
@@ -25,6 +25,10 @@ export function sums(b: Breakdown, c: Ctx, parts: readonly Part[] = b.parts) {
 
 /** Высота земли в трубе керна, в rem: на ней висят бирки. */
 const MARKS_TALL = 19.1
+/** Больше стольких руин по одной в полосе уже не разглядеть. */
+const BANDS = 5
+/** Высота пустой эпохи: тонкая прослойка земли. */
+const BARE = 0.28
 
 /** Керн: стеклянный столб, который показывает участок сверху донизу. */
 export function createCore(): Thing {
@@ -73,41 +77,48 @@ export function createCore(): Thing {
         return out
       })
 
-      // Слои снизу вверх. В одной эпохе у столбца может быть несколько руин.
-      const eras = Array.from({ length: Math.max(0, state.epoch - 1) }, (_, i) => i + 1)
-      interface Row { n: number; ruin: Ruin | null; layer: number }
-      const rows = eras.flatMap((n): Row[] => {
-        const own = p.ruins.map((ruin, layer) => ({ ruin, layer })).filter((x) => building(x.ruin.id).era === n)
-        return own.length ? own.map((x) => ({ n, ...x })) : [{ n, ruin: null, layer: -1 }]
-      })
+      // Слои снизу вверх. Пока руин немного, у каждой своя полоса. Столбец глубже: полоса одна на эпоху, а руины лежат в ней рядом.
+      interface Item { ruin: Ruin; layer: number }
+      interface Band { n: number; items: Item[]; tall: number }
+      const all: Item[] = p.ruins.map((ruin, layer) => ({ ruin, layer })), eraOf = (x: Item) => building(x.ruin.id).era as number, many = all.length > BANDS
       // Погребённые в текущей эпохе лежат под самым городом.
-      rows.push(...p.ruins.map((ruin, layer) => ({ n: building(ruin.id).era as number, ruin, layer })).filter((x) => x.n >= state.epoch))
-      const full = rows.filter((r) => r.ruin).length, size = Math.max(full, 1)
+      const depth = Math.max(state.epoch - 1, ...all.map(eraOf), 0)
+      const bands = Array.from({ length: depth }, (_, k) => k + 1).flatMap((n): Band[] => {
+        const own = all.filter((x) => eraOf(x) === n)
+        if (!own.length) return [{ n, items: [], tall: BARE }]
+        return many ? [{ n, items: own, tall: new Set(own.map((x) => x.ruin.id)).size > 3 ? 1.7 : 1 }] : own.map((x) => ({ n, items: [x], tall: 1 }))
+      })
       const by = new Map<number, Part[]>()
       for (const q of parts) if (q.from.at === 'ruin' && q.from.plot === plot) by.set(q.from.layer, [...(by.get(q.from.layer) ?? []), q])
-      soil.style.setProperty('--rows', String(size))
-      soil.classList.toggle('tight', size > 5)
-      soil.classList.toggle('empty', full === 0)
-      const key = JSON.stringify([plot, rows.map((r) => [r.n, r.ruin?.uid, r.ruin?.star, by.get(r.layer)?.map(partText)])])
-      keyed(soil, key, () => rows.map((r) => {
-        const b = r.ruin && building(r.ruin.id), helps = by.has(r.layer)
-        const band = h('div', { class: `core-band${r.ruin ? '' : ' bare'}${helps ? ' helps' : ''}`, 'data-era': r.n, 'data-layer': r.layer, style: { '--tex': `url("${art('strata/' + r.n)}")` } },
-          b && thumb(b.id, true), r.ruin?.star && icon('star', 'star'))
-        if (r.ruin) tip(band, () => ruinTip(r.ruin!, helps ? `Помогает зданию сверху: ${by.get(r.layer)!.map(partText).join(', ')}.` : undefined), 60)
-        else tip(band, () => ({ title: era(r.n as 1).name, text: 'Руин этой эпохи здесь нет.' }))
+      soil.classList.toggle('empty', all.length === 0)
+      const key = JSON.stringify([plot, bands.map((b) => [b.n, b.items.map((x) => [x.ruin.uid, x.ruin.star, by.get(x.layer)?.map(partText)])])])
+      keyed(soil, key, () => bands.map((b, at) => {
+        // Одинаковые руины одной эпохи стоят один раз, рядом сколько их.
+        const kinds = new Map<string, Item[]>()
+        for (const x of b.items) { const k = `${x.ruin.id}/${x.ruin.star}`; kinds.set(k, [...(kinds.get(k) ?? []), x]) }
+        const band = h('div', { class: `core-band${b.items.length ? '' : ' bare'}${b.items.some((x) => by.has(x.layer)) ? ' helps' : ''}`, 'data-era': b.n, style: { '--tex': `url("${art('strata/' + b.n)}")`, '--c': kinds.size > 3 ? Math.ceil(kinds.size / 2) : kinds.size || 1, flex: b.tall, 'z-index': bands.length - at } },
+          [...kinds.values()].map((list) => {
+            const { ruin } = list[0]!, sum = new Map<Part['verb'], number>()
+            for (const x of list) for (const q of by.get(x.layer) ?? []) sum.set(q.verb, (sum.get(q.verb) ?? 0) + q.n)
+            const el = h('span', { class: `core-ruin${sum.size ? ' helps' : ''}` }, thumb(ruin.id, true), ruin.star && icon('star', 'star'), list.length > 1 && h('b', { class: 'core-count num' }, `×${list.length}`))
+            const help = [...sum].map(([verb, n]) => partText({ verb, n })).join(', ')
+            tip(el, () => ruinTip(ruin, [list.length > 1 && `Здесь ${list.length} ${plural(list.length, 'такая руина', 'такие руины', 'таких руин')}.`, help && `${list.length > 1 ? 'Вместе помогают' : 'Помогает'} зданию сверху: ${help}.`].filter(Boolean).join(' ') || undefined), 60)
+            return el
+          }))
+        if (!b.items.length) tip(band, () => ({ title: era(b.n as 1).name, text: 'Руин этой эпохи здесь нет.' }))
         return band
       }).reverse())
 
       // Вклад руин: одна бирка на эпоху с общей суммой. Подробности показывает сама руина по наведению.
       keyed(marks, JSON.stringify([key, parts]), () => {
         interface Sum { n: number; from: number; to: number; sum: Map<Part['verb'], number> }
-        const total = rows.reduce((a, r) => a + (r.ruin ? 1 : 0.28), 0), groups: Sum[] = []
+        const total = bands.reduce((a, b) => a + b.tall, 0), groups: Sum[] = []
         let below = 0
-        for (const r of rows) {
-          if (groups.at(-1)?.n !== r.n) groups.push({ n: r.n, from: below, to: below, sum: new Map() })
+        for (const b of bands) {
+          if (groups.at(-1)?.n !== b.n) groups.push({ n: b.n, from: below, to: below, sum: new Map() })
           const g = groups.at(-1)!
-          g.to = below += r.ruin ? 1 : 0.28
-          for (const q of by.get(r.layer) ?? []) g.sum.set(q.verb, (g.sum.get(q.verb) ?? 0) + q.n)
+          g.to = below += b.tall
+          for (const x of b.items) for (const q of by.get(x.layer) ?? []) g.sum.set(q.verb, (g.sum.get(q.verb) ?? 0) + q.n)
         }
         // Сила и проценты стоят в одной строке, повторы во второй. Бирки не ложатся друг на друга: снизу вверх раздвигаем, сверху вниз возвращаем в трубу.
         const list = groups.filter((g) => g.sum.size).map((g) => {
