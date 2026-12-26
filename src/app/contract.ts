@@ -9,7 +9,7 @@
 //
 // Пока Game.playing равно true, на экране показаны числа из событий журнала: в каждом есть новый итог.
 // Когда журнал доигран, приходит change, и всё рисуется из state.
-import type { Applied, Breakdown, Command, Core, ExhibitId, Forecast, GameEvent, GameState, LegendHint, Profile, Ref, Refusal, RunConfig, Side } from '../core/types.ts'
+import type { Applied, Breakdown, Command, Core, Era, ExhibitId, Forecast, GameEvent, GameState, LegendHint, Profile, Ref, Refusal, RunConfig, Side } from '../core/types.ts'
 import type { Place } from '../ui/tip.ts'
 
 export type Tool = 'dig' | 'move' | 'fortify' | 'capsule' | 'wall' | 'station' | 'shaft' | 'restore'
@@ -97,8 +97,8 @@ export interface Game {
   resetProfile(): void
 }
 
-/** Предмет холма, рядом с которым стоит подсказка. */
-export type Spot = Ref | { at: 'plot'; plot: number } | { at: 'side'; side: Side }
+/** Предмет холма, рядом с которым стоит подсказка. layer это слой эпохи на срезе: рядом с ним стоят подписи итогов. */
+export type Spot = Ref | { at: 'plot'; plot: number } | { at: 'side'; side: Side } | { at: 'layer'; era: Era }
 
 export interface HillView {
   /** Показать состояние сразу, без анимации. null: спокойный холм для главного экрана. */
