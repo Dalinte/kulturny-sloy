@@ -20,7 +20,7 @@ export const STONE: readonly BuildingDef[] = [
     },
   },
   {
-    id: 'paintedCave', era: 1, tradition: null, occupation: 'lore', material: 'stone', name: 'Расписная пещера', power: 2,
+    id: 'paintedCave', era: 1, tradition: null, occupation: 'lore', material: 'stone', name: 'Расписная пещера', power: 3,
     text: 'Получает +{0} к силе за каждое занятие среди соседей.',
     effects: [{ do: 'power', n: 2, per: { of: 'neighbors', distinct: 'occupation' } }],
     best: 'Ставь в столбец, который собираешься растить все эпохи: рисунки усиливает каждая новая руина.',
@@ -66,7 +66,7 @@ export const STONE: readonly BuildingDef[] = [
   {
     id: 'barterGlade', era: 1, tradition: 'merchants', occupation: 'trade', material: 'wood', name: 'Меновая поляна', power: 4,
     text: 'Каждое поколение приносит {0|монету|монеты|монет}, если рядом два разных занятия.',
-    effects: [{ if: [{ count: { of: 'neighbors', distinct: 'occupation' }, min: 2 }], on: 'gen', do: 'coins', n: 1 }],
+    effects: [{ if: [{ count: { of: 'neighbors', distinct: 'occupation' }, min: 2 }], on: 'gen', do: 'coins', n: 2 }],
     best: 'Ставь между двумя непохожими соседями, когда копишь на лавку.',
     ruin: { name: 'Потерянный обоз', text: 'Построй сверху и получи {0|монету|монеты|монет}.', effects: [{ on: 'above', do: 'coins', n: 5 }] },
   },
@@ -86,7 +86,7 @@ export const STONE: readonly BuildingDef[] = [
     text: 'Получает +{0} к силе за каждую руину под ним.',
     effects: [{ do: 'power', n: 2, per: { of: 'ruins' } }],
     best: 'Ставь поверх здания, которое уже отработало своё: столбец станет глубже на эпоху раньше.',
-    ruin: { name: 'Вскрытый курган', text: 'Здание сверху получает +{0} к силе за каждую руину в столбце.', effects: [{ do: 'power', n: 1, per: { of: 'ruins' } }] },
+    ruin: { name: 'Вскрытый курган', text: 'Здание сверху получает +{0} к силе за каждые {0.each|руину|руины|руин} в столбце.', effects: [{ do: 'power', n: 1, per: { of: 'ruins' }, each: 2 }] },
   },
   {
     id: 'mammothHouse', era: 1, tradition: 'undertakers', occupation: 'food', material: 'bone', name: 'Дом из мамонта', power: 3,

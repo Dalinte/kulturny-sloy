@@ -3,23 +3,23 @@ import type { BuildingDef } from '../../core/types.ts'
 export const MEDIEVAL: readonly BuildingDef[] = [
   // Общие
   {
-    id: 'castle', era: 3, tradition: null, occupation: 'crown', material: 'stone', name: 'Замок', power: 9,
-    text: 'Он сам и весь его ряд [[укрепление|укреплены]].',
-    effects: [{ do: 'fortify', n: 1 }, { to: 'row', do: 'fortify', n: 1 }],
+    id: 'castle', era: 3, tradition: null, occupation: 'crown', material: 'stone', name: 'Замок', power: 7,
+    text: 'Получает +{0} к силе за каждое здание в ряду. Он и весь ряд [[укрепление|укреплены]].',
+    effects: [{ do: 'power', n: 3, per: { of: 'row' } }, { do: 'fortify', n: 1 }, { to: 'row', do: 'fortify', n: 1 }],
     best: 'Ставь в тот ряд, где больше всего ценных зданий: им не страшны набеги и катастрофа.',
     ruin: { name: 'Подземелье замка', text: 'Здание сверху получает +{0} к силе за каждое здание в ряду.', effects: [{ do: 'power', n: 4, per: { of: 'row' } }] },
   },
   {
     id: 'windmill', era: 3, tradition: null, occupation: 'food', material: 'wood', name: 'Мельница', power: 4,
     text: 'Получает +{0} к силе за каждый свободный участок рядом.',
-    effects: [{ do: 'power', n: 4, per: { stat: 'empty' } }],
+    effects: [{ do: 'power', n: 5, per: { stat: 'empty' } }],
     best: 'Ставь первой на просторе или на обрыве.',
     ruin: { name: 'Жернова', text: 'Соседи здания сверху получают +{0}% славы.', effects: [{ to: 'neighbors', do: 'bonus', n: 15 }] },
   },
   {
     id: 'alchemist', era: 3, tradition: null, occupation: 'lore', material: 'clay', name: 'Башня алхимика', power: 6,
     text: 'Получает +{0} к силе за каждый материал в столбце.',
-    effects: [{ do: 'power', n: 3, per: { of: 'column', distinct: 'material' } }],
+    effects: [{ do: 'power', n: 4, per: { of: 'column', distinct: 'material' } }],
     best: 'Ставь на столбец, где под землёй всё разное.',
     ruin: {
       name: 'Реторты', text: 'Здание сверху получает +{0}% славы за каждый материал в столбце.',
@@ -71,8 +71,8 @@ export const MEDIEVAL: readonly BuildingDef[] = [
   // Купцы
   {
     id: 'fair', era: 3, tradition: 'merchants', occupation: 'trade', material: 'wood', name: 'Ярмарка', power: 8,
-    text: 'Каждое поколение приносит {0|монету|монеты|монет} за каждые два занятия рядом.',
-    effects: [{ on: 'gen', do: 'coins', n: 1, per: { of: 'neighbors', distinct: 'occupation' }, each: 2 }],
+    text: 'Каждое поколение приносит {0|монету|монеты|монет} за каждое занятие рядом.',
+    effects: [{ on: 'gen', do: 'coins', n: 1, per: { of: 'neighbors', distinct: 'occupation' } }],
     best: 'Ставь между непохожими соседями, если впереди меняльная лавка или биржа.',
     ruin: {
       name: 'Потерянные кошельки', text: 'Торговля сверху каждое поколение приносит {0|монету|монеты|монет}.',
@@ -82,7 +82,7 @@ export const MEDIEVAL: readonly BuildingDef[] = [
   {
     id: 'moneyChanger', era: 3, tradition: 'merchants', occupation: 'trade', material: 'gold', name: 'Меняльная лавка', power: 5,
     text: 'Получает +{0} к силе за каждые {0.each|монету|монеты|монет}, но не больше +{0.max}.',
-    effects: [{ do: 'power', n: 1, per: { stat: 'coins' }, each: 2, max: 14 }],
+    effects: [{ do: 'power', n: 1, per: { stat: 'coins' }, each: 2, max: 20 }],
     best: 'Ставь, когда в кошельке больше двадцати монет.',
     ruin: {
       name: 'Сундук менялы', text: 'Здание сверху получает +{0}% славы за каждые {0.each|монету|монеты|монет}, но не больше +{0.max}%.',
@@ -103,7 +103,7 @@ export const MEDIEVAL: readonly BuildingDef[] = [
   {
     id: 'ossuary', era: 3, tradition: 'undertakers', occupation: 'faith', material: 'bone', name: 'Костница', power: 5, buries: true,
     text: 'Получает +{0}% славы за каждую кость под ней.',
-    effects: [{ do: 'bonus', n: 15, per: { of: 'ruins', is: { material: 'bone' } } }],
+    effects: [{ do: 'bonus', n: 10, per: { of: 'ruins', is: { material: 'bone' } } }],
     best: 'Ставь третьей костью в столбец: сразу сложится некрополь.',
     ruin: {
       name: 'Стена черепов', text: 'Здание сверху получает +{0}% славы за каждую кость в столбце.',

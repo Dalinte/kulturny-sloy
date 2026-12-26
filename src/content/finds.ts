@@ -2,7 +2,7 @@ import type { FindDef, FindSetDef } from '../core/types.ts'
 
 export const FINDS: readonly FindDef[] = [
   // Святыни
-  { id: 'stoneVenus', set: 'relics', rarity: 'common', name: 'Каменная Венера', text: 'Вера получает +{0} к силе за каждую эпоху забега.', effects: [{ to: 'city', only: { occupation: 'faith' }, do: 'power', n: 1, per: { stat: 'epoch' } }] },
+  { id: 'stoneVenus', set: 'relics', rarity: 'common', name: 'Каменная Венера', text: 'Вера получает +{0} к силе за каждую эпоху забега.', effects: [{ to: 'city', only: { occupation: 'faith' }, do: 'power', n: 2, per: { stat: 'epoch' } }] },
   {
     id: 'chalice', set: 'relics', rarity: 'rare', name: 'Жертвенная чаша', from: 'fundRelics', text: 'Вера, построенная над верой, сразу получает звезду.',
     effects: [{ on: 'place', if: [{ count: { of: 'top', is: { occupation: 'faith' } }, min: 1 }, { count: { of: 'ruins', is: { occupation: 'faith' } }, min: 1 }], do: 'star', n: 1 }],
@@ -22,14 +22,14 @@ export const FINDS: readonly FindDef[] = [
   { id: 'blackShroud', set: 'graveGoods', rarity: 'rare', name: 'Чёрный саван', from: 'fundGraves', text: 'Любое здание можно ставить поверх другого.', effects: [{ do: 'rule', rule: 'overbuild', n: 1 }] },
   // Без набора
   { id: 'trowel', rarity: 'common', name: 'Лопатка археолога', text: 'Первый раскоп в поколении не требует [[труд|труда]].', effects: [{ do: 'rule', rule: 'freeDigs', n: 1 }] },
-  { id: 'emptyFrame', rarity: 'common', name: 'Пустая рама', text: 'Здания без соседей получают +{0}% славы.', effects: [{ to: 'city', only: { alone: true }, do: 'bonus', n: 30 }] },
+  { id: 'emptyFrame', rarity: 'common', name: 'Пустая рама', text: 'Здания без соседей получают +{0}% славы.', effects: [{ to: 'city', only: { alone: true }, do: 'bonus', n: 50 }] },
   { id: 'mosaic', rarity: 'common', name: 'Кусок мозаики', text: 'Здания получают +{0} к силе за каждое занятие среди соседей.', effects: [{ to: 'city', do: 'power', n: 1, per: { of: 'neighbors', distinct: 'occupation' } }] },
-  { id: 'amber', rarity: 'common', name: 'Янтарь с мухой', text: 'Дерево и глина всегда [[укрепление|укреплены]].', effects: [{ to: 'city', only: { material: 'wood' }, do: 'fortify', n: 1 }, { to: 'city', only: { material: 'clay' }, do: 'fortify', n: 1 }] },
+  { id: 'amber', rarity: 'common', name: 'Янтарь с мухой', text: 'Дерево и глина всегда [[укрепление|укреплены]] и получают +{2} к силе.', effects: [{ to: 'city', only: { material: 'wood' }, do: 'fortify', n: 1 }, { to: 'city', only: { material: 'clay' }, do: 'fortify', n: 1 }, { to: 'city', only: { material: 'wood' }, do: 'power', n: 3 }, { to: 'city', only: { material: 'clay' }, do: 'power', n: 3 }] },
   { id: 'cornucopia', rarity: 'rare', name: 'Рог изобилия', text: 'Добавляет в предложение ещё один лоток.', effects: [{ do: 'rule', rule: 'trays', n: 1 }] },
   { id: 'oldMechanism', rarity: 'rare', name: 'Древний механизм', text: 'В последнем поколении весь город получает +{0}% славы.', effects: [{ if: [{ count: { stat: 'left' }, max: 0 }], to: 'city', do: 'bonus', n: 40 }] },
-  { id: 'digLedger', rarity: 'rare', name: 'Опись раскопок', from: 'fundNotes', text: 'Весь город получает +{0} к силе за каждую раскопанную руину.', effects: [{ to: 'city', do: 'power', n: 1, per: { stat: 'dug' } }] },
-  { id: 'laborMedal', rarity: 'rare', name: 'Медаль за труд', from: 'fundNotes', text: 'Каждое поколение даёт ещё одну единицу [[труд|труда]].', effects: [{ do: 'rule', rule: 'labor', n: 1 }] },
-  { id: 'smokingStone', rarity: 'rare', name: 'Дымящийся камень', from: 'fundCurios', text: 'Катастрофа приходит на поколение раньше, зато весь город [[укрепление|укреплён]].', effects: [{ do: 'rule', rule: 'generations', n: -1 }, { to: 'city', do: 'fortify', n: 1 }] },
+  { id: 'digLedger', rarity: 'rare', name: 'Опись раскопок', from: 'fundNotes', text: 'Весь город получает +{0} к силе за каждую раскопанную руину.', effects: [{ to: 'city', do: 'power', n: 2, per: { stat: 'dug' } }] },
+  { id: 'laborMedal', rarity: 'legendary', name: 'Медаль за труд', from: 'fundNotes', text: 'Каждое поколение даёт ещё одну единицу [[труд|труда]].', effects: [{ do: 'rule', rule: 'labor', n: 1 }] },
+  { id: 'smokingStone', rarity: 'rare', name: 'Дымящийся камень', from: 'fundCurios', text: 'Катастрофа приходит на поколение раньше, зато весь город [[укрепление|укреплён]] и получает +{2}% славы.', effects: [{ do: 'rule', rule: 'generations', n: -1 }, { to: 'city', do: 'fortify', n: 1 }, { to: 'city', do: 'bonus', n: 25 }] },
   { id: 'hourglass', rarity: 'legendary', name: 'Песочные часы', from: 'fundCurios', text: 'Эпоха длится на одно поколение дольше.', effects: [{ do: 'rule', rule: 'generations', n: 1 }] },
   { id: 'compass', rarity: 'legendary', name: 'Медный компас', from: 'fundCurios', text: 'Соседями считаются и здания по диагонали.', effects: [{ do: 'rule', rule: 'diagonal', n: 1 }] },
   { id: 'crackedMirror', rarity: 'legendary', name: 'Треснувшее зеркало', from: 'fundCurios', text: 'Верхняя руина каждого столбца действует ещё раз.', effects: [{ to: 'topRuin', do: 'echo', n: 1 }] },

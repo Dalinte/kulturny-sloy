@@ -6,14 +6,14 @@ export const ATOM: readonly BuildingDef[] = [
   {
     id: 'museum', era: 5, tradition: null, occupation: 'lore', material: 'stone', name: 'Музей', power: 11,
     text: 'Получает +{0}% славы за каждую [[находка|находку]] в витрине.',
-    effects: [{ do: 'bonus', n: 15, per: { stat: 'finds' } }],
+    effects: [{ do: 'bonus', n: 20, per: { stat: 'finds' } }],
     best: 'Ставь, когда витрина полна.',
     ruin: { name: 'Обломки витрин', text: 'В [[финал|финале]] приносят {0} славы за каждую [[находка|находку]].', effects: [{ on: 'finale', do: 'glory', n: 25, per: { stat: 'finds' } }] },
   },
   {
     id: 'spaceport', era: 5, tradition: null, occupation: 'crown', material: 'metal', name: 'Космодром', power: 10,
     text: 'Получает +{0}% славы за каждую [[легенда места|легенду места]] на холме.',
-    effects: [{ do: 'bonus', n: 6, per: { stat: 'legends' } }],
+    effects: [{ do: 'bonus', n: 9, per: { stat: 'legends' } }],
     best: 'Ставь, когда на холме собрано три легенды и больше.',
     ruin: {
       name: 'Стартовый стол', text: 'В [[финал|финале]] приносит {0} славы за каждую [[легенда места|легенду места]].',
@@ -65,7 +65,7 @@ export const ATOM: readonly BuildingDef[] = [
   {
     id: 'robotPlant', era: 5, tradition: 'smiths', occupation: 'craft', material: 'metal', name: 'Завод роботов', power: 10,
     text: 'Соседи, которые выросли хотя бы на {0.grown}, приносят славу ещё раз.',
-    effects: [{ to: 'neighbors', only: { grown: 16 }, do: 'repeat', n: 1 }],
+    effects: [{ to: 'neighbors', only: { grown: 20 }, do: 'repeat', n: 1 }],
     best: 'Ставь рядом со зданиями на россыпи кремня и остывшей печи.',
     ruin: {
       name: 'Склад деталей', text: 'В [[финал|финале]] приносит {0} славы за каждый металл на холме.',
@@ -76,7 +76,7 @@ export const ATOM: readonly BuildingDef[] = [
   {
     id: 'skyscraper', era: 5, tradition: 'merchants', occupation: 'trade', material: 'gold', name: 'Небоскрёб', power: 12,
     text: 'Получает +{0}% славы за каждые {0.each|монету|монеты|монет}, но не больше +{0.max}%.',
-    effects: [{ do: 'bonus', n: 8, per: { stat: 'coins' }, each: 4, max: 12 }],
+    effects: [{ do: 'bonus', n: 8, per: { stat: 'coins' }, each: 4, max: 25 }],
     best: 'Ставь, когда накоплено больше тридцати монет. Они ему нужны до самого конца.',
     ruin: {
       name: 'Банковское хранилище', text: 'В [[финал|финале]] приносит {0} славы за каждую монету.',
@@ -86,7 +86,7 @@ export const ATOM: readonly BuildingDef[] = [
   {
     id: 'mall', era: 5, tradition: 'merchants', occupation: 'trade', material: 'stone', name: 'Торговый центр', power: 11,
     text: 'Соседи получают +{0}% славы за каждое занятие вокруг него.',
-    effects: [{ to: 'neighbors', do: 'bonus', n: 15, per: { of: 'neighbors', distinct: 'occupation' } }],
+    effects: [{ to: 'neighbors', do: 'bonus', n: 20, per: { of: 'neighbors', distinct: 'occupation' } }],
     best: 'Ставь между четырьмя непохожими сильными соседями.',
     ruin: {
       name: 'Пустая парковка', text: 'В [[финал|финале]] приносит {0} славы за каждое занятие на холме.',
@@ -97,7 +97,7 @@ export const ATOM: readonly BuildingDef[] = [
   {
     id: 'cryoVault', era: 5, tradition: 'undertakers', occupation: 'lore', material: 'metal', name: 'Криохранилище', power: 11, buries: true,
     text: 'Получает +{0}% славы за каждую эпоху в столбце.',
-    effects: [{ do: 'bonus', n: 15, per: { of: 'column', distinct: 'era' } }],
+    effects: [{ do: 'bonus', n: 25, per: { of: 'column', distinct: 'era' } }],
     best: 'Ставь на столбец, где есть руины всех эпох. Верхнюю можно добавить самому.',
     ruin: {
       name: 'Разбитые капсулы', text: 'В [[финал|финале]] приносят {0} славы за каждую руину в столбце.',

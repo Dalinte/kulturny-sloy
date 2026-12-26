@@ -37,7 +37,7 @@ export const STEAM: readonly BuildingDef[] = [
   {
     id: 'bellFoundry', era: 4, tradition: 'priests', occupation: 'craft', material: 'metal', name: 'Колокольный завод', power: 8,
     text: 'Соседи получают +{0}% славы за каждую веру под ним.',
-    effects: [{ to: 'neighbors', do: 'bonus', n: 10, per: { of: 'ruins', is: { occupation: 'faith' } } }],
+    effects: [{ to: 'neighbors', do: 'bonus', n: 15, per: { of: 'ruins', is: { occupation: 'faith' } } }],
     best: 'Ставь на священный столбец, если вокруг него стоят сильные здания.',
     ruin: {
       name: 'Треснувший колокол', text: 'Здание сверху в последнем поколении приносит славу ещё дважды.',
@@ -69,7 +69,7 @@ export const STEAM: readonly BuildingDef[] = [
   {
     id: 'exchange', era: 4, tradition: 'merchants', occupation: 'trade', material: 'gold', name: 'Биржа', power: 9,
     text: 'Каждое поколение приносит {0|монету|монеты|монет} за каждые {0.each|накопленную|накопленные|накопленных}, но не больше {0.max}.',
-    effects: [{ on: 'gen', do: 'coins', n: 1, per: { stat: 'coins' }, each: 6, max: 5 }],
+    effects: [{ on: 'gen', do: 'coins', n: 1, per: { stat: 'coins' }, each: 6, max: 3 }],
     best: 'Ставь в начале эпохи, когда накоплено хотя бы двенадцать монет.',
     ruin: {
       name: 'Сейф с акциями', text: 'Здание сверху получает +{0} к силе за каждые {0.each|монету|монеты|монет}, но не больше +{0.max}.',

@@ -4,9 +4,9 @@ import type { LegendDef } from '../core/types.ts'
 export const LEGENDS: readonly LegendDef[] = [
   {
     id: 'holyPlace', name: 'Святое место', need: 'Три веры в столбце',
-    text: 'Здание получает +{0}% славы за каждую веру в столбце.',
+    text: 'Здание получает +{0}% славы за каждую веру в столбце, но не больше +{0.max}%.',
     if: [{ count: { of: 'column', is: { occupation: 'faith' } }, min: 3 }],
-    effects: [{ do: 'bonus', n: 12, per: { of: 'column', is: { occupation: 'faith' } } }],
+    effects: [{ do: 'bonus', n: 12, per: { of: 'column', is: { occupation: 'faith' } }, max: 5 }],
   },
   {
     id: 'crossroads', name: 'Перекрёсток истории', need: 'Пять разных занятий в столбце',
@@ -54,7 +54,7 @@ export const LEGENDS: readonly LegendDef[] = [
     id: 'virginSoil', name: 'Нетронутая земля', need: 'Третья эпоха или позже, под зданием нет руин',
     text: 'Здание получает +{0}% славы и ещё +{1}% за каждую раскопанную руину.',
     if: [{ count: { stat: 'epoch' }, min: 3 }, { count: { of: 'ruins' }, max: 0 }],
-    effects: [{ do: 'bonus', n: 20 }, { do: 'bonus', n: 10, per: { stat: 'dug' } }],
+    effects: [{ do: 'bonus', n: 20 }, { do: 'bonus', n: 12, per: { stat: 'dug' } }],
   },
   {
     id: 'starColumn', name: 'Шедевр веков', need: 'Три звезды в столбце',

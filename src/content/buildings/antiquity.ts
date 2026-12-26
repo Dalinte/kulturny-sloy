@@ -28,7 +28,7 @@ export const ANTIQUITY: readonly BuildingDef[] = [
   },
   // Жрецы
   {
-    id: 'temple', era: 2, tradition: 'priests', occupation: 'faith', material: 'stone', name: 'Храм', power: 4,
+    id: 'temple', era: 2, tradition: 'priests', occupation: 'faith', material: 'stone', name: 'Храм', power: 3,
     text: 'Приносит славу ещё раз, если под ним есть вера.',
     effects: [{ if: [{ count: { of: 'ruins', is: { occupation: 'faith' } }, min: 1 }], do: 'repeat', n: 1 }],
     best: 'Ставь над тотемом или кругом камней.',
