@@ -1,18 +1,37 @@
 import type { Page } from 'playwright-core'
+import { home } from './seen.ts'
 import { GUIDE } from '../../src/content/tutorial.ts'
 
-// Обучение целиком: послушный игрок проходит первый забег по подсказкам. Каждая приходит один раз и в своём порядке.
+// Обучение целиком: послушный игрок проходит первый забег по подсказкам. Каждая приходит один раз и в своём порядке,
+// а предметы стола появляются вместе со своим уроком. LESSON_SHOTS=pick,goal,labor снимает эти моменты.
 // Без этих подсказок урок неполный. star, fortify и legend зависят от того, что выпало.
 const MUST = ['pick', 'place', 'end', 'beside', 'goal', 'labor', 'doom', 'layers', 'core', 'above', 'dig', 'wall', 'finale', 'museum']
 const plain = (s: string) => s.replace(/\[\[([^\]|]+)\|?([^\]]*)\]\]/g, (_, a: string, b: string) => b || a)
+
+/** Какой это урок. У урока укрепления три текста: дом погибнет, потеряет звезду или погибнет перед финалом. */
+const lesson = (text: string | null) => !text ? undefined : /^Катастрофа (отнимет|погубит)/.test(text) ? 'fortify' : GUIDE.find((g) => plain(g.text) === text)?.id
+
+/** Что лежит на столе. */
+const DESK = `(() => {
+  const on = (s) => { const e = document.querySelector('.hud ' + s); return !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().right > 0 }, out = []
+  if (on('.core-glass')) out.push('керн'); if (on('.doom')) out.push('катастрофа'); if (document.querySelector('.doom .fate')) out.push('звёзды на знаке')
+  if (on('.belt-labor')) out.push('пояс ' + [...document.querySelectorAll('.pocket')].map((e) => e.dataset.deed).sort().join('+'))
+  if (on('.case-cell')) out.push('витрина'); if (on('.core-legend')) out.push('легенды'); if (on('.speed')) out.push('скорость')
+  return out })()`
+/** Что должно и что не должно лежать на столе в момент урока. */
+const TABLE: Record<string, { yes?: string[]; no?: string[] }> = {
+  pick: { no: ['керн', 'катастрофа', 'пояс', 'витрина', 'легенды', 'скорость'] }, end: { no: ['керн', 'катастрофа', 'пояс', 'витрина', 'скорость'] }, beside: { yes: ['скорость'], no: ['керн', 'катастрофа', 'пояс'] },
+  goal: { yes: ['катастрофа'], no: ['керн', 'пояс', 'звёзды на знаке'] }, labor: { yes: ['катастрофа', 'пояс move+refresh'], no: ['керн', 'витрина'] }, layers: { yes: ['керн', 'пояс move+refresh', 'звёзды на знаке'], no: ['витрина', 'легенды'] },
+  dig: { yes: ['пояс dig+move+refresh'], no: ['витрина'] }, wall: { yes: ['wall', 'витрина'] }, legend: { yes: ['легенды'] },
+}
 
 export default async (page: Page, shot: (name: string) => Promise<void>) => {
   page.setDefaultTimeout(4000)
   const wait = (ms: number) => page.waitForTimeout(ms), get = <T>(code: string) => page.evaluate(code) as Promise<T>
   const idle = async () => { await wait(40); await get('window.game.skip()'); await page.waitForFunction('!window.game.playing') }
   const send = async (command: string) => { await get(`void window.game.send(${command})`); await idle() }
-  await get(`localStorage.clear(); localStorage.setItem('settings', JSON.stringify({ music: 0, sfx: 0, speed: 4, calm: true, hints: true }))`)
-  await page.goto(new URL('/', page.url()).href); await page.waitForFunction('window.ready === true')
+  await get(`localStorage.clear(); localStorage.setItem('settings', JSON.stringify({ music: 0, sfx: 0, speed: 4, calm: ${!process.env.LESSON_SHOTS}, hints: true }))`)
+  await page.goto(home(page)); await page.waitForFunction('window.ready === true')
   await get(`window.game.start({ hill: 'knoll', step: 0, traditions: ['priests', 'smiths'], seed: 'урок' })`); await idle()
 
   /** Лучшая постройка по прогнозу. near: только вплотную к городу, ruins: только над руинами. */
@@ -39,7 +58,8 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
     fortify: async () => { const n = await plotOf(`p.building && !window.game.core.check(window.game.state, { type: 'fortify', plot: window.game.state.plots.indexOf(p) })`); await send(`{ type: 'fortify', plot: ${n} }`) },
     wall: async () => send(`{ type: 'wall', side: window.game.state.raids.flatMap((r) => r.sides).find((x) => !window.game.state.walls.includes(x)) }`),
   }
-  const came: string[] = [], log: string[] = []
+  const came: string[] = [], log: string[] = [], table: string[] = [], shots = (process.env.LESSON_SHOTS ?? '').split(',')
+  let was = '', reloaded = false
   let left = 0
   for (let i = 0; i < 170 && !left; i++) {
     await wait(380)
@@ -47,11 +67,25 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
     if (await page.locator('.epoch-screen.on').count()) { await page.mouse.click(960, 540); continue }
     if (await page.locator('.omen-go').count()) { await page.locator('.omen-go').click(); continue }
     if (await page.locator('.find-screen.on').count()) { await page.keyboard.press('Digit1'); await idle(); continue }
-    const text = await get<string | null>(`document.querySelector('.hint.on p')?.textContent ?? null`), id = text && GUIDE.find((g) => plain(g.text) === text)?.id
+    const text = await get<string | null>(`document.querySelector('.hint.on p')?.textContent ?? null`), id = lesson(text)
     if (id) {
       const where = await get<string>('`эпоха ${window.game.state.epoch}, поколение ${window.game.state.generation}`')
       if (came.at(-1) !== id || came.filter((x) => x === id).length > 1) log.push(`${id} (${where})`)
       came.push(id)
+      if (shots.includes(id)) { await wait(420); await shot(`lesson-${id}`) } else if (shots[0]) await wait(700)
+      const desk = await get<string[]>(DESK), all = desk.join(', ') || 'пусто'
+      if (all !== was) { log.push(`[${all}]`); was = all }
+      const t = TABLE[id], lost = (t?.yes ?? []).filter((x) => !all.includes(x)), early = (t?.no ?? []).filter((x) => all.includes(x))
+      if (lost.length || early.length) table.push(`${id}: ${[lost.length && `нет: ${lost.join(', ')}`, early.length && `рано: ${early.join(', ')}`].filter(Boolean).join('; ')}`)
+      // Перезагрузка посреди урока: всё, что въехало, уже лежит на месте и второй раз не выезжает.
+      if (id === 'dig' && !reloaded) {
+        reloaded = true
+        await page.reload(); await page.waitForFunction('window.ready === true'); await page.getByRole('button', { name: 'Продолжить' }).click(); await wait(150)
+        const moved = await get<number>(`document.querySelectorAll('.arrive, .sewn:not([data-deed="dig"])').length`); await wait(700)
+        const now = (await get<string[]>(DESK)).join(', ')
+        if (now !== all) table.push(`после перезагрузки стол другой: ${now}`)
+        if (moved) table.push(`после перезагрузки предметы выехали снова: ${moved}`)
+      }
       if (came.filter((x) => x === id).length > 3) { log.push(`${id} повторяется`); break }
       if (act[id]) await act[id]!()
       else await page.locator('.hint-ok').click()
@@ -67,12 +101,13 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
   const end = await get<string>(`window.game.state?.phase ?? 'нет забега'`)
   if (await page.locator('.result.on').count()) {
     await page.getByRole('button', { name: 'В музей' }).click(); await wait(900)
-    const text = await get<string | null>(`document.querySelector('.hint.on p')?.textContent ?? null`), id = text && GUIDE.find((g) => plain(g.text) === text)?.id
+    const text = await get<string | null>(`document.querySelector('.hint.on p')?.textContent ?? null`), id = lesson(text)
     if (id) { came.push(id); log.push(`${id} (музей)`) }
     await shot('tutorial-museum')
   }
   const missing = MUST.filter((x) => !came.includes(x)), twice = [...new Set(came)].filter((x) => came.filter((y) => y === x).length > 1)
   console.log(`Порядок: ${log.join(' → ')}`)
+  console.log(`${table.length ? 'НЕТ' : 'да '} предметы приходят со своими уроками${table.length ? '\n     ' + table.join('\n     ') : ''}`)
   console.log(`Конец забега: ${end}`)
   console.log(`${missing.length ? 'НЕТ' : 'да '} все уроки пришли${missing.length ? `, пропали: ${missing.join(', ')}` : ''}`)
   console.log(`${twice.length ? 'НЕТ' : 'да '} ни один урок не повторился${twice.length ? `: ${twice.join(', ')}` : ''}`)

@@ -36,9 +36,9 @@
 .core-band.helps .thumb{filter:drop-shadow(0 0 .5rem #ffc65c) drop-shadow(0 0 .2rem #ffe3a1) brightness(1.12)}
 .core-band:hover{filter:brightness(1.18)}
 .core-soil.tight .star{width:1.1rem;height:1.1rem}
-.core-marks{position:absolute;left:75.5%;width:7rem;top:43.4%;bottom:20.6%;pointer-events:none}
-.core-mark{position:absolute;left:0;bottom:calc(var(--at)*100%);translate:0 50%;display:flex;flex-direction:column;gap:.12rem;padding:.1rem .55rem .15rem 1.15rem;font-size:max(15px,1.35rem);line-height:1.15;color:#3a2203;background:linear-gradient(#ffe2a0,#f0ab3a);clip-path:polygon(0 50%,.6rem 0,100% 0,100% 100%,.6rem 100%);filter:drop-shadow(0 .1rem .1rem #000a);animation:mark .25s ease-out}
-@keyframes mark{from{translate:-.6rem 50%;opacity:0}}
+.core-marks{position:absolute;left:75.5%;width:11rem;height:19.1rem;bottom:20.6%;pointer-events:none}
+.core-line{display:flex;gap:.45rem;white-space:nowrap}.core-mark{position:absolute;left:0;display:flex;flex-direction:column;padding:.1rem .55rem .15rem 1.15rem;font-size:max(15px,1.35rem);line-height:1.2;color:#3a2203;background:linear-gradient(#ffe2a0,#f0ab3a);clip-path:polygon(0 50%,.6rem 0,100% 0,100% 100%,.6rem 100%);filter:drop-shadow(0 .1rem .1rem #000a);animation:mark .25s ease-out}
+@keyframes mark{from{translate:-.6rem 0;opacity:0}}
 .core-open{position:absolute;left:14.2rem;top:.1rem;width:6.6rem;display:grid;justify-items:center;font-size:var(--fs-s);line-height:1.08;text-align:center;color:#fff3d8;text-shadow:0 1px 2px #000,0 0 5px #000,0 0 9px #000}
 .core-open span{margin-top:-.25rem;padding:.35rem .5rem .4rem;color:var(--ink);text-shadow:none;border-image:url(/ui/plates/strip.webp) 30 60 fill/.6rem .8rem stretch;background:linear-gradient(#e6bc7e,#e6bc7e) center/calc(100% - 1rem) calc(100% - .6rem) no-repeat;filter:drop-shadow(0 .2rem .25rem #0009)}
 .core-open .ic{position:relative;z-index:1;width:3.4rem;height:3.4rem;padding:.42rem;border-radius:50%;background:radial-gradient(circle at 35% 28%,#ffe9b0,#c99745 45%,#7a531f 82%,#4c3110);box-shadow:0 .2rem .5rem #000a,inset 0 0 0 .14rem #5f4015;transition:scale .15s}
@@ -61,7 +61,6 @@
 .tray{--w:min(16.4rem,calc((75.2rem - .7rem*(var(--n) - 1))/var(--n)));position:relative;flex:none;width:var(--w);height:max(calc(var(--w)*.745),10.5rem);transition:translate .2s cubic-bezier(.3,1.3,.5,1),filter .2s;text-align:center}
 .tray-box{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 .5rem .5rem #0009)}
 .tray-model{position:absolute;left:21%;bottom:44%;width:58%;aspect-ratio:1;filter:drop-shadow(0 .25rem .2rem #0007);transition:translate .2s cubic-bezier(.3,1.3,.5,1),scale .2s}
-.tray-model.no-model{scale:.6}
 .tray-tag{position:absolute;left:7.5%;right:7.5%;bottom:4.6%;height:25%;display:flex;flex-direction:column;justify-content:center;align-items:center;color:var(--ink);line-height:1.02}
 .tray-name{font-family:var(--title);font-size:max(14px,min(1.52rem,calc(var(--w)*.0865)));white-space:nowrap}
 .tray-name.long{font-size:max(13px,min(1.3rem,calc(var(--w)*.076)))}
@@ -82,7 +81,7 @@ button.tray[aria-pressed=true] .tray-model{translate:0 -.5rem;scale:1.07}
 .trays.built{translate:0 3.4rem}.trays.built .tray{filter:brightness(.62) saturate(.8)}
 .playing .trays button{pointer-events:none}
 .scoring .trays{translate:0 3.4rem}.scoring .trays .tray{filter:brightness(.62) saturate(.8)}
-.layers-open .trays,.layers-open .belt,.layers-open .desk{translate:0 24rem;opacity:0}
+.layers-open .trays,.layers-open .belt,.layers-open .desk,.finale .trays,.finale .belt,.finale .desk{translate:0 24rem;opacity:0}
 .trays.deal .tray{animation:deal .42s calc(var(--i)*.09s) cubic-bezier(.2,1.1,.4,1) backwards}
 @keyframes deal{from{translate:0 16rem;rotate:4deg;opacity:0}}
 
@@ -106,6 +105,7 @@ button.tray[aria-pressed=true] .tray-model{translate:0 -.5rem;scale:1.07}
 .pocket kbd{position:absolute;left:.3rem;top:-.1rem;opacity:.85;text-shadow:0 1px 2px #000,0 0 4px #000}
 .pocket:hover .pocket-tool{translate:0 -.6rem;rotate:-4deg}.pocket:active .pocket-tool{translate:0 .1rem}
 .pocket[aria-pressed=true] .pocket-tool{translate:0 -1.3rem;filter:drop-shadow(0 0 .5rem #ffd76a) drop-shadow(0 0 .2rem #fff2b8)}
+.pocket.wanted .pocket-tool{animation:wanted 1s ease-in-out infinite}@keyframes wanted{50%{translate:0 -.7rem;filter:drop-shadow(0 0 .7rem #ffd76a) brightness(1.25)}}
 .pocket[aria-disabled=true]{cursor:not-allowed}.pocket[aria-disabled=true] .pocket-tool{filter:grayscale(.85) brightness(.55);translate:0 .45rem}.pocket[aria-disabled=true] .pocket-name{opacity:.55}.pocket[aria-disabled=true] .pocket-cost{opacity:.45}
 .purse{display:none;gap:.5rem;padding:0 .2rem 0 .6rem}.purse.on{display:flex}
 .purse-coins{display:flex;align-items:center;font-size:max(20px,2.2rem);color:#ffe7a6;text-shadow:0 .12rem .2rem #000}
@@ -157,7 +157,7 @@ button.tray[aria-pressed=true] .tray-model{translate:0 -.5rem;scale:1.07}
 .fates{display:grid;gap:.15rem}.fate-twist{font-size:var(--fs-s);line-height:1.15}.fate{display:flex;align-items:center;flex-wrap:wrap;gap:.25rem;font-size:var(--fs-s)}.fate .ic{width:1.8rem;height:1.8rem}
 .fate-sign{display:flex;align-items:center;font-weight:800;font-size:max(15px,1.4rem)}.fate-sign .ic{width:1.35rem;height:1.35rem}
 .fate.lose .fate-sign{color:var(--minus-ink)}.fate.lose .fate-sign .ic{filter:grayscale(1) brightness(.7)}.fate.gain .fate-sign{color:var(--plus-ink)}
-.fate-mat{display:inline-flex;align-items:center;gap:.2rem}
+.fate-word{line-height:1.2}.fate-mat{display:inline-flex;align-items:center;gap:.2rem}
 .summon{min-height:3.2rem;font-size:max(15px,1.45rem);white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .25s,filter .15s,translate .15s}
 .summon.on{opacity:1;visibility:visible}.summon .ic{width:2rem;height:2rem}
 
@@ -219,3 +219,13 @@ button.tray[aria-pressed=true] .tray-model{translate:0 -.5rem;scale:1.07}
 .fresh img{animation:fresh .7s cubic-bezier(.2,1.2,.4,1)}@keyframes fresh{0%{translate:0 -5rem;scale:1.9;filter:drop-shadow(0 0 1.4rem #ffe08a) brightness(1.5)}60%{translate:0;scale:.92}}
 .aside .trays,.aside .belt{translate:0 24rem;opacity:0}.aside .doom,.aside .wheel-flags,.aside .plaque{opacity:0;visibility:hidden}
 .core-top:has(.core-terrain) .core-empty{padding-bottom:2.6rem}
+
+/* ── Учебный забег: предметы выезжают из-за края стола вместе со своим уроком ── */
+.core,.doom-stack,.case{transition:translate .8s cubic-bezier(.2,1.12,.35,1)}
+.belt{transition:translate .8s cubic-bezier(.2,1.08,.35,1),opacity .3s}.trays{transition:translate .35s cubic-bezier(.3,.9,.3,1),opacity .3s,bottom .8s cubic-bezier(.2,1,.35,1)}
+.no-core .core{translate:-26rem 0;visibility:hidden}.no-doom .doom-stack{translate:26rem 0;visibility:hidden}.no-case .case{translate:0 -9rem;visibility:hidden}
+.no-belt .belt{translate:0 9rem;visibility:hidden}.no-belt .trays{bottom:4rem}
+.no-legends .core-legends{visibility:hidden;opacity:0}.no-tools .undo,.no-tools .speed{scale:0;visibility:hidden}
+.still,.still *{transition:none!important}
+.arrive{animation:arrive 1.5s ease-out}@keyframes arrive{0%,45%{filter:brightness(1)}62%{filter:brightness(1.28) drop-shadow(0 0 2rem #ffd76a)}100%{filter:brightness(1)}}
+.sewn{animation:sewn 1.3s cubic-bezier(.2,1.1,.35,1)}@keyframes sewn{0%{translate:0 7rem;filter:brightness(1)}45%{translate:0;filter:brightness(1.3) drop-shadow(0 0 1.4rem #ffd76a)}100%{filter:brightness(1)}}

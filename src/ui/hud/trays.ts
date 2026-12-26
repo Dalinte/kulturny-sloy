@@ -24,12 +24,12 @@ export function createTrays(): Thing {
     if (!t) return h('div', { class: 'tray empty', style: { '--i': i } }, pic('desk/tray', 'tray-box'))
     const b = building(t.id)
     const btn = h('button', { class: 'tray', 'data-tray': i, style: { '--i': i }, 'aria-label': `${b.name}, сила ${b.power}, ${OCCUPATIONS[b.occupation].name}, ${MATERIALS[b.material].name}` },
-      pic('desk/tray', 'tray-box'), thumb(b.id, b.occupation, false, 'tray-model'),
+      pic('desk/tray', 'tray-box'), thumb(b.id, false, 'tray-model'),
       h('span', { class: 'tray-tag' }, h('span', { class: `tray-name${b.name.length > 16 ? ' long' : ''}` }, b.name), h('span', { class: 'tray-meta' }, h('span', { class: 'tray-power num' }, icon('power'), b.power), icon(b.occupation), icon(b.material), b.buries && icon('layers', 'buries'))),
       h('kbd', { class: 'tray-key' }, i + 1),
       t.gift && h('span', { class: `tray-gift ${t.gift.kind}` }, icon(GIFT_ICON[t.gift.kind]), t.gift.kind !== 'star' && h('b', { class: 'num' }, t.gift.n)),
       h('span', { class: 'tray-up' }, icon('star'), 'Можно улучшить'))
-    tip(btn, () => buildingTip(t.id, { star: t.gift?.kind === 'star', foot: [t.gift && `В лотке лежит дар: ${giftText(t.gift)}.`, twin(t.id) && 'Такое же здание уже стоит в городе. Поставь на него, и оно получит звезду.'].filter(Boolean).join(' ') || undefined }), 260)
+    tip(btn, () => buildingTip(t.id, { star: t.gift?.kind === 'star', under: ctx.has('core'), foot: [t.gift && `В лотке лежит дар: ${giftText(t.gift)}.`, ctx.has('star') && twin(t.id) && 'Такое же здание уже стоит в городе. Поставь на него, и оно получит звезду.'].filter(Boolean).join(' ') || undefined }), 260)
     btn.addEventListener('click', (e) => { if (e.detail === 0 || !dragged) ctx.game.take({ kind: 'tray', tray: i }) })
     btn.addEventListener('pointerdown', (e) => { if (e.button === 0) grab(e, i) })
     return btn
@@ -39,8 +39,8 @@ export function createTrays(): Thing {
   /** Длинное имя сжимаем до ширины бумаги на бирке: мельче 13 пикселей буквы делать нельзя. */
   function fitNames() {
     for (const name of el.querySelectorAll<HTMLElement>('.tray-name')) {
-      const room = name.parentElement!.clientWidth * 0.9, width = name.offsetWidth
-      name.style.transform = width > room ? `scaleX(${Math.max(0.76, room / width).toFixed(3)})` : ''
+      const room = name.parentElement!.clientWidth * 0.85, width = name.offsetWidth
+      name.style.transform = width > room ? `scaleX(${Math.max(0.72, room / width).toFixed(3)})` : ''
     }
   }
   addEventListener('resize', fitNames)
@@ -85,7 +85,7 @@ export function createTrays(): Thing {
       for (const btn of el.querySelectorAll<HTMLElement>('[data-tray]')) {
         const i = Number(btn.dataset.tray), on = hand?.kind === 'tray' && hand.tray === i
         btn.setAttribute('aria-pressed', String(on))
-        btn.classList.toggle('twin', twin(view.trays[i]!.id))
+        btn.classList.toggle('twin', c.has('star') && twin(view.trays[i]!.id))
       }
       el.classList.toggle('built', view.built)
     },

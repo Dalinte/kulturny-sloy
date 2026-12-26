@@ -5,8 +5,9 @@ import { RARITY, doom, doomSigns, find, findSet, findText, legendText, lives, ta
 import { rich } from '../tip.ts'
 import { plate, stage, type Desk, type Sheet } from './sheet.ts'
 
-interface Card { id: string; name: string; known: boolean; face: () => Node; open: () => (Node | string | false | null | undefined)[] }
-interface Drawer { name: string; cols: number; cards: () => Card[]; hint: string }
+interface Card { id: string; name: string; known: boolean; group?: string; face: () => Node; open: () => (Node | string | false | null | undefined)[] }
+/** velvet: ящик с бархатными ячейками, вещи лежат по наборам. Имя вещи видно на карточке справа. */
+interface Drawer { name: string; cols: number; velvet?: true; cards: () => Card[]; hint: string }
 /** Середины ящиков на картинке шкафа, в процентах высоты. */
 const DRAWERS_Y = [11.1, 20.2, 29.4, 38.6, 47.7, 56.8, 65.7, 74.5, 83.3, 91.7]
 const count = (list: readonly Card[]) => `${list.filter((c) => c.known).length} из ${list.length}`
@@ -20,13 +21,13 @@ export function catalogScreen(desk: Desk): Sheet {
 
   const drawers: Drawer[] = [
     ...ERAS.map((e): Drawer => ({
-      name: e.name, cols: 3, hint: 'Поставь здание хотя бы раз, и о нём появится запись.',
+      name: e.name, cols: BUILDINGS.length > 55 ? 4 : 3, hint: 'Поставь здание хотя бы раз, и о нём появится запись.',
       cards: () => BUILDINGS.filter((b) => b.era === e.era).map((b) => ({
-        id: b.id, name: b.name, known: near.has(b.id), face: () => thumb(b.id, b.occupation),
+        id: b.id, name: b.name, known: near.has(b.id), face: () => thumb(b.id),
         open: () => [h('h2', null, b.name), tags(b), lives(b, { big: true }), h('p', { class: 'card-best' }, h('b', null, 'Когда ставить. '), b.best), !ruins.has(b.id) && h('p', { class: 'dim' }, 'Руину этого здания ты ещё не видел.')],
       })),
     })),
-    { name: 'Находки', cols: 5, hint: 'Возьми находку из раскопа или купи её у антиквара.', cards: () => FINDS.map((f) => ({ id: f.id, name: f.name, known: finds.has(f.id), face: () => pic(`finds/${f.id}`), open: () => { const set = f.set ? findSet(f.set) : null; return [h('div', { class: 'card-pic' }, pic(`finds/${f.id}`)), h('h2', null, f.name), h('p', { class: `rarity ${f.rarity}` }, RARITY[f.rarity]), h('p', null, rich(findText(f))), set && h('p', { class: 'set' }, h('b', null, `Набор «${set.name}». `), rich(describe(set.text, set.effects)), ` В него входят: ${FINDS.filter((x) => x.set === set.id).map((x) => find(x.id).name).join(', ')}.`)] } })) },
+    { name: 'Находки', cols: 6, velvet: true, hint: 'Возьми находку из раскопа или купи её у антиквара.', cards: () => FINDS.map((f) => ({ id: f.id, name: f.name, group: f.set ? findSet(f.set).name : 'Без набора', known: finds.has(f.id), face: () => pic(`finds/${f.id}`), open: () => { const set = f.set ? findSet(f.set) : null; return [h('div', { class: 'card-pic' }, pic(`finds/${f.id}`)), h('h2', null, f.name), h('p', { class: `rarity ${f.rarity}` }, RARITY[f.rarity]), h('p', null, rich(findText(f))), set && h('p', { class: 'set' }, h('b', null, `Набор «${set.name}». `), rich(describe(set.text, set.effects)), ` В него входят: ${FINDS.filter((x) => x.set === set.id).map((x) => find(x.id).name).join(', ')}.`)] } })) },
     { name: 'Легенды места', cols: 4, hint: 'Легенда откроется, когда сложится в столбце.', cards: () => LEGENDS.map((l) => ({ id: l.id, name: l.name, known: legends.has(l.id), face: () => pic(`seals/${l.id}`), open: () => [h('div', { class: 'card-pic' }, pic(`seals/${l.id}`)), h('h2', null, l.name), h('p', { class: 'need' }, `${l.need}.`), h('p', null, rich(legendText(l)))] })) },
     { name: 'Катастрофы', cols: 4, hint: 'Переживи катастрофу, и о ней появится запись.', cards: () => DOOMS.map((d) => ({ id: d.id, name: d.name, known: dooms.has(d.id), face: () => pic(`dooms/${d.id}`), open: () => [h('div', { class: 'card-pic' }, pic(`dooms/${d.id}`)), h('h2', null, d.name), doomSigns(d.id, true), h('p', null, rich(doom(d.id).text)), h('p', { class: 'upside' }, rich(d.upside))] })) },
     { name: 'Рельеф', cols: 4, hint: '', cards: () => TERRAIN.map((t) => ({ id: t.id, name: t.name, known: true, face: () => icon(t.id), open: () => [h('div', { class: 'card-pic' }, icon(t.id)), h('h2', null, t.name), h('p', null, rich(describe(t.text, t.effects)))] })) },
@@ -48,10 +49,12 @@ export function catalogScreen(desk: Desk): Sheet {
     column.replaceChildren(...drawers.map((d, i) => h('button', { class: 'drawer', 'aria-pressed': String(i === at), style: { top: `${DRAWERS_Y[i]}%` }, onclick: () => { at = i; chosen = ''; draw() } }, h('span', { class: 'drawer-name' }, d.name))))
     const d = drawers[at]!, cards = d.cards(), all = cards.every((c) => c.known)
     title.replaceChildren(h('h1', null, d.name), h('span', null, all ? '' : `Открыто ${count(cards)}`))
-    pad.className = `pad ${d.name === 'Слова' ? 'words' : ''}`
+    pad.className = `pad${d.name === 'Слова' ? ' words' : ''}${d.velvet ? ' velvet' : ''}`
     pad.style.setProperty('--cols', String(d.cols))
     pad.style.setProperty('--rows', String(Math.ceil(cards.length / d.cols)))
-    pad.replaceChildren(...cards.map((c, i) => h('button', { class: `mini${c.known ? '' : ' unknown'}`, 'data-id': c.id, style: { '--i': i }, onclick: () => show(c, d), onpointerenter: () => show(c, d), onfocus: () => show(c, d) }, h('span', { class: 'mini-face' }, c.face()), h('span', { class: 'mini-name' }, c.known ? c.name : 'Не встречалось'))))
+    const mini = (c: Card, i: number) => h('button', { class: `mini${c.known ? '' : ' unknown'}`, 'data-id': c.id, style: { '--i': i }, onclick: () => show(c, d), onpointerenter: () => show(c, d), onfocus: () => show(c, d), 'aria-label': c.known ? c.name : 'Не встречалось' }, h('span', { class: 'mini-face' }, c.face()), !d.velvet && h('span', { class: 'mini-name' }, c.known ? c.name : 'Не встречалось'))
+    const groups = [...new Set(cards.map((c) => c.group))]
+    pad.replaceChildren(...(d.velvet ? groups.map((g) => h('section', { class: 'find-set-box' }, h('h3', null, g), h('div', null, cards.filter((c) => c.group === g).map(mini)))) : cards.map(mini)))
     show(cards.find((c) => c.id === chosen) ?? cards.find((c) => c.known) ?? cards[0]!, d)
   }
   draw()

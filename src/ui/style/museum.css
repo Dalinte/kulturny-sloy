@@ -46,6 +46,15 @@
 .mockup-label{position:absolute;top:calc(100% + 6.4cqh);width:max-content;display:grid;gap:.1rem;justify-items:center;min-width:16rem;padding:.6rem 1.2rem .65rem;color:var(--ink);font-size:var(--fs-s);line-height:1.2;border-image:url(/ui/plates/strip.webp) 30 60 fill/.8rem 1.3rem stretch;filter:drop-shadow(0 .25rem .3rem #0007)}
 .mockup-label b{font:400 max(18px,1.85rem)/1 var(--title)}.mockup-best{display:inline-flex;align-items:center;gap:.2rem}
 .mockup[aria-pressed=true] .mockup-label{filter:drop-shadow(0 0 .8rem #ffce6e) brightness(1.08)}
+.mockup .turntable{display:none}
+/* Восемь знамён и пять холмов: те же предметы, чуть теснее. */
+[data-picture=camp-wide] .hook{position:absolute;top:4.6%;width:3.4cqh;height:11.4cqh;translate:-34% 0;background:url(/ui/props/hook.webp) center/contain no-repeat;filter:drop-shadow(0 .4cqh .3cqh #0007)}
+[data-picture=camp-wide] .banner{width:8.1%}[data-picture=camp-wide] .banner-name{font-size:max(13px,1.9cqh)}[data-picture=camp-wide] .mockup-seal{right:-2.8rem;top:-2.6rem}[data-picture=camp-wide] .banner-seal{width:6cqh;height:6cqh}[data-picture=camp-wide] .banner-seal .ic{width:3.1cqh;height:3.1cqh}
+[data-picture=camp-wide] .mockup{top:71.4%;width:15.8%}[data-picture=camp-wide] .mockup>img{width:88%}
+[data-picture=camp-wide] .mockup .turntable{display:block;position:absolute;left:50%;top:calc(100% - 10.6cqh);width:100%;translate:-50% 0!important;filter:drop-shadow(0 1.6cqh 1.1cqh #0008)!important}
+[data-picture=camp-wide] .mockup-light{width:46cqh;height:40cqh}
+[data-picture=camp-wide] .mockup-label{top:calc(100% + 8.4cqh);min-width:14.6rem}
+[data-picture=camp-wide] .pair-note{left:80.4%;width:17%}
 .stairs{position:absolute;left:11%;bottom:1%;display:grid;gap:.2rem;justify-items:start}.stairs-word{font-size:var(--fs-s);text-shadow:0 .1rem .3rem #000}
 .stairs-row{display:flex;align-items:flex-end}
 .stair{width:4.4rem;height:calc(2.3rem + var(--n)*.46rem);margin-right:-1px;color:#3a2a18;font-size:max(17px,1.7rem);background:linear-gradient(#fff6dcd0 0 .28rem,#fff0 .3rem),url(/ui/plates/stone.webp) calc(var(--n)*19%) 45%/28rem 9rem;box-shadow:inset 0 0 0 1px #6f5838,.15rem .2rem .3rem #0008;transition:filter .15s}
@@ -65,7 +74,7 @@
 .pedestal{position:absolute;left:50%;bottom:1.7cqh;width:11cqh;height:11cqh;margin:0 -5.5cqh -2.3cqh;object-fit:contain;filter:drop-shadow(0 .7cqh .5cqh #000a)}
 .exhibit-pic{position:absolute;left:50%;bottom:4.5cqh;width:9.2cqh;height:9.2cqh;margin-left:-4.6cqh;object-fit:contain;object-position:bottom;transition:filter .5s .3s,translate .2s cubic-bezier(.3,1.4,.5,1);filter:drop-shadow(0 .4cqh .3cqh #0008)}
 .exhibit-cover{position:absolute;left:50%;bottom:1.7cqh;width:12cqh;height:12cqh;margin:0 -6cqh -2.2cqh;object-fit:contain;opacity:0;filter:brightness(.72)}
-.spot-light{position:absolute;left:50%;bottom:-.4cqh;width:22cqh;height:18cqh;margin-left:-11cqh;background:radial-gradient(ellipse at 50% 70%,#ffe2a090,#ffd07a30 45%,#ffd07a00 68%);opacity:0;transition:opacity .5s .4s}
+.spot-light{position:absolute;left:50%;bottom:-.4cqh;width:22cqh;height:18cqh;margin-left:-11cqh;background:radial-gradient(ellipse 50% 40% at 50% 60%,#ffe2a0a0,#ffd07a40 52%,#ffd07a00);opacity:0;transition:opacity .5s .4s}
 .exhibit-name{position:absolute;z-index:3;left:50%;bottom:-1.3cqh;translate:-50% 0;white-space:nowrap;padding:.25cqh 1cqh .35cqh;font-size:max(13px,1.68cqh);line-height:1.05;color:var(--ink);background:linear-gradient(#fbf0d6,#e3cd9e);border-radius:.4cqh;box-shadow:0 .25cqh .4cqh #0009,inset 0 0 0 1px #a98b55}
 .exhibit-price{position:absolute;right:1cqh;top:.6cqh;display:none;align-items:center;padding:.1cqh .5cqh .2cqh .8cqh;font-size:max(17px,2.6cqh);line-height:1;color:#fff0c4;background:#3b0b10ea;border-radius:2cqh;box-shadow:inset 0 0 0 .18cqh #d8a94f,0 .3cqh .5cqh #000a;z-index:2}.exhibit-price .ic{width:3cqh;height:3cqh}
 .exhibit.owned .spot-light{opacity:1}.exhibit.owned .exhibit-name{color:#ffe9bd;background:linear-gradient(#5a3a22,#3a2212);box-shadow:0 .25cqh .4cqh #0009,inset 0 0 0 1px #b98a3d}
@@ -80,6 +89,17 @@
 .museum-go{position:absolute;right:3.4%;bottom:1.6%;display:flex;gap:1rem}
 .opens{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;margin-top:.6rem;padding-top:.6rem;border-top:1px dashed #b3965f}.opens .thumb{width:4.4rem;aspect-ratio:1}.opens-banner{height:8.4rem}.opens-doom{height:7rem}.opens-find{display:grid;justify-items:center;width:7rem;text-align:center;line-height:1.1}.opens-find img{width:5rem;height:5rem;object-fit:contain}.opens p{flex:1 1 12rem}.tip-exhibit{max-width:32rem}
 
+/* Большой план: имена залов написаны вдоль внешних стен, длинные бирки в две строки. */
+[data-picture=museum-grand] .hall-name{writing-mode:vertical-rl;translate:-50% -50%;rotate:180deg;font-size:max(14px,2cqh)}
+[data-picture=museum-grand] .exhibit-name{white-space:normal;width:max-content;max-width:15.2cqh;text-align:center;text-wrap:balance;font-size:max(13px,1.58cqh)}
+[data-picture=museum-grand] .gold{stroke-width:30}[data-picture=museum-grand] .red{stroke-width:24}[data-picture=museum-grand] .thread{stroke-width:11}
+[data-picture=museum-grand] .narrow .gold{stroke-width:20}[data-picture=museum-grand] .narrow .red{stroke-width:15}[data-picture=museum-grand] .narrow .thread{stroke-width:5}
+.lobby{position:absolute;left:60.2%;top:62%;width:36.7%;height:32.2%}
+.lobby-keeper{position:absolute;z-index:1;left:4.5%;top:7%;width:17cqh;height:17cqh;filter:drop-shadow(0 .5cqh .6cqh #000a)}
+.lobby-note{position:absolute;left:18.5%;right:6%;top:9%;padding:1cqh 1.4cqh 1.2cqh 9cqh;font-size:max(13px,1.72cqh);line-height:1.32;filter:drop-shadow(0 .5cqh .6cqh #0009)}
+.lobby-note .museum-tickets{position:static;width:max-content;margin-bottom:.8cqh}.lobby-count{font:400 max(16px,2.3cqh)/1.1 var(--title);margin-bottom:.5cqh}
+.lobby .museum-go{left:0;right:0;bottom:4.5%;justify-content:center}
+
 /* ── Справочник ── */
 .drawer{position:absolute;left:2.4%;width:21.2%;height:8.2%;translate:0 -50%;text-align:left;border-radius:.3rem;transition:translate .2s cubic-bezier(.3,1.2,.5,1),filter .15s}
 .drawer-name{position:absolute;left:11.4%;width:50.5%;top:50%;translate:0 -50%;text-align:center;font:400 max(15px,2.15cqh)/1 var(--title);color:var(--ink);white-space:nowrap}
@@ -87,15 +107,24 @@
 .drawer:hover{background:#ffd98a1f}.drawer[aria-pressed=true]{background:linear-gradient(90deg,#ffcf7a40,#ffcf7a18);box-shadow:inset 0 0 0 .14rem #ffcf7a,0 0 1.3rem #ffb84a70}
 .pad{position:absolute;left:28.6%;top:13.2%;width:36.6%;height:77%;display:grid;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:.7rem}
 .mini{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;padding:.7rem .6rem .75rem;color:var(--ink);border-image:url(/ui/desk/paper.webp) 36 fill/.62rem stretch;background:linear-gradient(#f6dda9,#f6dda9) center/calc(100% - 1rem) calc(100% - 1rem) no-repeat;filter:drop-shadow(0 .2rem .3rem #0009);transition:translate .15s,filter .15s}
-.mini-face{flex:1;min-height:0;display:grid;place-items:center;width:100%}.mini-face img{height:100%;max-height:8.6rem;max-width:100%;object-fit:contain}.mini-face .thumb{aspect-ratio:1}.mini-face .ic{width:auto}
+.mini-face{position:relative;flex:1;min-height:0;width:100%}.mini-face img{position:absolute;left:50%;top:0;translate:-50% 0;height:100%;max-width:100%;object-fit:contain}.mini-face .thumb{aspect-ratio:1;max-width:none}.mini-face .ic{width:auto}
 .mini-name{font:400 max(13px,1.3rem)/1.05 var(--title);text-align:center;padding-top:.3rem}
 .mini:hover{translate:0 -.25rem;filter:drop-shadow(0 .35rem .4rem #0009) brightness(1.06)}.mini[aria-pressed=true]{filter:drop-shadow(0 0 .7rem #ffcf70) brightness(1.05)}
 .mini.unknown{filter:brightness(.72) saturate(.55)}.mini.unknown[aria-pressed=true]{filter:drop-shadow(0 0 .6rem #ffcf70) brightness(.82) saturate(.6)}.mini.unknown .mini-face img{filter:brightness(0) opacity(.34)}.mini.unknown .mini-name{font:500 var(--fs-s)/1.05 var(--text);color:#4e3d28}
+/* Находки лежат в бархате, как на витрине: по три в наборе, потом те, что без набора. */
+.pad.velvet{grid-template-columns:1fr 1fr;grid-template-rows:none;align-content:start;gap:.8rem 1.1rem}
+.find-set-box{min-width:0}.find-set-box:last-child{grid-column:1/3}.find-set-box h3{margin:0 0 .18rem .2rem;font:400 max(14px,1.35rem)/1.1 var(--title);color:#f4e3bd;text-shadow:0 .1rem .2rem #000}
+.find-set-box>div{display:grid;grid-template-columns:repeat(3,1fr)}.find-set-box:last-child>div{grid-template-columns:repeat(6,1fr)}
+.velvet .mini{aspect-ratio:1.08;padding:9% 7%;border-image-source:none;background:url(/ui/desk/case-cell.webp) center/100% 118%;box-shadow:inset 0 0 0 .1rem #2b160c;filter:none}
+.velvet .mini-face img{filter:drop-shadow(0 .25rem .25rem #000a);transition:scale .15s}
+.velvet .mini:hover{translate:0;filter:brightness(1.15)}.velvet .mini:hover .mini-face img{scale:1.1}
+.velvet .mini[aria-pressed=true]{box-shadow:inset 0 0 0 .2rem #ffcf70;filter:brightness(1.12)}
+.velvet .mini.unknown{filter:none}.velvet .mini.unknown .mini-face img{filter:brightness(0) opacity(.5)}
 .pad.words{width:36.6%;gap:.45rem}.words .mini{justify-content:center}.words .mini-face{display:none}.words .mini-name{padding:0}
 .index-card{position:absolute;left:67%;top:32.5%;width:29.2%;max-height:59%;padding:.9rem 1rem 1.1rem 1.1rem;font-size:var(--fs);line-height:1.38;overflow:hidden}
 .index-card h2{font-size:max(22px,2.35rem);margin-bottom:.35rem;padding-left:1.5rem}.index-card p+p{margin-top:.55rem}.index-card .fates{margin:.2rem 0 .6rem}
 .index-card.flip{animation:flip .22s ease-out}@keyframes flip{from{translate:1.2rem 0;opacity:.2}}
-.card-pic{display:flex;align-items:center;justify-content:center;height:12.5rem;margin-bottom:.4rem}.card-pic .thumb{aspect-ratio:1}.card-pic img{width:auto;height:100%;max-width:100%;object-fit:contain;filter:drop-shadow(0 .4rem .4rem #0007)}.card-pic.unknown img{filter:brightness(0) opacity(.35)}
+.card-pic+h2{padding-left:0}.card-pic+h2,.card-pic~.rarity,.card-pic~.need{text-align:center}.card-pic{display:flex;align-items:center;justify-content:center;height:12.5rem;margin-bottom:.4rem}.card-pic .thumb{aspect-ratio:1}.card-pic img{width:auto;height:100%;max-width:100%;object-fit:contain;filter:drop-shadow(0 .4rem .4rem #0007)}.card-pic.unknown img{filter:brightness(0) opacity(.35)}
 .lives.big{margin:.3rem -1rem}.lives.big .life{grid-template-columns:8.4rem 1fr;padding:.6rem 1rem .8rem}.lives.big .life .thumb{width:8.4rem}
 .card-best{margin-top:.5rem}.index-card .life-note{margin-top:.3rem}
 .catalog-back{position:absolute;right:3%;bottom:1.2%}

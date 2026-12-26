@@ -62,7 +62,7 @@ export function createWheel(confirm: (text: string, ok: string, act: () => void,
     if (ctx.state.phase !== 'build') return null
     return { title: `${eraName(view.epoch)}, поколение ${view.generation} из ${view.generations}`, text: last ? 'Город в последний раз принесёт [[слава|славу]], и придёт катастрофа.' : 'Заверши поколение, и город принесёт [[слава|славу]].', foot: 'Клавиша Пробел' }
   }, 420)
-  tip(sign, () => doomTip(ctx.view.doom.id, ctx.view.epoch === ctx.view.epochs ? 'Это последняя катастрофа забега.' : undefined))
+  tip(sign, () => !ctx.has('signs') ? { title: doom(ctx.view.doom.id).name, text: 'Катастрофа закончит эпоху. Город станет слоем истории, а на нём вырастет новый.' } : doomTip(ctx.view.doom.id, ctx.view.epoch === ctx.view.epochs ? 'Это последняя катастрофа забега.' : undefined))
   tip(summon, () => {
     const no = ctx.game.core.check(ctx.state, { type: 'summon' })
     return { title: 'Призвать катастрофу', text: no ? REFUSALS[no] : 'Цель достигнута: эпоху можно закончить раньше. Каждое пропущенное поколение принесёт монеты.' }
@@ -83,14 +83,15 @@ export function createWheel(confirm: (text: string, ok: string, act: () => void,
       button.classList.toggle('ready', !game.playing && (restoring || (state.phase === 'build' && view.built)))
       button.classList.toggle('busy', c.scoring)
 
-      keyed(sign, JSON.stringify([view.doom.id, left]), () => {
+      const signs = c.has('signs')
+      keyed(sign, JSON.stringify([view.doom.id, left, signs]), () => {
         sign.classList.toggle('near', left <= 1)
         return [
           pic(`dooms/${view.doom.id}`, 'doom-pic'),
           h('div', { class: 'doom-text' },
             h('div', { class: 'doom-name' }, doom(view.doom.id).name),
             h('div', { class: 'doom-when' }, last ? 'в конце поколения' : `через ${left} ${plural(left, 'поколение', 'поколения', 'поколений')}`),
-            doomSigns(view.doom.id)),
+            signs && doomSigns(view.doom.id)),
         ]
       })
       // Флаги набегов стоят на ободе у своего поколения.

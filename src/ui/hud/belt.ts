@@ -19,8 +19,8 @@ const WORK_NAME = { wall: 'Стена', station: 'Станция', shaft: 'Ша�
 
 export function slots(c: Ctx): Slot[] {
   const work = ERAS[c.view.epoch - 1]!
-  return [...COMMON, ...(c.state.config.features.includes('capsule') ? [CAPSULE] : []),
-    ...(work.work ? [{ deed: work.work, key: 'T', code: 'KeyT', name: WORK_NAME[work.work], text: work.workText! }] : [])]
+  return [...COMMON.filter((s) => (s.deed !== 'dig' && s.deed !== 'fortify') || c.has(s.deed)), ...(c.state.config.features.includes('capsule') ? [CAPSULE] : []),
+    ...(work.work && c.has('work') ? [{ deed: work.work, key: 'T', code: 'KeyT', name: WORK_NAME[work.work], text: work.workText! }] : [])]
 }
 
 /** Ответ зависит только от состояния, а спрашивают его на каждое движение мыши. */
@@ -93,7 +93,12 @@ export function createBelt(): Thing {
       ctx = c
       const { view, game, state } = c, list = slots(c), shop = state.config.features.includes('shop')
       const now = list.map((s) => s.deed).join()
-      if (now !== key) { key = now; pockets.replaceChildren(...list.map(pocket)) }
+      if (now !== key) {
+        // В учебном забеге новый карман пришивают на глазах.
+        const had = key && state.config.script && c.has('belt') ? key.split(',') : null
+        key = now
+        pockets.replaceChildren(...list.map((s) => { const p = pocket(s); if (had && !had.includes(s.deed)) p.classList.add('sewn'); return p }))
+      }
       for (const btn of pockets.children as unknown as HTMLElement[]) {
         const deed = btn.dataset.deed as Deed
         // Короткий показ постройки пояс не гасит, иначе он мигает после каждого щелчка.

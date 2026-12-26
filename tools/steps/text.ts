@@ -1,4 +1,5 @@
 import type { Page } from 'playwright-core'
+import { BUILDINGS, EXHIBITS } from '../../src/content/index.ts'
 import { openProfile } from './seen.ts'
 
 // Читаемость на 1366×768: нет букв мельче 13 пикселей, текст не вылезает из своего предмета и за край окна.
@@ -13,7 +14,7 @@ const CHECK = `(() => {
     const range = document.createRange(); range.selectNodeContents(e)
     const r = range.getBoundingClientRect(), box = e.closest('.tray-tag, .find-label, .index-card, .omen-label, .laid-name, .doom, .plate, .mini, .pocket, .drawer, .plaque-in, .tip, .hint, .city-tag, .mockup-label, .core-legends, .notice, .epoch-card, .board, .exhibit-name, .result-foot, .result-head')
     if (r.width && (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1)) note('ЗА ОКНОМ', e, '«' + text.slice(0, 30) + '»')
-    if (box && r.width) { const b = box.getBoundingClientRect(), over = Math.max(b.left - r.left, r.right - b.right, b.top - r.top, r.bottom - b.bottom); if (e.matches('.tray-name') && r.width > b.width * 0.93) note('ШИРЕ БУМАГИ', e, '«' + text + '»'); if (over > (e.matches('.tray-name') ? 5 : 2)) note('ВЫЛЕЗ', e, 'из .' + box.className.split(' ')[0] + ' на ' + over.toFixed(0) + ' «' + text.slice(0, 30) + '»') }
+    if (box && r.width) { const b = box.getBoundingClientRect(), over = Math.max(b.left - r.left, r.right - b.right, b.top - r.top, r.bottom - b.bottom); if (e.matches('.tray-name') && r.width > b.width * 0.9) note('ШИРЕ БУМАГИ', e, '«' + text + '»'); if (over > (e.matches('.tray-name') ? 5 : 2)) note('ВЫЛЕЗ', e, 'из .' + box.className.split(' ')[0] + ' на ' + over.toFixed(0) + ' «' + text.slice(0, 30) + '»') }
   }
   const things = ['.case.on', '.core-open', '.plaque', '.corner', '.doom', '.summon.on', '.wheel-plate', '.belt', '.notice.on'].map((s) => [s, document.querySelector('.hud:not(.off) ' + s)]).filter(([, e]) => e && seen(e)).map(([s, e]) => [s, e.getBoundingClientRect()])
   if (!document.querySelector('.screen.on')) things.forEach(([a, r], i) => things.slice(i + 1).forEach(([b, q]) => {
@@ -22,6 +23,9 @@ const CHECK = `(() => {
   }))
   return [...out].map(([k, n]) => (n > 1 ? k + ' ×' + n : k))
 })()`
+
+/** Бирки одного экрана, которые легли друг на друга. */
+const crossed = (selector: string) => `(() => { const list = [...document.querySelectorAll('${selector}')].filter((e) => e.checkVisibility()).map((e) => [e.textContent.trim(), e.getBoundingClientRect()]), out = []; list.forEach(([a, r], i) => list.slice(i + 1).forEach(([b, q]) => { if (Math.min(r.right, q.right) - Math.max(r.left, q.left) > 1 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 1) out.push(a + ' и ' + b) })); return out })()`
 
 export default async (page: Page, shot: (name: string) => Promise<void>) => {
   page.setDefaultTimeout(4000)
@@ -33,6 +37,9 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
   await page.evaluate(`localStorage.setItem('settings', JSON.stringify({ music: 0, sfx: 0, speed: 1, calm: true, hints: false }))`); await page.reload(); await page.waitForFunction('window.ready === true'); await wait(400)
   await look('фасад')
   for (const [name, button] of [['сборы', 'Новый забег'], ['музей', /^Музей/], ['настройки', 'Настройки']] as const) { await page.getByRole('button', { name: button }).click(); await wait(400); await look(name); await page.keyboard.press('Escape'); await wait(300) }
+  // Полный музей: на плане все бирки сразу, и ни одна не лежит на другой.
+  await openProfile(page, 60, EXHIBITS.map((x) => x.id)); await page.waitForFunction('window.ready === true')
+  for (const [name, button, selector] of [['полные сборы', 'Новый забег', '.mockup-label, .banner'], ['полный музей', /^Музей/, '.exhibit-name']] as const) { await page.getByRole('button', { name: button }).click(); await wait(400); await look(name); const list = (await page.evaluate(crossed(selector))) as string[]; bad += list.length; console.log(`${list.length ? 'НЕТ' : 'да '} ${name}: бирки не касаются друг друга${list.length ? '\n     ' + list.join('\n     ') : ''}`); await page.keyboard.press('Escape'); await wait(300) }
   await page.evaluate(`localStorage.setItem('sloy.profile', JSON.stringify({ v: 1, data: { ...window.game.profile, seen: { buildings: [], ruins: [], finds: [], legends: [], dooms: [] } } }))`)
   await page.getByRole('button', { name: 'Справочник' }).click(); await wait(400)
   for (let i = 0; i < 10; i++) { await page.locator('.drawer').nth(i).click(); await wait(90); const n = await page.locator('.mini:not(.unknown)').count(); for (let k = 0; k < n; k += 3) { await page.locator('.mini:not(.unknown)').nth(k).click(); await wait(60); const list = (await page.evaluate(CHECK)) as string[]; if (list.length) { bad += list.length; console.log(`НЕТ справочник ${i}/${k}\n     ` + list.slice(0, 5).join('\n     ')) } } }
@@ -46,7 +53,8 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
     if (id === 'invasion') await shot('text-doom')
   }
   // Самые длинные имена в шести лотках.
+  const long = [...BUILDINGS].sort((a, b) => b.name.length - a.name.length).slice(0, 6).map((b) => b.id)
   await page.evaluate(`window.openState('medieval-5')`); await wait(300)
-  await page.evaluate(`(() => { const s = structuredClone(window.game.state); s.trays = ['moneyChanger', 'embalmer', 'flintWorkshop', 'anatomyTheatre', 'seanceSalon', 'campfire'].map((id) => ({ id, gift: null })); s.glory = 183185; s.goal = 18900; window.game.load(s) })()`); await wait(300); await look('шесть лотков и большие числа'); await shot('text-trays6')
+  await page.evaluate(`(() => { const s = structuredClone(window.game.state); s.trays = ${JSON.stringify(long)}.map((id) => ({ id, gift: null })); s.glory = 183185; s.goal = 18900; window.game.load(s) })()`); await wait(300); await look('шесть лотков и большие числа'); await shot('text-trays6')
   console.log(bad ? `Замечаний: ${bad}` : 'Текст в порядке')
 }

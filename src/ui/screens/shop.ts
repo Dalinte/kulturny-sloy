@@ -35,7 +35,7 @@ export function shopScreen(desk: Desk): Sheet {
     if (item.kind === 'find') { btn.append(...findCard(item.id, s.finds).filter(Boolean) as Node[], price(item.price, sold)); tip(btn, () => findTip(item.id, { owned: s.finds, foot: poor && !sold ? REFUSALS.noCoins : undefined }), 420) }
     else if (item.kind === 'project') {
       const b = building(item.id)
-      btn.append(h('span', { class: 'find-pic project' }, pic('desk/label', 'blueprint'), thumb(b.id, b.occupation)), h('span', { class: 'find-label' }, h('b', { class: 'find-name' }, b.name), h('span', { class: 'rarity' }, `чужой проект, ${tradition(b.tradition!).name.toLowerCase()}`), h('span', { class: 'find-text' }, 'Здание сразу ляжет в лоток и ещё дважды попадётся в новой эпохе.')), price(item.price, sold))
+      btn.append(h('span', { class: 'find-pic project' }, pic('desk/label', 'blueprint'), thumb(b.id)), h('span', { class: 'find-label' }, h('b', { class: 'find-name' }, b.name), h('span', { class: 'rarity' }, `чужой проект, ${tradition(b.tradition!).name.toLowerCase()}`), h('span', { class: 'find-text' }, 'Здание сразу ляжет в лоток и ещё дважды попадётся в новой эпохе.')), price(item.price, sold))
       tip(btn, () => buildingTip(item.id), 420)
     } else {
       btn.append(h('span', { class: 'find-pic' }, pic('exhibits/restorer')), h('span', { class: 'find-label' }, h('b', { class: 'find-name' }, 'Реставрация'), h('span', { class: 'find-text' }, 'Верхняя руина участка получит звезду. Участок выберешь на холме.')), price(item.price))

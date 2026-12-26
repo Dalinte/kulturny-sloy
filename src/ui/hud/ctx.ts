@@ -1,6 +1,7 @@
 import type { Game, HillView } from '../../app/contract.ts'
 import type { GameEvent, GameState } from '../../core/types.ts'
 import type { View } from '../view.ts'
+import type { Piece } from './arrive.ts'
 
 export interface Ctx {
   readonly game: Game
@@ -11,6 +12,8 @@ export interface Ctx {
   readonly view: View
   /** Идёт подсчёт поколения или катастрофа: показ длинный, его можно пропустить. */
   readonly scoring: boolean
+  /** Предмет уже на столе. false бывает только в учебном забеге, пока не пришёл его урок. */
+  has(piece: Piece): boolean
 }
 /** Предмет стола. draw рисует его заново, event оживляет по событию журнала. */
 export interface Thing {

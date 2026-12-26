@@ -18,8 +18,8 @@ export type ScreenName = 'title' | 'camp' | 'museum' | 'catalog' | 'pause'
 /** Открытый экран. draw зовётся после каждого изменения игры, close сообщает, что экран своё отработал. */
 export interface Sheet { el: HTMLElement; draw?: () => void; done?: () => boolean; closable?: boolean; onClose?: () => void }
 
-/** Нарисованный фон 16:9, который закрывает окно целиком. Предметы на нём стоят в процентах. */
-export const stage = (picture: string, ...kids: Parameters<typeof h>[2][]) => h('div', { class: `stage ${picture}`, style: { 'background-image': css(`screens/${picture}`) } }, ...kids)
+/** Нарисованный фон 16:9. Предметы на нём стоят в процентах. Вокруг, если окно другой формы, лежит размытое продолжение краёв. Имя до дефиса это экран, после него вариант картинки. */
+export const stage = (picture: string, ...kids: Parameters<typeof h>[2][]) => h('div', { class: `stage ${picture.split('-')[0]}`, 'data-picture': picture, style: { '--picture': css(`screens/${picture}`), '--far': css(`screens/${picture}-far`) } }, ...kids)
 
 /** Клавиши 1–9 нажимают предметы экрана по порядку. */
 export function byNumber(el: HTMLElement, selector: string) {

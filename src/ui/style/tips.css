@@ -1,5 +1,6 @@
 /* Подсказка это бумажная бирка. У здания она разрезана как холм: сверху бумага, снизу земля его эпохи. */
 .tips{z-index:120}
+.tip-side{position:absolute;width:max-content;opacity:0}.tip-side.on{opacity:1;animation:terms .22s ease-out}@keyframes terms{from{opacity:0;translate:0 .4rem}}
 .tip{max-width:27rem;padding:.85rem 1.15rem .95rem;color:var(--ink);background:linear-gradient(172deg,#fcf4e0,#ecd9b0);border-radius:.35rem;box-shadow:0 .5rem 1.6rem #000a,inset 0 0 0 1px #a98b55,inset 0 0 0 .3rem #fbf1da,inset 0 0 0 calc(.3rem + 1px) #c7ab75;font-size:var(--fs-s);line-height:1.35}
 .tip-title{font:400 max(18px,1.75rem)/1.08 var(--title);margin-bottom:.35rem}
 .tip-foot{font-size:var(--fs-s);opacity:1;color:var(--ink-2);white-space:pre-line;margin-top:.5rem}
@@ -19,10 +20,12 @@
 .life-down .term{color:inherit;text-decoration:underline;text-decoration-thickness:.1rem;text-underline-offset:.15rem}
 .life-note{margin-top:.2rem;color:var(--ink-2)}
 .tip-building .tip-foot,.tip-building .sums,.tip-building>div>p{margin:0;padding:.55rem 0 .4rem;color:var(--ink)}
+.tip-glance{max-width:23rem}.tip-glance .tip-title{padding-right:2.4rem}
 .rarity{font-weight:650;margin-bottom:.3rem;color:var(--ink-2)}.rarity.rare{color:#225f9c}.rarity.legendary{color:#9a5b00}
 .set{margin-top:.45rem;padding-top:.45rem;border-top:1px dashed #b3965f}
 .need{font-weight:650;margin-bottom:.2rem}
 .sums{display:grid;gap:.05rem}.sum{display:flex;justify-content:space-between;gap:1.2rem}.sum b{font-size:max(15px,1.35rem);font-weight:400;white-space:nowrap}.sum.bonus b,.sum.repeat b{color:var(--ray-ink)}.sum.power b{color:var(--plus-ink)}
+.sums.two{grid-template-columns:1fr 1fr;column-gap:1.8rem}.sums.two .total{grid-column:1/-1}.sums.two .sum span{line-height:1.15}.tip-building:has(.two){width:36rem;max-width:36rem}
 .sum.total{margin-top:.25rem;padding-top:.3rem;border-top:1px solid #b3965f;font-weight:650}
 .tip-doom{max-width:31rem}.doom-tip{display:grid;grid-template-columns:6.4rem 1fr;gap:1rem;align-items:center}.doom-tip img{width:6.4rem}.upside{margin-top:.5rem;color:#235c3a}
 /* Обучение: записка смотрителя с сургучом. */
@@ -32,4 +35,6 @@
 .hint-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-top:.55rem}.hint-off{margin-left:auto;font-size:var(--fs-s);color:var(--ink-2);text-decoration:underline;text-underline-offset:.2rem}.hint-off:hover{color:var(--ink)}
 .hint .hint-ok{margin:0;padding:0 .3rem;border-radius:0}
 .spot{z-index:100}
+/* Портрет стоит со стороны предмета: хвостик лёг бы смотрителю на лицо. */
+.hint[data-side=right]:has(.hint-face)::after{display:none}
 .hint:has(.hint-face){padding-left:4.5rem;max-width:29rem}.hint-face{position:absolute;left:-2.6rem;top:50%;width:6.4rem;height:6.4rem;margin-top:-3.2rem;filter:drop-shadow(0 .3rem .3rem #0008)}

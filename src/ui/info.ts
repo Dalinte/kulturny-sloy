@@ -1,7 +1,7 @@
 import { BUILDINGS, DOOMS, ERAS, EXHIBITS, FINDS, FIND_SETS, LEGENDS, MATERIALS, OCCUPATIONS, TERRAIN, TRADITIONS, describe } from '../content/index.ts'
 import type { BuildingDef, DoomId, DoomTwist, Era, FindDef, LegendDef, Material, Part, Rarity, Ref, Ruin, TerrainId } from '../core/types.ts'
 import { art, icon, pic, thumb } from './art.ts'
-import { h, plural } from './dom.ts'
+import { h, num, plural } from './dom.ts'
 import { rich, type Tip } from './tip.ts'
 
 // Быстрый доступ к содержимому и подсказки, которые нужны и на холме, и в справочнике.
@@ -34,21 +34,27 @@ export const tags = (b: BuildingDef) => h('div', { class: 'tags' },
   h('span', null, icon(b.material), MATERIALS[b.material].name),
   b.tradition && h('span', { class: 'tag-tradition' }, tradition(b.tradition).name.toLowerCase()))
 
-/** Обе жизни здания: сверху бумага, снизу земля его эпохи. */
-export function lives(b: BuildingDef, o: { star?: boolean; found?: Set<string>; big?: boolean } = {}) {
+/** Обе жизни здания: сверху бумага, снизу земля его эпохи. under: false, пока новичок не знает о руинах. */
+export function lives(b: BuildingDef, o: { star?: boolean; found?: Set<string>; big?: boolean; under?: boolean } = {}) {
   const star = o.star ?? false
   return h('div', { class: `lives${o.big ? ' big' : ''}` },
     h('div', { class: 'life life-up' },
-      thumb(b.id, b.occupation),
+      thumb(b.id),
       h('div', null, h('div', { class: 'life-where' }, 'Наверху', h('span', { class: 'life-power' }, icon('power'), b.power * (star ? 2 : 1))), h('p', null, rich(lifeText(b, star), o.found)), b.buries && h('p', { class: 'life-note' }, rich('[[погребение|Погребает]]: встаёт поверх любого здания.', o.found)))),
-    h('div', { class: 'life life-down', 'data-era': b.era, style: { '--tex': `url("${art('strata/' + b.era)}")` } },
-      thumb(b.id, b.occupation, true),
+    o.under !== false && h('div', { class: 'life life-down', 'data-era': b.era, style: { '--tex': `url("${art('strata/' + b.era)}")` } },
+      thumb(b.id, true),
       h('div', null, h('div', { class: 'life-where' }, 'Под землёй', h('span', { class: 'life-ruin' }, b.ruin.name)), h('p', null, rich(ruinText(b, star), o.found)))))
 }
 
-export function buildingTip(id: string, o: { star?: boolean; foot?: string } = {}): Tip {
+export function buildingTip(id: string, o: { star?: boolean; foot?: string; under?: boolean } = {}): Tip {
   const b = building(id)
-  return { title: b.name, kind: 'building', body: (found) => h('div', null, starMark(!!o.star), tags(b), lives(b, { star: o.star, found })), foot: o.foot }
+  return { title: b.name, kind: 'building', body: (found) => h('div', null, starMark(!!o.star), tags(b), lives(b, { star: o.star, found, under: o.under })), foot: o.foot }
+}
+
+/** Коротко о здании, когда слои раздвинуты: столбец, лучи и суммы по слоям показывает сама сцена. */
+export function buildingGlance(id: string, star: boolean, glory: number): Tip {
+  const b = building(id)
+  return { title: b.name, kind: 'glance', terms: false, body: () => h('div', null, starMark(star), tags(b), h('p', null, rich(lifeText(b, star)))), foot: `Приносит ${num(glory)} славы за поколение.` }
 }
 
 export function ruinTip(ruin: Ruin, foot?: string): Tip {
@@ -88,6 +94,8 @@ export function terrainTip(id: TerrainId): Tip {
 }
 
 const MATERIAL_ORDER: readonly Material[] = ['wood', 'clay', 'stone', 'metal', 'bone', 'gold']
+/** Материал не заменяет здание: «здания из дерева и кости». */
+const MADE_OF: Record<Material, string> = { wood: 'дерева', clay: 'глины', stone: 'камня', metal: 'металла', bone: 'кости', gold: 'золота' }
 /** Какие материалы теряют звезду и какие получают. */
 export function doomStars(id: DoomId) {
   const stars = doom(id).stars
@@ -95,13 +103,13 @@ export function doomStars(id: DoomId) {
 }
 /** Особое последствие в несколько слов: для знака катастрофы и предзнаменования. */
 const TWIST: Partial<Record<DoomTwist, string>> = {
-  drift: 'Лёгкие руины уплывут вправо', loot: 'Край холма без стены теряет звезду', fold: 'Левые столбцы лягут на правые', curse: 'Дома останутся проклятыми', crater: 'Один участок станет кратером',
+  drift: 'Руины из дерева и кости уплывут вправо', loot: 'Здания у края без стены теряют звезду', fold: 'Левые столбцы лягут на правые', curse: 'Дома останутся проклятыми', crater: 'Один участок станет кратером',
 }
 /** Строка значков: что катастрофа сделает с материалами. */
 export function doomSigns(id: DoomId, words = false) {
   const { lose, gain } = doomStars(id), twist = TWIST[doom(id).twist ?? 'ash']
-  const row = (list: Material[], cls: string, text: string) => list.length > 0 && h('div', { class: `fate ${cls}` }, h('span', { class: 'fate-sign' }, icon('star'), cls === 'gain' ? '+' : '−'), list.map((m) => h('span', { class: 'fate-mat' }, icon(m), words && MATERIALS[m].name)), words && h('span', { class: 'fate-word' }, text))
-  return h('div', { class: 'fates' }, row(lose, 'lose', lose.length > 1 ? 'теряют звезду' : 'теряет звезду'), row(gain, 'gain', gain.length > 1 ? 'получают звезду' : 'получает звезду'), twist && h('div', { class: 'fate-twist' }, twist))
+  const row = (list: Material[], cls: string, text: string) => list.length > 0 && h('div', { class: `fate ${cls}` }, h('span', { class: 'fate-sign' }, icon('star'), cls === 'gain' ? '+' : '−'), list.map((m) => h('span', { class: 'fate-mat' }, icon(m))), words && h('span', { class: 'fate-word' }, `здания из ${list.map((m) => MADE_OF[m]).join(' и ')} ${text}`))
+  return h('div', { class: 'fates' }, row(lose, 'lose', 'теряют звезду'), row(gain, 'gain', 'получают звезду'), twist && h('div', { class: 'fate-twist' }, twist))
 }
 export function doomTip(id: DoomId, foot?: string): Tip {
   const d = doom(id)

@@ -30,7 +30,7 @@ export function resultScreen(desk: Desk, result: RunResult, best: Best | null): 
     result.opened.length > 0 && h('aside', { class: 'opened sheet' }, h('h2', null, 'Теперь в игре есть'), h('ul', null, result.opened.map((x) => h('li', null, x)))),
     h('footer', { class: 'result-foot' },
       h('div', { class: 'result-best' },
-        b && best ? [h('span', { class: 'best-pic' }, thumb(b.id, b.occupation)), h('div', null, h('span', null, 'Лучшее здание'), h('b', null, b.name), h('span', { class: 'num' }, icon('glory'), num(best.glory)))]
+        b && best ? [h('span', { class: 'best-pic' }, thumb(b.id)), h('div', null, h('span', null, 'Лучшее здание'), h('b', null, b.name), h('span', { class: 'num' }, icon('glory'), num(best.glory)))]
           : h('div', null, h('span', null, 'Лучшее здание принесло'), h('b', { class: 'num' }, icon('glory'), num(s.stats.bestScore)))),
       h('div', { class: 'result-sum' },
         h('div', null, h('span', null, 'Слава всех эпох'), h('b', { class: 'num' }, num(total)), result.record && h('i', { class: 'record' }, 'Новый рекорд')),

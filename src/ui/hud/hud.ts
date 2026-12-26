@@ -1,10 +1,12 @@
 import type { Game, HillView } from '../../app/contract.ts'
-import { settings, set } from '../../app/settings.ts'
+import { onSettings, set, settings } from '../../app/settings.ts'
+import { ERAS } from '../../content/index.ts'
 import type { GameEvent, GameState } from '../../core/types.ts'
 import { h } from '../dom.ts'
-import { buildingTip } from '../info.ts'
-import { hideTip, showTip, tip } from '../tip.ts'
+import { buildingGlance, buildingTip } from '../info.ts'
+import { hideTip, showTip, tip, type Place, type Tip, type Zone } from '../tip.ts'
 import { patch, slotsOf, viewOf, type View } from '../view.ts'
+import { ARRIVES, ON_DESK, PIECES, type Lessons, type Piece } from './arrive.ts'
 import { createBelt, blocked, slots, useDeed } from './belt.ts'
 import { createCore, sums } from './core.ts'
 import { pulse, type Ctx, type Thing } from './ctx.ts'
@@ -21,6 +23,9 @@ export interface Hud {
   onPause: () => void
   onCatalog: () => void
   view(): View | null
+  /** Что уже рассказано. Обучение подставляет себя сюда и зовёт arrange, когда урок пришёл или ушёл. */
+  lessons: Lessons
+  arrange(): void
 }
 
 /** Стол археолога вокруг холма: предметы, клавиши и связь с журналом. */
@@ -32,12 +37,35 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
   const el = h('div', { class: 'hud' }, h('div', { class: 'desk' }), things.map((t) => t.el), h('div', { class: 'corner' }, undo, speed, menu))
   let view: View | null = null, playingWas = false, scoring = false, before: GameState | null = null
 
-  const ctx: Ctx = { game, hill, get state() { return game.state! }, get before() { return before ?? game.state! }, get view() { return view! }, get scoring() { return scoring } }
-  const hud: Hud = { el, covered: () => false, onPause: () => {}, onCatalog: () => {}, view: () => view }
+  const ctx: Ctx = { game, hill, get state() { return game.state! }, get before() { return before ?? game.state! }, get view() { return view! }, get scoring() { return scoring }, has: (piece) => has(piece) }
+  const hud: Hud = { el, covered: () => false, onPause: () => {}, onCatalog: () => {}, view: () => view, lessons: { taught: (id) => game.profile.guide.includes(id), passed: (id) => game.profile.guide.includes(id) }, arrange: () => { if (bring(false)) for (const t of things) t.draw(ctx) } }
+
+  // ───── Учебный забег: стол собирается по одному предмету ─────
+  const arrived = new Set<Piece>()
+  let table = ''
+  const has = (piece: Piece) => !(game.state?.config.script && settings.hints) || arrived.has(piece)
+  /** Приносит на стол то, чему пришло время. atOnce: забег только что открыли, всё нужное уже лежит на месте. */
+  function bring(atOnce: boolean): boolean {
+    const s = game.state
+    if (!s || !view || (!atOnce && (game.playing || hud.covered()))) return false
+    const had = PIECES.filter(has).length
+    // Подсказки выключили: стол собран целиком и обратно не разбирается, даже если их включат снова.
+    for (const p of PIECES) if (!settings.hints || ARRIVES[p](s, view, hud.lessons)) arrived.add(p)
+    el.classList.toggle('still', atOnce)
+    for (const [p, selector] of Object.entries(ON_DESK) as [Piece, string][]) {
+      const away = !has(p), was = el.classList.contains(`no-${p}`)
+      el.classList.toggle(`no-${p}`, away)
+      if (was && !away && !atOnce) pulse(el.querySelector(selector)!, 'arrive')
+    }
+    if (atOnce) requestAnimationFrame(() => el.classList.remove('still'))
+    return PIECES.filter(has).length !== had
+  }
+  onSettings(() => hud.arrange())
 
   function draw() {
     const s = game.state
     el.classList.toggle('off', !s)
+    if (!s || (s.phase !== 'won' && s.phase !== 'lost')) el.classList.remove('finale')
     if (!s) { view = null; return }
     // Дело закончилось: труда нет или капсула уже спрятана. Инструмент возвращается в карман.
     const tool = !game.playing && game.hand?.kind === 'tool' && game.hand.tool !== 'restore' ? game.hand.tool : null
@@ -45,6 +73,7 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
     // Пока журнал идёт, числа меняют события, а не новое состояние.
     if (!view || !game.playing) view = viewOf(game, s)
     if (!game.playing) { scoring = false; before = s }
+    if (table !== s.config.seed) { table = s.config.seed; arrived.clear(); bring(true) }
     el.classList.toggle('playing', game.playing)
     el.classList.toggle('scoring', scoring)
     el.classList.toggle('layers-open', game.layersOpen)
@@ -59,6 +88,8 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
   game.on('journal', ({ event, skipped }: { event: GameEvent; skipped: boolean }) => {
     if (!view) return
     if (event.type === 'generationEnded') { scoring = true; draw() }
+    // Финал забега: холм раздвигается сам, стол уходит вниз и открывает все города. Табличка славы остаётся, в ней бегут цифры.
+    if (event.type === 'finaleScored' || (event.type === 'layerSettled' && event.era === game.state!.epochs)) el.classList.add('finale')
     const changed = patch(view, event)
     if (event.type === 'epochStarted') view.slots = slotsOf(game, game.state!)
     if (changed && event.type !== 'scored') for (const t of things) if (t !== plaque) t.draw(ctx)
@@ -71,21 +102,50 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
     if (reason === 'noCoins') { const l = belt.el.querySelector('.purse-coins'); if (l) pulse(l, 'no') }
   })
 
-  // Здание под мышью с пустыми руками: карточка с расчётом.
-  let look = 0, seen = -1
-  const stopLook = () => { clearTimeout(look); seen = -1; hideTip(hud) }
+  // Здание под мышью с пустыми руками: карточка с расчётом. Слои раздвинуты: короткая карточка сбоку от холма.
+  let look = 0, seen = ''
+  const stopLook = () => { clearTimeout(look); seen = ''; hideTip(hud) }
+  /** Что карточка не должна закрыть: само здание, его соседей и срез под ним, а при раздвинутых слоях весь холм. Потом предметы стола. */
+  function zones(at: number): Zone[] {
+    const s = game.state!, out: Zone[] = [], open = game.layersOpen, col = at % s.width, row = Math.floor(at / s.width)
+    const add = (p: Place | null, cost: number) => { if (p?.w && p.h) out.push({ x: p.x, y: p.y, w: p.w, h: p.h, cost }) }
+    const union = (list: readonly (Place | null)[]): Place | null => {
+      const own = list.filter((p): p is Place => !!p)
+      if (!own.length) return null
+      const x = Math.min(...own.map((p) => p.x)), y = Math.min(...own.map((p) => p.y))
+      return { x, y, w: Math.max(...own.map((p) => p.x + (p.w ?? 0))) - x, h: Math.max(...own.map((p) => p.y + (p.h ?? 0))) - y }
+    }
+    const homes = s.plots.map((_, plot) => hill.place({ at: 'building', plot })), layers = ERAS.filter((e) => e.era <= s.epoch).map((e) => hill.place({ at: 'layer', era: e.era }))
+    const whole = union([...homes, ...layers])
+    add(whole, open ? 9 : 0.3)
+    // Раздвинутый холм читают слева направо: карточка ждёт справа от него.
+    if (open && whole) add({ x: 0, y: 0, w: whole.x, h: innerHeight }, 0.8)
+    else {
+      add(homes[at] ?? null, 16)
+      const wide = game.core.rule(s, 'diagonal') > 0
+      homes.forEach((p, i) => { const dx = Math.abs((i % s.width) - col), dy = Math.abs(Math.floor(i / s.width) - row); if (dx + dy === 1 || (wide && dx === 1 && dy === 1)) add(p, s.plots[i]!.building ? 8 : 1.5) })
+      add(union(layers.map((p) => p && { x: p.x + ((p.w ?? 0) * col) / s.width, y: p.y, w: (p.w ?? 0) / s.width, h: p.h })), 5)
+    }
+    for (const [name, cost] of [['.plaque', 5], ['.core-tube', 4], ['.core', 1.5], ['.doom', 3], ['.summon.on', 2], ['.wheel', 3], ['.corner', 2], ['.case.on', 1], ['.trays', 1], ['.belt', 1]] as const) {
+      const r = el.querySelector(name)?.getBoundingClientRect()
+      if (r) add({ x: r.x, y: r.y, w: r.width, h: r.height }, cost)
+    }
+    return out
+  }
   game.on('change', () => {
-    const at = game.aim && 'plot' in game.aim ? game.aim.plot : -1, b = at >= 0 ? game.state?.plots[at]?.building : null
-    if (!b || game.hand || game.playing || hud.covered()) { if (seen >= 0) stopLook(); return }
-    if (seen === at) return
+    const at = game.aim && 'plot' in game.aim ? game.aim.plot : -1, b = at >= 0 ? game.state?.plots[at]?.building : null, open = game.layersOpen, key = `${at}/${open}`
+    if (!b || game.hand || game.playing || hud.covered()) { if (seen) stopLook(); return }
+    if (seen === key) return
     stopLook()
-    seen = at
+    seen = key
     look = window.setTimeout(() => {
-      const place = hill.place({ at: 'plot', plot: at }), row = game.city.find((x) => x.plot === at)
+      const place = hill.place({ at: 'building', plot: at }), row = game.city.find((x) => x.plot === at)
       if (!place || !game.state) return
-      const t = buildingTip(b.id, { star: b.star })
-      showTip({ ...t, kind: 'building', body: (found) => h('div', null, t.body!(found), row && sums(row, ctx), b.cursed && h('p', null, 'Дом проклят: славы не приносит, но соседям помогает.')) }, place, hud)
-    }, 480)
+      const t = buildingTip(b.id, { star: b.star, under: has('core') }), card: Tip = open
+        ? buildingGlance(b.id, b.star, row?.glory ?? 0)
+        : { ...t, body: (found) => h('div', null, t.body!(found), row && sums(row, ctx), b.cursed && h('p', null, 'Дом проклят: славы не приносит, но соседям помогает.')) }
+      showTip(card, place, hud, zones(at))
+    }, open ? 760 : 480)
   })
 
   // ───── Клавиши ─────
@@ -99,7 +159,7 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
   addEventListener('contextmenu', (e) => { if (game.state) { e.preventDefault(); game.take(null) } })
   addEventListener('keydown', (e) => {
     if (!game.state || hud.covered() || confirm.open || e.ctrlKey || e.metaKey || e.altKey) return
-    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { if (!e.repeat) game.openLayers(true); return }
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { if (!e.repeat && has('core')) game.openLayers(true); return }
     // Игрок только подсматривает за холмом с экрана выбора: дела ждут, пока он не вернётся.
     if (e.repeat || root.querySelector('.peek')) return
     if (/^Digit[1-9]$/.test(e.code)) { const i = Number(e.code.slice(5)) - 1; if (view?.trays[i] && !game.playing) game.take({ kind: 'tray', tray: i }); return }
@@ -109,7 +169,7 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
     if (e.code === 'KeyF') return nextSpeed()
     if (e.code === 'KeyC') return hud.onCatalog()
     if (e.code === 'KeyH') { if (game.state.config.features.includes('shop')) void game.send({ type: 'hire' }); return }
-    const slot = slots(ctx).find((s) => s.code === e.code)
+    const slot = has('belt') ? slots(ctx).find((s) => s.code === e.code) : undefined
     if (slot && !game.playing) { const no = blocked(ctx, slot.deed); if (no) (el.querySelector(`[data-deed="${slot.deed}"]`) as HTMLElement).click(); else useDeed(ctx, slot.deed) }
   })
   addEventListener('keyup', (e) => { if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') game.openLayers(false) })

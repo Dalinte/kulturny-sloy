@@ -6,10 +6,10 @@ import { createHud } from './hud/hud.ts'
 import { createConfirm } from './hud/notes.ts'
 import { hideLoading } from './loading.ts'
 import { Screens } from './screens.ts'
-import { campScreen } from './screens/camp.ts'
+import { CAMP, campScreen } from './screens/camp.ts'
 import { catalogScreen } from './screens/catalog.ts'
 import { createDirector } from './screens/director.ts'
-import { museumScreen } from './screens/museum.ts'
+import { MUSEUM, museumScreen } from './screens/museum.ts'
 import { pauseScreen } from './screens/pause.ts'
 import type { Desk, ScreenName, Sheet } from './screens/sheet.ts'
 import { titleScreen } from './screens/title.ts'
@@ -48,7 +48,8 @@ export const createUi: CreateUi = (root, game, hill) => {
     push(name, name === 'museum' ? museumScreen(desk) : name === 'catalog' ? catalogScreen(desk) : pauseScreen(desk, tutor.reset))
   }
   const desk: Desk = { game, hill, confirm, go, back: () => screens.close() }
-  const director = createDirector(desk, screens), tutor = createTutor({ game, hill, root, covered: () => screens.open })
+  const director = createDirector(desk, screens), tutor = createTutor({ game, hill, root, covered: () => screens.open, arrange: () => hud.arrange() })
+  hud.lessons = tutor
 
   /** Без забега внизу стопки всегда стоит фасад, с забегом экранов музея нет. */
   function settle() {
@@ -67,7 +68,7 @@ export const createUi: CreateUi = (root, game, hill) => {
   settle()
   director.next()
   // Большие фоны загружаем заранее, пока игрок смотрит на фасад: экран не должен проявляться кусками.
-  setTimeout(() => { for (const x of ['screens/camp', 'screens/museum', 'screens/catalog', 'screens/omens', 'screens/shop', 'screens/crate', 'screens/victory', 'desk/desk', 'desk/core', 'desk/tray', 'desk/wheel', 'desk/plaque']) new Image().src = art(x) }, 1200)
+  setTimeout(() => { for (const x of [`screens/${CAMP}`, `screens/${MUSEUM}`, 'screens/catalog', 'screens/omens', 'screens/shop', 'screens/crate', 'screens/victory', 'desk/desk', 'desk/core', 'desk/tray', 'desk/wheel', 'desk/plaque']) new Image().src = art(x) }, 1200)
   tutor.look()
   hideLoading(root)
 }

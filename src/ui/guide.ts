@@ -16,6 +16,8 @@ export interface Step {
   face?: string
   /** Соседний предмет, который подсказка не должна закрыть: она встанет над ним. */
   over?: () => Place | null
+  /** С какой стороны предмета встать, если там есть место. Без этого сверху, потом снизу. */
+  side?: 'left' | 'right'
 }
 
 export class Guide {
@@ -80,7 +82,8 @@ export class Guide {
       const w = p.w ?? 0, hgt = p.h ?? 0, bw = this.bubble.offsetWidth, bh = this.bubble.offsetHeight, gap = 26
       // Сверху, снизу или сбоку: где подсказка не закроет сам предмет.
       const roof = Math.min(p.y, step.over?.()?.y ?? p.y), edge = face ? 10 - face.offsetLeft : 12
-      const side = roof - bh - gap > 8 ? 'top' : p.y + hgt + gap + bh < innerHeight - 8 ? 'bottom' : p.x + w + gap + bw < innerWidth - 8 ? 'right' : 'left', flat = side === 'top' || side === 'bottom'
+      const fits = step.side === 'left' ? p.x - gap - bw - (edge - 12) > 8 : step.side === 'right' && p.x + w + gap + edge - 12 + bw < innerWidth - 8
+      const side = fits ? step.side! : roof - bh - gap > 8 ? 'top' : p.y + hgt + gap + bh < innerHeight - 8 ? 'bottom' : p.x + w + gap + bw < innerWidth - 8 ? 'right' : 'left', flat = side === 'top' || side === 'bottom'
       const x = flat ? Math.max(edge, Math.min(innerWidth - bw - 12, p.x + w / 2 - bw / 2)) : side === 'right' ? p.x + w + gap + edge - 12 : p.x - bw - gap
       const y = side === 'top' ? roof - bh - gap : side === 'bottom' ? p.y + hgt + gap : Math.max(12, Math.min(innerHeight - bh - 12, p.y + hgt / 2 - bh / 2))
       this.bubble.dataset.side = side

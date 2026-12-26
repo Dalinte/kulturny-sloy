@@ -6,15 +6,15 @@ import { doom, doomSigns, era } from '../info.ts'
 import { SIDE_NAME, disc } from '../hud/wheel.ts'
 import type { Sheet } from './sheet.ts'
 
-/** Начало эпохи: колесо поворачивается, видны цель, катастрофа и набеги. Гаснет само, щелчок торопит. */
-export function epochScreen(e: Extract<GameEvent, { type: 'epochStarted' }>, newcomer: boolean, close: () => void): Sheet {
+/** Начало эпохи: колесо поворачивается, видны цель, катастрофа и набеги. Гаснет само, щелчок торопит. signs: игрок уже знает о звёздах. */
+export function epochScreen(e: Extract<GameEvent, { type: 'epochStarted' }>, newcomer: boolean, signs: boolean, close: () => void): Sheet {
   const wheel = h('div', { class: 'big-wheel' }), d = doom(e.doom.id), info = era(e.epoch)
   const el = h('div', { class: 'epoch-screen', onclick: () => close() },
     wheel, h('div', { class: 'epoch-pointer' }),
     h('div', { class: 'epoch-card' },
       h('h1', null, info.name),
       h('div', { class: 'epoch-row' }, icon('glory'), h('p', null, 'Набери ', h('b', { class: 'num' }, num(e.goal)), ' славы до катастрофы')),
-      h('div', { class: 'epoch-row' }, pic(`dooms/${e.doom.id}`, 'epoch-doom'), h('div', null, h('p', null, 'Эпоху закончит ', h('b', null, d.name.toLowerCase())), doomSigns(e.doom.id, true))),
+      h('div', { class: 'epoch-row' }, pic(`dooms/${e.doom.id}`, 'epoch-doom'), h('div', null, h('p', null, 'Эпоху закончит ', h('b', null, d.name.toLowerCase())), signs && doomSigns(e.doom.id, true))),
       e.raids.length > 0 && h('div', { class: 'epoch-row' }, icon('raid'), h('p', null, 'Набеги придут ', e.raids.map((r) => `${r.sides.map((s) => SIDE_NAME[s]).join(' и ')} в поколении ${r.generation}`).join(', '))),
       info.work && h('div', { class: 'epoch-row' }, icon(info.work), h('p', null, h('b', null, `${info.workName}. `), info.workText))),
     h('p', { class: 'epoch-skip' }, 'Нажми, чтобы начать'))

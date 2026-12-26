@@ -9,7 +9,7 @@ const LAMPS = [20.5, 39.2, 60.4, 79.4]
  */
 export function showLoading(root: HTMLElement, files = 6) {
   const lamps = LAMPS.map((x, i) => h('i', { class: 'lantern', style: { left: `${x}%`, '--i': i } }))
-  const el = h('div', { class: 'loading', role: 'status' }, h('div', { class: 'stage title', style: { 'background-image': css('screens/title') } }, h('i', { class: 'door-light' }), lamps, h('h1', { class: 'game-name' }, 'Культурный слой'), h('p', { class: 'loading-word' }, 'Зажигаем фонари')))
+  const el = h('div', { class: 'loading', role: 'status' }, h('div', { class: 'stage title', style: { '--picture': css('screens/title') } }, h('i', { class: 'door-light' }), lamps, h('h1', { class: 'game-name' }, 'Культурный слой'), h('p', { class: 'loading-word' }, 'Зажигаем фонари')))
   let done = 0
   const paint = () => { el.style.setProperty('--k', String(Math.min(1, done / files))); lamps.forEach((l, i) => l.classList.toggle('lit', done / files >= (i + 1) / (LAMPS.length + 1))) }
   // Сколько моделей уже приехало, говорит сам браузер: сцене об этом экране знать не нужно.

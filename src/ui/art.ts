@@ -1,4 +1,3 @@
-import type { Occupation } from '../core/types.ts'
 import { h } from './dom.ts'
 
 // Картинки интерфейса лежат в public/ui. Исходники и нарезка: art/images.
@@ -31,12 +30,12 @@ function fit(el: HTMLImageElement) {
   el.style.transformOrigin = f[1]
 }
 
-/** Снимок модели здания или руины. Пока модели нет, на её месте стоит значок занятия. */
-export function thumb(id: string, occupation: Occupation, ruin = false, cls = ''): HTMLImageElement {
+/** Снимок модели здания или руины. Пока модели нет, на её месте стоит тёмный силуэт дома. */
+export function thumb(id: string, ruin = false, cls = ''): HTMLImageElement {
   const el = pic(`thumbs/${id}${ruin ? '_ruin' : ''}`, `thumb ${cls}`)
   const known = fits.get(el.src)
   if (known) { el.style.transform = known[0]; el.style.transformOrigin = known[1] }
   else el.addEventListener('load', () => { if (!el.classList.contains('no-model')) fit(el) }, { once: true })
-  el.addEventListener('error', () => { el.src = art(`icons/${occupation}`); el.classList.add('no-model') }, { once: true })
+  el.addEventListener('error', () => { el.src = art(`thumbs/${ruin ? 'monastery_ruin' : 'monastery'}`); el.classList.add('no-model') }, { once: true })
   return el
 }

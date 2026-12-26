@@ -16,11 +16,15 @@ export function sums(b: Breakdown, c: Ctx, parts: readonly Part[] = b.parts) {
     row.from.add(JSON.stringify(p.from))
     merged.set(key, row)
   }
-  return h('div', { class: 'sums' },
+  // Длинный расчёт ложится в две колонки, иначе карточка выше экрана.
+  return h('div', { class: `sums${merged.size > 11 ? ' two' : ''}` },
     line('Сила с таблички', String(b.base)), b.grown > 0 && line('Рост', `+${b.grown}`),
     [...merged.values()].map((p) => line(p.from.size > 1 ? `${p.name} ×${p.from.size}` : p.name, partText(p), p.verb)),
     line('Приносит славы', `${b.power} × ${b.percent}%${b.times > 1 ? ` × ${b.times}` : ''} = ${b.glory}`, 'total'))
 }
+
+/** Высота земли в трубе керна, в rem: на ней висят бирки. */
+const MARKS_TALL = 19.1
 
 /** Керн: стеклянный столб, который показывает участок сверху донизу. */
 export function createCore(): Thing {
@@ -37,6 +41,8 @@ export function createCore(): Thing {
 
   return {
     el,
+    /** Сложилась легенда, а мышь не на холме: керн сам показывает этот столбец. */
+    event(e, c) { if (e.type === 'legendFormed' && !c.game.aim) plot = e.plot },
     draw(c) {
       ctx = c
       const { game, state } = c
@@ -58,7 +64,7 @@ export function createCore(): Thing {
       keyed(top, JSON.stringify([plot, aimed || !!shown, ghost, p.building?.id, p.building?.star, p.terrain, game.refusal]), () => {
         const out: Node[] = []
         if (shown) {
-          const t = thumb(shown.id, shown.occupation, false, ghost ? 'ghost' : '')
+          const t = thumb(shown.id, false, ghost ? 'ghost' : '')
           const box = h('div', { class: `core-building${ghost && game.refusal ? ' refused' : ''}` }, t, (p.building?.star || raises) && icon('star', 'star'))
           tip(box, () => { const now = ctx.game.city.find((b) => b.plot === plot); return buildingTip(shown.id, { star: !!p.building?.star || !!raises, foot: now && !ghost ? `Сейчас приносит ${now.glory} славы за поколение.` : undefined }) })
           out.push(box)
@@ -86,24 +92,33 @@ export function createCore(): Thing {
       keyed(soil, key, () => rows.map((r) => {
         const b = r.ruin && building(r.ruin.id), helps = by.has(r.layer)
         const band = h('div', { class: `core-band${r.ruin ? '' : ' bare'}${helps ? ' helps' : ''}`, 'data-era': r.n, 'data-layer': r.layer, style: { '--tex': `url("${art('strata/' + r.n)}")` } },
-          b && thumb(b.id, b.occupation, true), r.ruin?.star && icon('star', 'star'))
+          b && thumb(b.id, true), r.ruin?.star && icon('star', 'star'))
         if (r.ruin) tip(band, () => ruinTip(r.ruin!, helps ? `Помогает зданию сверху: ${by.get(r.layer)!.map(partText).join(', ')}.` : undefined), 60)
         else tip(band, () => ({ title: era(r.n as 1).name, text: 'Руин этой эпохи здесь нет.' }))
         return band
       }).reverse())
 
-      // Вклад руин висит бирками на латунном стержне напротив слоя.
+      // Вклад руин: одна бирка на эпоху с общей суммой. Подробности показывает сама руина по наведению.
       keyed(marks, JSON.stringify([key, parts]), () => {
-        const total = rows.reduce((a, r) => a + (r.ruin ? 1 : 0.28), 0)
+        interface Sum { n: number; from: number; to: number; sum: Map<Part['verb'], number> }
+        const total = rows.reduce((a, r) => a + (r.ruin ? 1 : 0.28), 0), groups: Sum[] = []
         let below = 0
-        return rows.flatMap((r) => {
-          const h0 = r.ruin ? 1 : 0.28, mid = below + h0 / 2
-          below += h0
-          const own = by.get(r.layer)
-          return own ? [h('div', { class: 'core-mark num', style: { '--at': (mid / total).toFixed(4) } }, own.map((q) => h('span', { class: q.verb }, partText(q))))] : []
-        })
+        for (const r of rows) {
+          if (groups.at(-1)?.n !== r.n) groups.push({ n: r.n, from: below, to: below, sum: new Map() })
+          const g = groups.at(-1)!
+          g.to = below += r.ruin ? 1 : 0.28
+          for (const q of by.get(r.layer) ?? []) g.sum.set(q.verb, (g.sum.get(q.verb) ?? 0) + q.n)
+        }
+        // Сила и проценты стоят в одной строке, повторы во второй. Бирки не ложатся друг на друга: снизу вверх раздвигаем, сверху вниз возвращаем в трубу.
+        const list = groups.filter((g) => g.sum.size).map((g) => {
+          const line = (verbs: Part['verb'][]) => verbs.filter((v) => g.sum.get(v)).map((v) => h('span', { class: v }, partText({ verb: v, n: g.sum.get(v)! })))
+          const lines = [line(['power', 'bonus']), line(['repeat'])].filter((x) => x.length)
+          return { lines, tall: lines.length * 1.62 + 0.3, at: ((g.from + g.to) / 2 / total) * MARKS_TALL }
+        }).filter((x) => x.lines.length)
+        list.forEach((x, i) => { const low = list[i - 1]; x.at = Math.max(x.at, low ? low.at + (low.tall + x.tall) / 2 + 0.12 : x.tall / 2) })
+        for (let i = list.length - 1; i >= 0; i--) { const x = list[i]!, up = list[i + 1]; x.at = Math.min(x.at, up ? up.at - (up.tall + x.tall) / 2 - 0.12 : MARKS_TALL - x.tall / 2) }
+        return list.map((x) => h('div', { class: 'core-mark num', style: { bottom: `${(x.at - x.tall / 2).toFixed(2)}rem` } }, x.lines.map((l) => h('span', { class: 'core-line' }, l))))
       })
-      marks.style.setProperty('--rows', String(size))
 
       // Легенды места: собранные золотом, почти собранные силуэтом.
       const formed = new Set<LegendId>(state.legends[plot] ?? []), change = new Map((forecast?.legends ?? []).filter((x) => x.plot === plot).map((x) => [x.id, x.formed]))

@@ -1,10 +1,11 @@
 import type { Page } from 'playwright-core'
+import { home } from './seen.ts'
 
 // Конец первой эпохи в самом первом забеге: лавки и развилки ещё нет, после итога сразу начало новой эпохи.
 export default async (page: Page, shot: (name: string) => Promise<void>) => {
   page.setDefaultTimeout(4000)
   const wait = (ms: number) => page.waitForTimeout(ms)
-  await page.evaluate('localStorage.clear()'); await page.goto(new URL('/', page.url()).href); await page.waitForFunction('window.ready === true')
+  await page.evaluate('localStorage.clear()'); await page.goto(home(page)); await page.waitForFunction('window.ready === true')
   await page.evaluate(async () => {
     const g = window.game, idle = async () => { while (g.playing) { g.skip(); await new Promise((ok) => setTimeout(ok, 15)) } }
     g.start({ hill: 'knoll', step: 0, traditions: ['priests', 'smiths'], seed: 'урок' }); await idle()
