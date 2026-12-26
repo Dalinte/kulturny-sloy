@@ -25,7 +25,7 @@ const STATES: Record<string, (s: GameState) => Score> = {
   'medieval-5': at('ore', 3, 5, (s) => s.walls.length > 0 && s.raids.some((r) => r.generation > 5) && s.walls.length * 3),
   'steam-6': at('ore', 4, 6, (s) => { const n = s.plots.filter((p) => p.building?.station).length; return n >= 3 && n * 3 }),
   'atom-7': at('ore', 5, 7, (s) => s.plots.some((p) => p.shaft && p.building) && s.finds.length >= core.slots(s) && depth(s) * 4),
-  find: (s) => s.phase === 'build' && s.choice !== null && s.choice.options.length * 20 + wealth(s),
+  find: (s) => s.phase === 'build' && s.choice !== null && houses(s) >= 4 && s.choice.options.length * 20 + wealth(s),
   omen: (s) => s.phase === 'omen' && s.epoch === 4 && s.omens!.length * 10 + layers(s),
   shop: (s) => s.phase === 'shop' && s.epoch === 4 && s.shop!.items.length * 10 + layers(s) + s.coins / 4,
   won: (s) => s.phase === 'won' && wealth(s),
