@@ -1,7 +1,8 @@
 import { DIG_CHOICE_MAX, DIG_EMPTY_COINS } from '../content/index.ts'
-import type { Applied, Command, Core, Forecast, GameState, LegendId } from './types.ts'
+import type { Applied, Breakdown, Command, Core, Forecast, GameState, LegendId } from './types.ts'
 import { check, freeKey, hirePrice, laborCost, type Action } from './check.ts'
 import { city, hints } from './count.ts'
+import { strike } from './doom.ts'
 import { addCoins, addLabor, build, digUp, offerFinds, sellFind, syncLegends, takeFind } from './fire.ts'
 import { chooseOmen, closeGeneration, emptyRun, endGeneration, nextDoom, offer, planRaids, reprice, startEpoch, stock } from './run.ts'
 import { def, emit, open, rule, slots, timeline, touch, type World } from './world.ts'
@@ -95,14 +96,14 @@ export function perform(w: World, c: Command) {
 }
 const done = (w: World): Applied => ({ state: w.s as unknown as GameState, ...timeline(w.log!) })
 
-/** Чем кончится поколение, если больше ничего не делать. Считается один раз на состояние: мышь спрашивает прогноз часто. */
-interface Evening { glory: number; plots: Map<number, number>; w: World; rows: ReturnType<typeof city> }
+/** Чем кончится поколение, если больше ничего не делать. Считается один раз на состояние: мышь спрашивает прогноз часто. doom: слава катастрофы, пока не спросили, null. */
+interface Evening { glory: number; w: World; rows: readonly Breakdown[]; doom: number | null }
 const evenings = new WeakMap<object, Evening>()
 export function evening(state: GameState): Evening {
   let e = evenings.get(state)
   if (!e) {
     const w = open(state, false), { rows, robbed } = closeGeneration(w)
-    e = { glory: w.s.glory - state.glory, plots: new Map(rows.map((r) => [r.plot, robbed.includes(r.plot) ? 0 : r.glory])), w, rows }
+    e = { glory: w.s.glory - state.glory, w, rows: rows.map((r) => (robbed.includes(r.plot) ? { ...r, glory: 0, robbed: true } : r)), doom: null }
     evenings.set(state, e)
   }
   return e
@@ -118,13 +119,23 @@ function forecast(state: GameState, command: Command): Forecast {
   const w = open(state, false)
   perform(w, command)
   const next = w.s as unknown as GameState, then = evening(next)
-  const changes = state.plots.flatMap((_, plot) => { const before = now.plots.get(plot) ?? 0, after = then.plots.get(plot) ?? 0; return before === after ? [] : [{ plot, before, after }] })
+  const [was, will] = [now, then].map((e) => new Map(e.rows.map((r) => [r.plot, r.glory]))) as [Map<number, number>, Map<number, number>]
+  const changes = state.plots.flatMap((_, plot) => { const before = was.get(plot) ?? 0, after = will.get(plot) ?? 0; return before === after ? [] : [{ plot, before, after }] })
   const legends = state.plots.flatMap((_, plot) => {
     const a: readonly LegendId[] = state.legends[plot] ?? [], b: readonly LegendId[] = next.legends[plot] ?? []
     return [...b.filter((id) => !a.includes(id)).map((id) => ({ plot, id, formed: true })), ...a.filter((id) => !b.includes(id)).map((id) => ({ plot, id, formed: false }))]
   })
   const target = 'to' in command ? command.to : 'plot' in command ? command.plot : undefined
   return { before: now.glory, after: then.glory, glory: next.glory - state.glory, coins: next.coins - state.coins, changes, legends, parts: then.rows.find((r) => r.plot === target)?.parts ?? [] }
+}
+
+function aftermath(state: GameState, command?: Command): number {
+  if (state.phase !== 'build') return 0
+  let s = state
+  if (command) { const w = open(state, false); perform(w, command); s = w.s as unknown as GameState }
+  const e = evening(s)
+  if (e.doom === null) { const w = open(e.w.s as unknown as GameState, false); strike(w, e.rows, false); e.doom = w.s.glory - e.w.s.glory }
+  return e.doom
 }
 
 const look = (state: GameState) => open(state, false)
@@ -145,7 +156,8 @@ export const core: Core = {
     return done(w)
   },
   forecast,
-  city: (state) => city(look(state)),
+  aftermath,
+  city: (state) => (state.phase === 'build' ? evening(state).rows : city(look(state))),
   hints: (state, plot) => hints(look(state), plot),
   rule: (state, key) => rule(look(state), key),
   laborCost: (state, action) => laborCost(look(state), action),

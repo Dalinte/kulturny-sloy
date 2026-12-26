@@ -62,8 +62,10 @@ export interface Game {
   readonly refusal: Refusal | null
   /** Что она изменит. null, если команды нет или она недоступна. */
   readonly forecast: Forecast | null
-  /** Расчёт города сейчас. */
+  /** Что принесёт каждое здание, если закончить поколение сейчас. */
   readonly city: readonly Breakdown[]
+  /** Слава, которую добавит финал забега, если катастрофа придёт этим вечером: сейчас и после команды. До последней эпохи null. */
+  readonly finale: { before: number; after: number } | null
   /** Легенды, до которых участку под мышью не хватает немного. */
   readonly hints: readonly LegendHint[]
 

@@ -33,7 +33,7 @@ export function createGame(core: Core, store: { hill: HillView | null }): Game &
   let served: string | null = null
   /** Легенды и катастрофы, встреченные впервые за этот забег: за них дают билеты. */
   let show: Promise<void> = Promise.resolve()
-  let cache: { command: Command | null; refusal: Refusal | null; forecast: Forecast | null; city: readonly Breakdown[] | null; hints: readonly LegendHint[] | null } | null = null
+  let cache: { command: Command | null; refusal: Refusal | null; forecast: Forecast | null; city: readonly Breakdown[] | null; hints: readonly LegendHint[] | null; finale: Game['finale'] | undefined } | null = null
 
   const emit = <K extends keyof GameEvents>(kind: K, payload: GameEvents[K]) => { for (const l of listeners.get(kind) ?? []) (l as (p: GameEvents[K]) => void)(payload) }
   const change = () => { cache = null; store.hill?.update(game); emit('change', undefined) }
@@ -52,9 +52,19 @@ export function createGame(core: Core, store: { hill: HillView | null }): Game &
   const view = () => {
     if (!cache) {
       const command = served !== null && served === JSON.stringify(aim) ? null : wanted(), refusal = command && state ? core.check(state, command) : null
-      cache = { command, refusal, forecast: command && !refusal ? core.forecast(state!, command) : null, city: null, hints: null }
+      cache = { command, refusal, forecast: command && !refusal ? core.forecast(state!, command) : null, city: null, hints: null, finale: undefined }
     }
     return cache
+  }
+
+  /** Финал считаем только по просьбе: он вдвое дороже обычного прогноза. */
+  function finale(): Game['finale'] {
+    const v = view()
+    if (v.finale === undefined) {
+      const before = state?.phase === 'build' && state.epoch === state.epochs ? core.aftermath(state) : null
+      v.finale = before === null ? null : { before, after: v.forecast && v.command ? core.aftermath(state!, v.command) : before }
+    }
+    return v.finale
   }
 
   /** Что из события запомнит справочник. */
@@ -122,6 +132,7 @@ export function createGame(core: Core, store: { hill: HillView | null }): Game &
     get refusal() { return view().refusal },
     get forecast() { return view().forecast },
     get city() { const v = view(); return (v.city ??= state ? core.city(state) : []) },
+    get finale() { return finale() },
     get hints() { const v = view(); return (v.hints ??= state && aim && 'plot' in aim ? core.hints(state, aim.plot) : []) },
     get hasSave() { return runs.load() !== null },
 

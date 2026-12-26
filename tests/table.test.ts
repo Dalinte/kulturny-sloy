@@ -1,7 +1,9 @@
 import './sample.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { city } from '../src/core/count.ts'
 import { core } from '../src/core/index.ts'
+import { open } from '../src/core/world.ts'
 import type { GameState } from '../src/core/types.ts'
 import { town } from './town.ts'
 
@@ -164,7 +166,7 @@ const STANDING: Row[] = [
 ]
 
 for (const [name, at, want, more, plot = 8] of STANDING) test(name, () => {
-  const row = core.city(town({ at, ...more })).find((r) => r.plot === plot)!
+  const row = city(open(town({ at, ...more }), false)).find((r) => r.plot === plot)!
   for (const [key, value] of Object.entries(want)) assert.equal(row[key as 'power'], value, `${key}: ${JSON.stringify(row)}`)
 })
 

@@ -73,7 +73,14 @@ function truthful(s: GameState, c: Command) {
   assert.deepEqual([f.glory, f.coins], [after.glory - s.glory, after.coins - s.coins])
   if (after.choice) return false
   const evening = core.apply(after, { type: 'endGeneration' }).events, end = evening.findIndex((e) => e.type === 'cityScored')
-  assert.equal(f.after, evening.slice(0, end).reduce((n, e) => n + (e.type === 'scored' || e.type === 'gloryGained' ? e.n : 0), 0), JSON.stringify(c))
+  const glory = (from: number, to?: number) => evening.slice(from, to).reduce((n, e) => n + (e.type === 'scored' || e.type === 'gloryGained' || e.type === 'finaleScored' ? e.n : 0), 0)
+  assert.equal(f.after, glory(0, end), JSON.stringify(c))
+  // Расчёт города и слава катастрофы сходятся с тем, что покажет журнал.
+  const scored = new Map<number, number>()
+  for (const e of evening.slice(0, end)) if (e.type === 'scored' && e.n > 0) scored.set(e.plot, (scored.get(e.plot) ?? 0) + e.n)
+  assert.deepEqual(core.city(after).filter((r) => r.glory > 0).map((r) => [r.plot, r.glory]), [...scored])
+  const over = evening.findIndex((e) => e.type === 'epochEnded')
+  if (over >= 0) { assert.equal(core.aftermath(after), glory(end, over)); assert.equal(core.aftermath(s, c), glory(end, over)) }
   return true
 }
 

@@ -611,6 +611,8 @@ export interface Breakdown {
   once: number
   glory: number
   fortified: boolean
+  /** Набег в конце этого поколения заберёт славу здания: glory уже 0. */
+  robbed?: true
 }
 
 type Ev<T extends string, D = object> = { type: T; /** Секунды от начала журнала при скорости ×1. */ t: number } & D
@@ -702,8 +704,10 @@ export interface Core {
   /** Недопустимая команда бросает ошибку: интерфейс сначала спрашивает check. */
   apply(state: GameState, command: Command): Applied
   forecast(state: GameState, command: Command): Forecast
-  /** Расчёт всех зданий города сейчас. */
+  /** Что принесёт каждое здание, если закончить поколение сейчас: после утреннего роста и набега. */
   city(state: GameState): readonly Breakdown[]
+  /** Слава катастрофы, если она придёт в конце этого поколения: последние слова зданий и финал забега. С командой: после неё. */
+  aftermath(state: GameState, command?: Command): number
   hints(state: GameState, plot: number): readonly LegendHint[]
   /** Текущее значение правила со всеми поправками. */
   rule(state: GameState, key: RuleKey): number
