@@ -4,9 +4,9 @@ import type { BuildingDef } from '../../core/types.ts'
 
 const BUILDERS: readonly BuildingDef[] = [
   {
-    id: 'dolmen', era: 1, tradition: 'builders', occupation: 'crown', material: 'stone', name: 'Дольмен', power: 3,
+    id: 'dolmen', era: 1, tradition: 'builders', occupation: 'crown', material: 'stone', name: 'Дольмен', power: 4,
     text: 'Получает +{0} к силе за каждую звезду в городе.',
-    effects: [{ do: 'power', n: 2, per: { of: 'city', is: { starred: true } } }],
+    effects: [{ do: 'power', n: 3, per: { of: 'city', is: { starred: true } } }],
     best: 'Ставь, когда собираешься улучшать здания, а не разбрасывать новые.',
     ruin: { name: 'Упавшая плита', text: 'Здание сверху получает +{0}% славы за каждую звезду в столбце.', effects: [{ do: 'bonus', n: 12, per: { of: 'column', is: { starred: true } } }] },
   },
@@ -27,7 +27,7 @@ const BUILDERS: readonly BuildingDef[] = [
   {
     id: 'colossus', era: 2, tradition: 'builders', occupation: 'crown', material: 'metal', name: 'Колосс', power: 5,
     text: 'Получает +{0}% славы за каждую звезду в городе.',
-    effects: [{ do: 'bonus', n: 15, per: { of: 'city', is: { starred: true } } }],
+    effects: [{ do: 'bonus', n: 20, per: { of: 'city', is: { starred: true } } }],
     best: 'Ставь после школы зодчих: каждая звезда города станет его постаментом.',
     ruin: { name: 'Бронзовая голова', text: 'Здание сверху со звездой получает +{0} к силе.', effects: [{ only: { starred: true }, do: 'power', n: 8 }] },
   },
@@ -41,7 +41,7 @@ const BUILDERS: readonly BuildingDef[] = [
   {
     id: 'masonsLodge', era: 3, tradition: 'builders', occupation: 'craft', material: 'stone', name: 'Цех каменщиков', power: 6,
     text: 'Соседи из камня получают +{0} к силе, а со звездой ещё +{1}.',
-    effects: [{ to: 'neighbors', only: { material: 'stone' }, do: 'power', n: 5 }, { to: 'neighbors', only: { material: 'stone', starred: true }, do: 'power', n: 5 }],
+    effects: [{ to: 'neighbors', only: { material: 'stone' }, do: 'power', n: 6 }, { to: 'neighbors', only: { material: 'stone', starred: true }, do: 'power', n: 6 }],
     best: 'Ставь среди каменных соседей: рядом с замком, собором или кладбищем.',
     ruin: { name: 'Тайный зал', text: 'Камень сверху получает +{0}% славы.', effects: [{ only: { material: 'stone' }, do: 'bonus', n: 40 }] },
   },
@@ -62,7 +62,7 @@ const BUILDERS: readonly BuildingDef[] = [
   {
     id: 'megaBlock', era: 5, tradition: 'builders', occupation: 'crown', material: 'stone', name: 'Жилой массив', power: 11,
     text: 'Получает +{0}% славы за каждую звезду в городе и под ним.',
-    effects: [{ do: 'bonus', n: 12, per: { of: 'city', is: { starred: true } } }, { do: 'bonus', n: 12, per: { of: 'ruins', is: { starred: true } } }],
+    effects: [{ do: 'bonus', n: 18, per: { of: 'city', is: { starred: true } } }, { do: 'bonus', n: 18, per: { of: 'ruins', is: { starred: true } } }],
     best: 'Ставь на столбец, где почти все руины со звездой.',
     ruin: { name: 'Пустые этажи', text: 'В [[финал|финале]] приносят {0} славы за каждую звезду на холме.', effects: [{ on: 'finale', do: 'glory', n: 40, per: { of: 'hill', is: { starred: true } } }] },
   },
@@ -77,11 +77,11 @@ const BUILDERS: readonly BuildingDef[] = [
 
 const FARMERS: readonly BuildingDef[] = [
   {
-    id: 'garden', era: 1, tradition: 'farmers', occupation: 'food', material: 'wood', name: 'Делянка', power: 1,
-    text: 'Каждое поколение [[рост|растёт]] на {0} за каждые {0.each} свободных участка рядом.',
-    effects: [{ on: 'gen', do: 'grow', n: 1, per: { stat: 'empty' }, each: 2 }],
+    id: 'garden', era: 1, tradition: 'farmers', occupation: 'food', material: 'wood', name: 'Делянка', power: 3,
+    text: 'Каждое поколение [[рост|растёт]] на {0}, если рядом есть два свободных участка.',
+    effects: [{ if: [{ count: { stat: 'empty' }, min: 2 }], on: 'gen', do: 'grow', n: 1 }],
     best: 'Ставь первой на просторе и не застраивай участки вокруг.',
-    ruin: { name: 'Старая межа', text: 'Здание сверху каждое поколение [[рост|растёт]] на {0} за каждые {0.each} свободных участка рядом.', effects: [{ on: 'gen', do: 'grow', n: 1, per: { stat: 'empty' }, each: 2 }] },
+    ruin: { name: 'Старая межа', text: 'Здание сверху каждое поколение [[рост|растёт]] на {0}, если рядом есть два свободных участка.', effects: [{ if: [{ count: { stat: 'empty' }, min: 2 }], on: 'gen', do: 'grow', n: 2 }] },
   },
   {
     id: 'corral', era: 1, tradition: 'farmers', occupation: 'food', material: 'bone', name: 'Загон', power: 2,
@@ -100,21 +100,21 @@ const FARMERS: readonly BuildingDef[] = [
   {
     id: 'granary', era: 2, tradition: 'farmers', occupation: 'trade', material: 'clay', name: 'Амбар', power: 4,
     text: 'В последнем поколении весь город получает +{0}% славы.',
-    effects: [{ if: [{ count: { stat: 'left' }, max: 0 }], to: 'city', do: 'bonus', n: 40 }],
+    effects: [{ if: [{ count: { stat: 'left' }, max: 0 }], to: 'city', do: 'bonus', n: 30 }],
     best: 'Ставь в любой момент эпохи: урожай собирают в её конце.',
     ruin: { name: 'Забытое зерно', text: 'Здание сверху получает +{0}% славы в двух последних поколениях.', effects: [{ if: [{ count: { stat: 'left' }, max: 1 }], do: 'bonus', n: 60 }] },
   },
   {
     id: 'apiary', era: 3, tradition: 'farmers', occupation: 'food', material: 'wood', name: 'Пасека', power: 5,
     text: 'Здания города, под которыми нет руин, получают +{0} к силе.',
-    effects: [{ to: 'city', only: { bare: true }, do: 'power', n: 6 }],
+    effects: [{ to: 'city', only: { bare: true }, do: 'power', n: 5 }],
     best: 'Ставь, когда город вышел на чистую землю или ты раскопал лишнее.',
     ruin: { name: 'Пустые ульи', text: 'Здание сверху и его соседи получают +{0} к силе за каждую пищу в столбце.', effects: [{ do: 'power', n: 4, per: { of: 'column', is: { occupation: 'food' } } }, { to: 'neighbors', do: 'power', n: 4, per: { of: 'column', is: { occupation: 'food' } } }] },
   },
   {
-    id: 'manor', era: 3, tradition: 'farmers', occupation: 'crown', material: 'stone', name: 'Усадьба', power: 6,
+    id: 'manor', era: 3, tradition: 'farmers', occupation: 'crown', material: 'stone', name: 'Усадьба', power: 7,
     text: 'Получает +{0}% славы за каждое здание города.',
-    effects: [{ do: 'bonus', n: 10, per: { of: 'city' } }],
+    effects: [{ do: 'bonus', n: 12, per: { of: 'city' } }],
     best: 'Ставь в большой город, где уже пять зданий и больше.',
     ruin: { name: 'Погреб усадьбы', text: 'Здание сверху получает +{0}% славы за каждое здание города.', effects: [{ do: 'bonus', n: 6, per: { of: 'city' } }] },
   },
@@ -128,14 +128,14 @@ const FARMERS: readonly BuildingDef[] = [
   {
     id: 'cannery', era: 4, tradition: 'farmers', occupation: 'food', material: 'metal', name: 'Консервный завод', power: 8,
     text: 'Весь город получает +{0} к силе за каждую пищу в городе.',
-    effects: [{ to: 'city', do: 'power', n: 3, per: { of: 'city', is: { occupation: 'food' } } }],
+    effects: [{ to: 'city', do: 'power', n: 2, per: { of: 'city', is: { occupation: 'food' } } }],
     best: 'Ставь рядом с пивоварней в город, где много домов.',
     ruin: { name: 'Склад жестянок', text: 'Здание сверху получает +{0} к силе за каждую пищу на холме.', effects: [{ do: 'power', n: 2, per: { of: 'hill', is: { occupation: 'food' } } }] },
   },
   {
     id: 'agroComplex', era: 5, tradition: 'farmers', occupation: 'food', material: 'metal', name: 'Агрокомплекс', power: 11,
     text: 'Весь город получает +{0}% славы за каждое здание города.',
-    effects: [{ to: 'city', do: 'bonus', n: 6, per: { of: 'city' } }],
+    effects: [{ to: 'city', do: 'bonus', n: 4, per: { of: 'city' } }],
     best: 'Ставь в начале эпохи и занимай каждый участок, до которого дотянешься.',
     ruin: { name: 'Заросшие силосы', text: 'В [[финал|финале]] приносят {0} славы за каждую руину на холме.', effects: [{ on: 'finale', do: 'glory', n: 14, per: { of: 'hill' } }] },
   },
@@ -152,21 +152,21 @@ const WARRIORS: readonly BuildingDef[] = [
   {
     id: 'palisade', era: 1, tradition: 'warriors', occupation: 'war', material: 'wood', name: 'Частокол', power: 2,
     text: 'Получает +{0} к силе за каждый край холма рядом.',
-    effects: [{ do: 'power', n: 3, per: { stat: 'edge' } }],
+    effects: [{ do: 'power', n: 2, per: { stat: 'edge' } }],
     best: 'Ставь в угол холма: там сходятся два края.',
-    ruin: { name: 'Гнилые колья', text: 'Здание сверху получает +{0} к силе за каждый край холма рядом.', effects: [{ do: 'power', n: 4, per: { stat: 'edge' } }] },
+    ruin: { name: 'Гнилые колья', text: 'Здание сверху получает +{0} к силе за каждый край холма рядом.', effects: [{ do: 'power', n: 3, per: { stat: 'edge' } }] },
   },
   {
     id: 'chiefStone', era: 1, tradition: 'warriors', occupation: 'crown', material: 'stone', name: 'Камень вождя', power: 3,
     text: 'Приносит {0} славы, когда рядом строят.',
-    effects: [{ on: 'beside', do: 'glory', n: 5 }],
+    effects: [{ on: 'beside', do: 'glory', n: 8 }],
     best: 'Ставь в центр в начале эпохи: каждый новый сосед принесёт дань.',
     ruin: { name: 'Расколотый камень', text: 'Построй сверху и получи {0} славы за каждую эпоху забега.', effects: [{ on: 'above', do: 'glory', n: 12, per: { stat: 'epoch' } }] },
   },
   {
     id: 'legionCamp', era: 2, tradition: 'warriors', occupation: 'war', material: 'wood', name: 'Лагерь легиона', power: 3,
     text: 'Получает +{0} к силе за каждую войну в городе.',
-    effects: [{ do: 'power', n: 3, per: { of: 'city', is: { occupation: 'war' } } }],
+    effects: [{ do: 'power', n: 2, per: { of: 'city', is: { occupation: 'war' } } }],
     best: 'Ставь несколько лагерей и арену: они усиливают друг друга.',
     ruin: { name: 'Забытые штандарты', text: 'Здание сверху получает +{0} к силе за каждую войну в столбце и рядом.', effects: [{ do: 'power', n: 4, per: { of: 'column', is: { occupation: 'war' } } }, { do: 'power', n: 4, per: { of: 'neighbors', is: { occupation: 'war' } } }] },
   },
@@ -178,9 +178,9 @@ const WARRIORS: readonly BuildingDef[] = [
     ruin: { name: 'Пролёт арки', text: 'Война сверху получает +{0}% славы.', effects: [{ only: { occupation: 'war' }, do: 'bonus', n: 60 }] },
   },
   {
-    id: 'watchtower', era: 3, tradition: 'warriors', occupation: 'war', material: 'stone', name: 'Сторожевая башня', power: 8,
-    text: 'Всегда [[укрепление|укреплена]]. В поколение набега приносит славу ещё трижды.',
-    effects: [{ do: 'fortify', n: 1 }, { if: [{ count: { stat: 'raid' }, min: 1 }], do: 'repeat', n: 3 }],
+    id: 'watchtower', era: 3, tradition: 'warriors', occupation: 'war', material: 'stone', name: 'Сторожевая башня', power: 7,
+    text: 'Всегда [[укрепление|укреплена]]. В поколение набега приносит славу ещё дважды.',
+    effects: [{ do: 'fortify', n: 1 }, { if: [{ count: { stat: 'raid' }, min: 1 }], do: 'repeat', n: 2 }],
     best: 'Ставь до третьего поколения, чтобы встретить оба набега.',
     ruin: { name: 'Обгоревшая башня', text: 'Здание сверху получает +{0}% славы за каждый край холма рядом.', effects: [{ do: 'bonus', n: 25, per: { stat: 'edge' } }] },
   },
@@ -194,21 +194,21 @@ const WARRIORS: readonly BuildingDef[] = [
   {
     id: 'fort', era: 4, tradition: 'warriors', occupation: 'war', material: 'stone', name: 'Форт', power: 9,
     text: 'Получает +{0}% славы за каждый край холма рядом.',
-    effects: [{ do: 'bonus', n: 60, per: { stat: 'edge' } }],
+    effects: [{ do: 'bonus', n: 40, per: { stat: 'edge' } }],
     best: 'Ставь в угол холма над глубоким столбцом.',
     ruin: { name: 'Пороховой погреб', text: 'Построй сверху и получи {0} славы за каждую войну на холме.', effects: [{ on: 'above', do: 'glory', n: 60, per: { of: 'hill', is: { occupation: 'war' } } }] },
   },
   {
     id: 'gunFoundry', era: 4, tradition: 'warriors', occupation: 'craft', material: 'metal', name: 'Пушечный двор', power: 9,
     text: 'Вся война города получает +{0} к силе за каждую войну на холме.',
-    effects: [{ to: 'city', only: { occupation: 'war' }, do: 'power', n: 3, per: { of: 'hill', is: { occupation: 'war' } } }],
+    effects: [{ to: 'city', only: { occupation: 'war' }, do: 'power', n: 2, per: { of: 'hill', is: { occupation: 'war' } } }],
     best: 'Ставь, если под землёй лежат лагеря и арены прошлых эпох.',
-    ruin: { name: 'Остывшие стволы', text: 'Здание сверху получает +{0} к силе за каждую войну на холме.', effects: [{ do: 'power', n: 3, per: { of: 'hill', is: { occupation: 'war' } } }] },
+    ruin: { name: 'Остывшие стволы', text: 'Здание сверху получает +{0} к силе за каждую войну на холме.', effects: [{ do: 'power', n: 2, per: { of: 'hill', is: { occupation: 'war' } } }] },
   },
   {
     id: 'missileBase', era: 5, tradition: 'warriors', occupation: 'war', material: 'metal', name: 'Ракетная база', power: 14,
-    text: 'В последнем поколении приносит славу ещё трижды.',
-    effects: [{ if: [{ count: { stat: 'left' }, max: 0 }], do: 'repeat', n: 3 }],
+    text: 'В последнем поколении приносит славу ещё дважды.',
+    effects: [{ if: [{ count: { stat: 'left' }, max: 0 }], do: 'repeat', n: 2 }],
     best: 'Ставь на самый усиленный столбец: она ждёт одного залпа.',
     ruin: { name: 'Пустой ангар', text: 'В [[финал|финале]] приносит {0} славы за каждую войну на холме.', effects: [{ on: 'finale', do: 'glory', n: 45, per: { of: 'hill', is: { occupation: 'war' } } }] },
   },
@@ -223,7 +223,7 @@ const WARRIORS: readonly BuildingDef[] = [
 
 const SAGES: readonly BuildingDef[] = [
   {
-    id: 'shamanHut', era: 1, tradition: 'sages', occupation: 'lore', material: 'bone', name: 'Хижина шамана', power: 3,
+    id: 'shamanHut', era: 1, tradition: 'sages', occupation: 'lore', material: 'bone', name: 'Хижина шамана', power: 4,
     text: 'Получает +{0} к силе за каждую [[находка|находку]] в витрине.',
     effects: [{ do: 'power', n: 3, per: { stat: 'finds' } }],
     best: 'Ставь туда, где в Древности захочешь копать: бубен вернёт потраченный труд.',
@@ -237,7 +237,7 @@ const SAGES: readonly BuildingDef[] = [
     ruin: { name: 'Карта на плите', text: 'Здание сверху получает +{0} к силе за каждую [[находка|находку]] в витрине.', effects: [{ do: 'power', n: 2, per: { stat: 'finds' } }] },
   },
   {
-    id: 'academy', era: 2, tradition: 'sages', occupation: 'lore', material: 'stone', name: 'Академия', power: 3,
+    id: 'academy', era: 2, tradition: 'sages', occupation: 'lore', material: 'stone', name: 'Академия', power: 2,
     text: 'Весь город получает +{0} к силе за каждую [[находка|находку]] в витрине.',
     effects: [{ to: 'city', do: 'power', n: 1, per: { stat: 'finds' } }],
     best: 'Ставь рано, если в витрине уже что-то стоит.',
@@ -251,7 +251,7 @@ const SAGES: readonly BuildingDef[] = [
     ruin: { name: 'Линзы маяка', text: 'Здание сверху получает +{0}% славы за каждую раскопанную руину.', effects: [{ do: 'bonus', n: 6, per: { stat: 'dug' } }] },
   },
   {
-    id: 'scriptorium', era: 3, tradition: 'sages', occupation: 'lore', material: 'wood', name: 'Скрипторий', power: 5,
+    id: 'scriptorium', era: 3, tradition: 'sages', occupation: 'lore', material: 'wood', name: 'Скрипторий', power: 3,
     text: 'Каждое поколение [[рост|растёт]] на {0} за каждую [[находка|находку]] в витрине.',
     effects: [{ on: 'gen', do: 'grow', n: 1, per: { stat: 'finds' } }],
     best: 'Ставь в первые поколения при полной витрине.',
@@ -260,7 +260,7 @@ const SAGES: readonly BuildingDef[] = [
   {
     id: 'cabinet', era: 3, tradition: 'sages', occupation: 'lore', material: 'gold', name: 'Кунсткамера', power: 6,
     text: '[[рост|Растёт]] на {0}, когда раскапывают руину.',
-    effects: [{ on: 'dig', do: 'grow', n: 6 }],
+    effects: [{ on: 'dig', do: 'grow', n: 8 }],
     best: 'Ставь до раскопок и копай каждое поколение.',
     ruin: { name: 'Разбитые банки', text: 'Раскопай и получи {0} славы за каждую эпоху забега.', effects: [{ on: 'dig', do: 'glory', n: 60, per: { stat: 'epoch' } }] },
   },
@@ -288,7 +288,7 @@ const SAGES: readonly BuildingDef[] = [
   {
     id: 'collider', era: 5, tradition: 'sages', occupation: 'lore', material: 'metal', name: 'Коллайдер', power: 12,
     text: 'Получает +{0} к силе за каждую раскопанную руину.',
-    effects: [{ do: 'power', n: 4, per: { stat: 'dug' } }],
+    effects: [{ do: 'power', n: 6, per: { stat: 'dug' } }],
     best: 'Ставь, если весь забег раскапывал холм.',
     ruin: { name: 'Погнутые магниты', text: 'В [[финал|финале]] приносят {0} славы за каждую [[находка|находку]].', effects: [{ on: 'finale', do: 'glory', n: 80, per: { stat: 'finds' } }] },
   },
