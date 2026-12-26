@@ -11,6 +11,7 @@ import { NOISE } from './world.ts'
 // uHot это жар: 0 всю эпоху, растёт в двух последних поколениях. uLive 0 в настройке «меньше движения»: знаки не дрожат. uShow проявляет знак.
 
 const FLAT_V = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`
+const CRACK_V = `attribute float end; varying vec2 vUv; varying float vEnd; void main(){ vUv=uv; vEnd=end; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`
 const HEAD = `uniform float uTime,uHot,uLive,uShow; varying vec2 vUv;
 ${NOISE}
 vec4 over(vec4 a, vec4 b){ float o=b.a+a.a*(1.-b.a); return vec4((b.rgb*b.a+a.rgb*a.a*(1.-b.a))/max(o,.0001),o); }`
@@ -48,23 +49,23 @@ void main(){
 
 /**
  * Рваная трещина. uv.x это расстояние от линии вправо, uv.y путь вдоль неё: на верху от среза вглубь, на срезе вниз со знаком минус.
- * Рисунок считается от пути, поэтому полка, стенка и земля одного слоя сходятся в одну линию.
+ * Рисунок считается от пути, поэтому полка, стенка и земля одного слоя сходятся в одну линию. К концу пути end трещина сходит на нет.
  */
 const CRACK_F = `${HEAD}
-uniform float uLean;
+uniform float uLean; varying float vEnd;
 float bend(float s, float k){ float i=floor(s), f=s-i; return mix(hash(vec2(i,k)),hash(vec2(i+1.,k)),f)-.5; }
 float line(float s){ return bend(s*2.7+20.,1.)*.2+bend(s*8.3+40.,2.)*.075; }
 void main(){
-  float s=vUv.y, d=vUv.x-line(s), px=fwidth(vUv.x)+.002;
+  float s=vUv.y, thin=smoothstep(0.,1.1,vEnd-s), d=vUv.x-line(s), px=fwidth(vUv.x)+.002;
   float beat=1.+uLive*(.16*sin(uTime*1.9+s*2.)+.08*sin(uTime*4.7+s*5.));
-  float wide=.011+.024*noise(vec2(s*4.6,5.))+.01*uHot, gap=1.-smoothstep(wide,wide+px,abs(d));
+  float wide=(.011+.024*noise(vec2(s*4.6,5.))+.01*uHot)*thin, gap=1.-smoothstep(wide,wide+px,abs(d));
   float c=s*1.55+30., i=floor(c), side=hash(vec2(i,9.))>.5?1.:-1., out_=d*side, twig=(1.-smoothstep(.005,.005+px,abs((c-i-.25)/1.55-out_*.85)*.76))*step(0.,out_)*(1.-smoothstep(.06,.2,out_));
   vec3 hot=mix(vec3(.9,.16,.02),vec3(1.,.5,.1),.5+.5*noise(vec2(s*6.,uTime*uLive*.8)));
   vec4 o=vec4(vec3(.03,.018,.012),step(d,0.)*exp(d/.17)*.4*uLean);
   o=over(o,vec4(hot,exp(-abs(d)/(.035+.05*uHot))*uHot*.62*beat));
   o=over(o,vec4(vec3(.022,.012,.008),max(gap*.94,twig*.62)));
   o=over(o,vec4(hot*1.15,gap*uHot*min(1.,.85*beat)));
-  o.a*=uShow; if(o.a<.01) discard; gl_FragColor=o;
+  o.a*=uShow*smoothstep(0.,.35,thin); if(o.a<.01) discard; gl_FragColor=o;
   #include <colorspace_fragment>
 }`
 
@@ -115,7 +116,7 @@ export class Signs {
   // ───────────────────────────── Метеорит ─────────────────────────────
 
   private material(fragment: string, extra: Record<string, THREE.IUniform> = {}, options: THREE.ShaderMaterialParameters = {}) {
-    return new THREE.ShaderMaterial({ uniforms: { ...this.u, ...extra }, vertexShader: FLAT_V, fragmentShader: fragment, transparent: true, depthWrite: false, side: THREE.DoubleSide, ...options })
+    return new THREE.ShaderMaterial({ uniforms: { ...this.u, ...extra }, vertexShader: fragment === CRACK_F ? CRACK_V : FLAT_V, fragmentShader: fragment, transparent: true, depthWrite: false, side: THREE.DoubleSide, ...options })
   }
   /** Порядок ниже нуля: знаки рисуются раньше призрака здания, прицела и лучей, поэтому никогда их не закрывают. */
   private put(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, order: number) {
@@ -143,15 +144,16 @@ export class Signs {
     this.crack = x
     const top = this.material(CRACK_F, { uLean: { value: 1 } }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), cut = this.material(CRACK_F, { uLean: { value: 0.45 } }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
     /** Полоса от точки a до точки b, путь вдоль трещины меняется от s0 до s1. */
-    const strip = (parent: THREE.Object3D, m: THREE.Material, left: number, right: number, [y0, z0, s0]: [number, number, number], [y1, z1, s1]: [number, number, number]) => {
+    const strip = (parent: THREE.Object3D, m: THREE.Material, left: number, right: number, [y0, z0, s0]: [number, number, number], [y1, z1, s1]: [number, number, number], end = 99) => {
       const g = new THREE.BufferGeometry()
       g.setAttribute('position', new THREE.Float32BufferAttribute([x - left, y0, z0, x + right, y0, z0, x + right, y1, z1, x - left, y0, z0, x + right, y1, z1, x - left, y1, z1], 3))
       g.setAttribute('uv', new THREE.Float32BufferAttribute([-left, s0, right, s0, right, s1, -left, s0, right, s1, -left, s1], 2))
+      g.setAttribute('end', new THREE.Float32BufferAttribute(new Array(6).fill(end), 1))
       this.put(parent, g, m, -3)
     }
     for (const [era, f] of this.h.floors) {
       const back = -front - margin(era) * 0.85
-      strip(f.group, top, 0.5, 0.24, [0.045, front + 0.02, -0.02], [0.045, back, front - back])
+      strip(f.group, top, 0.5, 0.24, [0.045, front + 0.02, -0.02], [0.045, back, front - back], front - back)
       strip(f.group, cut, 0.22, 0.22, [0.045, front + 0.046, 0], [-SHELF, front + 0.046, -SHELF])
       // Стенка галереи сжимается вместе с землёй под полкой, когда слои раздвинуты.
       // Верх стенки закрывает полка: путь рассчитан так, чтобы линия под полкой продолжалась оттуда, где кончилась на кромке.
