@@ -35,9 +35,9 @@ export const STEAM: readonly BuildingDef[] = [
     ruin: { name: 'Круглый стол', text: 'Здание сверху получает +{0} к силе за каждую руину в столбце.', effects: [{ do: 'power', n: 2, per: { of: 'ruins' } }] },
   },
   {
-    id: 'bellFoundry', era: 4, tradition: 'priests', occupation: 'craft', material: 'metal', name: 'Колокольный завод', power: 8,
+    id: 'bellFoundry', era: 4, tradition: 'priests', occupation: 'craft', material: 'metal', name: 'Колокольный завод', power: 16,
     text: 'Соседи получают +{0}% славы за каждое здание веры под ним.',
-    effects: [{ to: 'neighbors', do: 'bonus', n: 15, per: { of: 'ruins', is: { occupation: 'faith' } } }],
+    effects: [{ to: 'neighbors', do: 'bonus', n: 35, per: { of: 'ruins', is: { occupation: 'faith' } } }],
     best: 'Ставь на священный столбец, если вокруг него стоят сильные здания.',
     ruin: {
       name: 'Треснувший колокол', text: 'Здание сверху в последнем поколении приносит славу ещё дважды.',
@@ -46,9 +46,9 @@ export const STEAM: readonly BuildingDef[] = [
   },
   // Кузнецы
   {
-    id: 'blastFurnace', era: 4, tradition: 'smiths', occupation: 'craft', material: 'metal', name: 'Домна', power: 8,
+    id: 'blastFurnace', era: 4, tradition: 'smiths', occupation: 'craft', material: 'metal', name: 'Домна', power: 18,
     text: 'Каждое поколение все здания ремесла в городе [[рост|растут]] на {0}.',
-    effects: [{ on: 'gen', to: 'city', only: { occupation: 'craft' }, do: 'grow', n: 2 }],
+    effects: [{ on: 'gen', to: 'city', only: { occupation: 'craft' }, do: 'grow', n: 1 }],
     best: 'Ставь первой, если в эпохе будет три здания ремесла и больше.',
     ruin: {
       name: 'Отвалы шлака', text: 'Новое здание сверху сразу [[рост|вырастает]] на {0} за каждую руину в столбце, но не больше чем на {0.max}.',
@@ -56,13 +56,13 @@ export const STEAM: readonly BuildingDef[] = [
     },
   },
   {
-    id: 'factory', era: 4, tradition: 'smiths', occupation: 'craft', material: 'stone', name: 'Фабрика', power: 8,
+    id: 'factory', era: 4, tradition: 'smiths', occupation: 'craft', material: 'stone', name: 'Фабрика', power: 16,
     text: 'Приносит славу ещё раз, если выросла хотя бы на {0.grown}.',
-    effects: [{ only: { grown: 10 }, do: 'repeat', n: 1 }],
+    effects: [{ only: { grown: 14 }, do: 'repeat', n: 1 }],
     best: 'Ставь на россыпь кремня или остывшую печь: они вырастят её сами.',
     ruin: {
       name: 'Заводские подвалы', text: 'Здание сверху приносит славу ещё раз, если выросло хотя бы на {0.grown}.',
-      effects: [{ only: { grown: 16 }, do: 'repeat', n: 1 }],
+      effects: [{ only: { grown: 20 }, do: 'repeat', n: 1 }],
     },
   },
   // Купцы

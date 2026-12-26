@@ -20,7 +20,7 @@ export const STONE: readonly BuildingDef[] = [
     },
   },
   {
-    id: 'paintedCave', era: 1, tradition: null, occupation: 'lore', material: 'stone', name: 'Расписная пещера', power: 3,
+    id: 'paintedCave', era: 1, tradition: null, occupation: 'lore', material: 'stone', name: 'Расписная пещера', power: 4,
     text: 'Получает +{0} к силе за каждое разное занятие соседей.',
     effects: [{ do: 'power', n: 2, per: { of: 'neighbors', distinct: 'occupation' } }],
     best: 'Ставь в столбец, который собираешься растить все эпохи: рисунки усиливает каждая новая руина.',
@@ -44,19 +44,19 @@ export const STONE: readonly BuildingDef[] = [
     best: 'Ставь под священный столбец. Подойдёт и конец эпохи: круг успеет отработать своё за одно поколение.',
     ruin: {
       name: 'Кольцо валунов', text: 'Здание сверху получает +{0}% славы за каждое здание веры в столбце.',
-      effects: [{ do: 'bonus', n: 8, per: { of: 'column', is: { occupation: 'faith' } } }],
+      effects: [{ do: 'bonus', n: 10, per: { of: 'column', is: { occupation: 'faith' } } }],
     },
   },
   // Кузнецы
   {
-    id: 'flintWorkshop', era: 1, tradition: 'smiths', occupation: 'craft', material: 'stone', name: 'Кремнёвая мастерская', power: 1,
+    id: 'flintWorkshop', era: 1, tradition: 'smiths', occupation: 'craft', material: 'stone', name: 'Кремнёвая мастерская', power: 3,
     text: 'Каждое поколение [[рост|растёт]] на {0}.',
     effects: [{ on: 'gen', do: 'grow', n: 1 }],
     best: 'Ставь в первые поколения эпохи, чтобы она успела вырасти.',
     ruin: { name: 'Россыпь кремня', text: 'Здание сверху каждое поколение [[рост|растёт]] на {0}.', effects: [{ on: 'gen', do: 'grow', n: 1 }] },
   },
   {
-    id: 'potteryPit', era: 1, tradition: 'smiths', occupation: 'craft', material: 'clay', name: 'Гончарная яма', power: 3,
+    id: 'potteryPit', era: 1, tradition: 'smiths', occupation: 'craft', material: 'clay', name: 'Гончарная яма', power: 4,
     text: '[[рост|Растёт]] на {0}, когда рядом строят.',
     effects: [{ on: 'beside', do: 'grow', n: 3 }],
     best: 'Ставь рано в центр и застраивай участки вокруг. Пожар только укрепит её черепки.',
@@ -71,7 +71,7 @@ export const STONE: readonly BuildingDef[] = [
     ruin: { name: 'Потерянный обоз', text: 'Построй сверху и получи {0|монету|монеты|монет}.', effects: [{ on: 'above', do: 'coins', n: 5 }] },
   },
   {
-    id: 'shellHut', era: 1, tradition: 'merchants', occupation: 'trade', material: 'bone', name: 'Ракушечная хижина', power: 2,
+    id: 'shellHut', era: 1, tradition: 'merchants', occupation: 'trade', material: 'bone', name: 'Ракушечная хижина', power: 1,
     text: 'Получает +{0} к силе за каждые {0.each|монету|монеты|монет}, но не больше +{0.max}.',
     effects: [{ do: 'power', n: 1, per: { stat: 'coins' }, each: 4, max: 5 }],
     best: 'Ставь, когда собираешься копить, а не тратить.',

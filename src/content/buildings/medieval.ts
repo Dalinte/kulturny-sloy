@@ -3,7 +3,7 @@ import type { BuildingDef } from '../../core/types.ts'
 export const MEDIEVAL: readonly BuildingDef[] = [
   // Общие
   {
-    id: 'castle', era: 3, tradition: null, occupation: 'crown', material: 'stone', name: 'Замок', power: 7,
+    id: 'castle', era: 3, tradition: null, occupation: 'crown', material: 'stone', name: 'Замок', power: 9,
     text: 'Получает +{0} к силе за каждое здание в ряду. Он и весь ряд [[укрепление|укреплены]].',
     effects: [{ do: 'power', n: 3, per: { of: 'row' } }, { do: 'fortify', n: 1 }, { to: 'row', do: 'fortify', n: 1 }],
     best: 'Ставь в тот ряд, где больше всего ценных зданий: им не страшны набеги и катастрофа.',
@@ -38,7 +38,7 @@ export const MEDIEVAL: readonly BuildingDef[] = [
     },
   },
   {
-    id: 'monastery', era: 3, tradition: 'priests', occupation: 'lore', material: 'wood', name: 'Монастырь', power: 5,
+    id: 'monastery', era: 3, tradition: 'priests', occupation: 'lore', material: 'wood', name: 'Монастырь', power: 4,
     text: 'Без соседей приносит славу ещё раз.',
     effects: [{ if: [{ count: { of: 'neighbors' }, max: 0 }], do: 'repeat', n: 1 }],
     best: 'Ставь в стороне от города, лучше всего над охотничьей тропой.',
@@ -49,9 +49,9 @@ export const MEDIEVAL: readonly BuildingDef[] = [
   },
   // Кузнецы
   {
-    id: 'forge', era: 3, tradition: 'smiths', occupation: 'craft', material: 'metal', name: 'Кузница', power: 5,
+    id: 'forge', era: 3, tradition: 'smiths', occupation: 'craft', material: 'metal', name: 'Кузница', power: 12,
     text: 'Каждое поколение [[рост|растёт]] на {0}.',
-    effects: [{ on: 'gen', do: 'grow', n: 2 }],
+    effects: [{ on: 'gen', do: 'grow', n: 1 }],
     best: 'Ставь в первые поколения эпохи: наковальня передаст половину роста потомкам.',
     ruin: {
       name: 'Наковальня', text: 'Здание сверху получает половину [[рост|роста]], накопленного кузницей.',
@@ -59,13 +59,13 @@ export const MEDIEVAL: readonly BuildingDef[] = [
     },
   },
   {
-    id: 'armory', era: 3, tradition: 'smiths', occupation: 'war', material: 'metal', name: 'Оружейная', power: 6,
+    id: 'armory', era: 3, tradition: 'smiths', occupation: 'war', material: 'metal', name: 'Оружейная', power: 11,
     text: 'Получает +{0} к силе за каждое здание из металла рядом и под ней.',
     effects: [{ do: 'power', n: 4, per: { of: 'neighbors', is: { material: 'metal' } } }, { do: 'power', n: 4, per: { of: 'ruins', is: { material: 'metal' } } }],
     best: 'Ставь рядом с кузницей над старой литейной.',
     ruin: {
       name: 'Ржавые клинки', text: 'Здание сверху получает +{0} к силе за каждое здание из металла в столбце и рядом.',
-      effects: [{ do: 'power', n: 3, per: { of: 'column', is: { material: 'metal' } } }, { do: 'power', n: 3, per: { of: 'neighbors', is: { material: 'metal' } } }],
+      effects: [{ do: 'power', n: 4, per: { of: 'column', is: { material: 'metal' } } }, { do: 'power', n: 4, per: { of: 'neighbors', is: { material: 'metal' } } }],
     },
   },
   // Купцы
@@ -80,7 +80,7 @@ export const MEDIEVAL: readonly BuildingDef[] = [
     },
   },
   {
-    id: 'moneyChanger', era: 3, tradition: 'merchants', occupation: 'trade', material: 'gold', name: 'Меняльная лавка', power: 5,
+    id: 'moneyChanger', era: 3, tradition: 'merchants', occupation: 'trade', material: 'gold', name: 'Меняльная лавка', power: 3,
     text: 'Получает +{0} к силе за каждые {0.each|монету|монеты|монет}, но не больше +{0.max}.',
     effects: [{ do: 'power', n: 1, per: { stat: 'coins' }, each: 2, max: 20 }],
     best: 'Ставь, когда в кошельке больше двадцати монет.',

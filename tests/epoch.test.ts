@@ -21,7 +21,7 @@ test('начало забега: эпоха, цель, рельеф, монет�
 })
 test('первый забег идёт по сценарию', () => {
   let s = core.createRun({ ...FIRST_RUN, seed: 'урок' }).state
-  assert.deepEqual([s.goal, s.doom.id], [72, 'eruption'])
+  assert.deepEqual([s.goal, s.doom.id], [Math.round((80 * FIRST_RUN.script!.goal) / 100), 'eruption'])
   for (const offer of FIRST_RUN.script!.offers) { assert.deepEqual(s.trays.map((t) => t.id), offer); s = run(s, { type: 'endGeneration' }) }
   const next = core.apply({ ...s, generation: 6, glory: 999 }, { type: 'endGeneration' })
   assert.deepEqual([next.state.phase, next.state.epoch, next.state.doom.id], ['build', 2, 'fire'])

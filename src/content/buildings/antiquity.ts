@@ -49,17 +49,17 @@ export const ANTIQUITY: readonly BuildingDef[] = [
   },
   // Кузнецы
   {
-    id: 'mine', era: 2, tradition: 'smiths', occupation: 'craft', material: 'stone', name: 'Рудник', power: 2,
+    id: 'mine', era: 2, tradition: 'smiths', occupation: 'craft', material: 'stone', name: 'Рудник', power: 6,
     text: 'Каждое поколение [[рост|растёт]] на {0} за каждую руину под ним.',
     effects: [{ on: 'gen', do: 'grow', n: 1, per: { of: 'ruins' } }],
     best: 'Ставь рано на самый глубокий столбец. Через две эпохи здесь встанет фабрика.',
     ruin: {
       name: 'Старая шахта', text: 'Здание сверху получает +{0} к силе, здание ремесла ещё +{1}.',
-      effects: [{ do: 'power', n: 3 }, { only: { occupation: 'craft' }, do: 'power', n: 5 }],
+      effects: [{ do: 'power', n: 5 }, { only: { occupation: 'craft' }, do: 'power', n: 7 }],
     },
   },
   {
-    id: 'foundry', era: 2, tradition: 'smiths', occupation: 'craft', material: 'metal', name: 'Литейная', power: 3,
+    id: 'foundry', era: 2, tradition: 'smiths', occupation: 'craft', material: 'metal', name: 'Литейная', power: 7,
     text: 'Соседи каждое поколение [[рост|растут]] на {0}.',
     effects: [{ on: 'gen', to: 'neighbors', do: 'grow', n: 1 }],
     best: 'Ставь первой в середину и окружай сильными зданиями.',

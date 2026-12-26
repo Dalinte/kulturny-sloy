@@ -1,6 +1,6 @@
 import type { RunConfig } from '../core/types.ts'
 
-/** Первый забег: Пригорок, жрецы и кузнецы, цели ниже на десятую часть. Дальше предложения случайны. */
+/** Первый забег: Пригорок, жрецы и кузнецы, цели ниже на 14%. Дальше предложения случайны. */
 export const FIRST_RUN: Omit<RunConfig, 'seed'> = {
   hill: 'knoll',
   step: 0,
@@ -11,7 +11,7 @@ export const FIRST_RUN: Omit<RunConfig, 'seed'> = {
   exhibits: [],
   legends: ['holyPlace', 'crossroads', 'oldMine', 'goldenGround', 'necropolis', 'eternalCity', 'familyNest', 'bedrock', 'virginSoil', 'starColumn'],
   script: {
-    goal: 90,
+    goal: 86,
     dooms: ['eruption', 'fire', 'eruption'],
     offers: [
       ['campfire', 'totem', 'flintWorkshop'],

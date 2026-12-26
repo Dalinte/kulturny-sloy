@@ -4,7 +4,7 @@ import type { BuildingDef } from '../../core/types.ts'
 export const ATOM: readonly BuildingDef[] = [
   // Общие
   {
-    id: 'museum', era: 5, tradition: null, occupation: 'lore', material: 'stone', name: 'Музей', power: 11,
+    id: 'museum', era: 5, tradition: null, occupation: 'lore', material: 'stone', name: 'Музей', power: 13,
     text: 'Получает +{0}% славы за каждую [[находка|находку]] в витрине.',
     effects: [{ do: 'bonus', n: 20, per: { stat: 'finds' } }],
     best: 'Ставь, когда витрина полна.',
@@ -13,7 +13,7 @@ export const ATOM: readonly BuildingDef[] = [
   {
     id: 'spaceport', era: 5, tradition: null, occupation: 'crown', material: 'metal', name: 'Космодром', power: 10,
     text: 'Получает +{0}% славы за каждую [[легенда места|легенду места]] на холме.',
-    effects: [{ do: 'bonus', n: 9, per: { stat: 'legends' } }],
+    effects: [{ do: 'bonus', n: 11, per: { stat: 'legends' } }],
     best: 'Ставь, когда на холме собрано три легенды и больше.',
     ruin: {
       name: 'Стартовый стол', text: 'В [[финал|финале]] приносит {0} славы за каждую [[легенда места|легенду места]].',
@@ -23,7 +23,7 @@ export const ATOM: readonly BuildingDef[] = [
   {
     id: 'greenhouse', era: 5, tradition: null, occupation: 'food', material: 'wood', name: 'Оранжерея', power: 10,
     text: 'Соседи получают +{0} к силе за каждый свободный участок рядом с ней.',
-    effects: [{ to: 'neighbors', do: 'power', n: 6, per: { stat: 'empty' } }],
+    effects: [{ to: 'neighbors', do: 'power', n: 7, per: { stat: 'empty' } }],
     best: 'Ставь между двумя сильными зданиями, а два других участка оставь пустыми.',
     ruin: {
       name: 'Одичавший сад', text: 'В [[финал|финале]] приносит {0} славы за каждое здание пищи под землёй.',
@@ -44,7 +44,7 @@ export const ATOM: readonly BuildingDef[] = [
   {
     id: 'memorial', era: 5, tradition: 'priests', occupation: 'faith', material: 'stone', name: 'Мемориал', power: 12,
     text: 'Получает +{0}% славы за каждую звезду под ним.',
-    effects: [{ do: 'bonus', n: 15, per: { of: 'ruins', is: { starred: true } } }],
+    effects: [{ do: 'bonus', n: 20, per: { of: 'ruins', is: { starred: true } } }],
     best: 'Ставь на столбец, где почти у каждой руины есть звезда.',
     ruin: {
       name: 'Плиты с именами', text: 'В [[финал|финале]] приносят {0} славы за каждую звезду в столбце.',
@@ -53,9 +53,9 @@ export const ATOM: readonly BuildingDef[] = [
   },
   // Кузнецы
   {
-    id: 'atomPlant', era: 5, tradition: 'smiths', occupation: 'craft', material: 'metal', name: 'Атомная станция', power: 12,
+    id: 'atomPlant', era: 5, tradition: 'smiths', occupation: 'craft', material: 'metal', name: 'Атомная станция', power: 20,
     text: 'Соседи каждое поколение [[рост|растут]] на {0}.',
-    effects: [{ on: 'gen', to: 'neighbors', do: 'grow', n: 3 }],
+    effects: [{ on: 'gen', to: 'neighbors', do: 'grow', n: 2 }],
     best: 'Ставь первой в середину: за эпоху соседи вырастут на двадцать.',
     ruin: {
       name: 'Саркофаг', text: 'В [[финал|финале]] приносит славу за весь [[рост]] на холме: по {0} за единицу.',
@@ -63,9 +63,9 @@ export const ATOM: readonly BuildingDef[] = [
     },
   },
   {
-    id: 'robotPlant', era: 5, tradition: 'smiths', occupation: 'craft', material: 'metal', name: 'Завод роботов', power: 10,
+    id: 'robotPlant', era: 5, tradition: 'smiths', occupation: 'craft', material: 'metal', name: 'Завод роботов', power: 18,
     text: 'Соседи, которые выросли хотя бы на {0.grown}, приносят славу ещё раз.',
-    effects: [{ to: 'neighbors', only: { grown: 20 }, do: 'repeat', n: 1 }],
+    effects: [{ to: 'neighbors', only: { grown: 24 }, do: 'repeat', n: 1 }],
     best: 'Ставь рядом со зданиями на россыпи кремня и остывшей печи.',
     ruin: {
       name: 'Склад деталей', text: 'В [[финал|финале]] приносит {0} славы за каждое здание из металла под землёй.',

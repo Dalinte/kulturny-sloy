@@ -5,17 +5,17 @@ import { second } from './wave.ts'
 export const HILLS: readonly HillDef[] = [
   {
     id: 'knoll', name: 'Пригорок', text: 'Маленький холм и три эпохи. Здесь учатся.',
-    width: 4, height: 3, epochs: 3, generations: 6, goals: [85, 185, 650],
+    width: 4, height: 3, epochs: 3, generations: 6, goals: [90, 225, 780],
     terrain: ['spring', 'vein'], tickets: 3,
   },
   {
     id: 'river', name: 'Речной холм', text: 'Четыре эпохи. У воды хорошо живут торговля и пища.',
-    width: 5, height: 4, epochs: 4, generations: 8, goals: [160, 460, 1450, 4400],
+    width: 5, height: 4, epochs: 4, generations: 8, goals: [160, 500, 1650, 5200],
     terrain: ['spring', 'cave', 'cliff', 'bog'], front: 'shore', tickets: 6, from: 'hillRiver',
   },
   {
     id: 'ore', name: 'Рудная гора', text: 'Пять эпох и две жилы руды. Здесь складывается вся история.',
-    width: 6, height: 4, epochs: 5, generations: 8, goals: [170, 540, 1800, 5200, 25000],
+    width: 6, height: 4, epochs: 5, generations: 8, goals: [170, 540, 1900, 5000, 22500],
     terrain: ['vein', 'vein', 'spring', 'cave', 'cliff', 'bog'], tickets: 10, from: 'hillOre',
   },
   ...second<HillDef>([
