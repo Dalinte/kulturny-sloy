@@ -1,0 +1,44 @@
+import type { FindDef, FindSetDef } from '../core/types.ts'
+
+export const FINDS: readonly FindDef[] = [
+  // Святыни
+  { id: 'stoneVenus', set: 'relics', rarity: 'common', name: 'Каменная Венера', text: 'Вера получает +{0} к силе за каждую эпоху забега.', effects: [{ to: 'city', only: { occupation: 'faith' }, do: 'power', n: 1, per: { stat: 'epoch' } }] },
+  {
+    id: 'chalice', set: 'relics', rarity: 'rare', name: 'Жертвенная чаша', from: 'fundRelics', text: 'Вера, построенная над верой, сразу получает звезду.',
+    effects: [{ on: 'place', if: [{ count: { of: 'top', is: { occupation: 'faith' } }, min: 1 }, { count: { of: 'ruins', is: { occupation: 'faith' } }, min: 1 }], do: 'star', n: 1 }],
+  },
+  { id: 'goldenMask', set: 'relics', rarity: 'rare', name: 'Золотая маска', from: 'fundRelics', text: 'Весь город получает +{0}% славы за каждую [[легенда места|легенду места]].', effects: [{ to: 'city', do: 'bonus', n: 4, per: { stat: 'legends' } }] },
+  // Инструменты мастера
+  { id: 'bellows', set: 'tools', rarity: 'common', name: 'Кузнечные мехи', text: 'Ремесло каждое поколение [[рост|растёт]] на {0}.', effects: [{ on: 'gen', to: 'city', only: { occupation: 'craft' }, do: 'grow', n: 1 }] },
+  { id: 'masterRule', set: 'tools', rarity: 'common', name: 'Локоть мастера', from: 'fundTools', text: 'Здания, которые выросли хотя бы на {0.grown}, получают +{0}% славы.', effects: [{ to: 'city', only: { grown: 6 }, do: 'bonus', n: 20 }] },
+  { id: 'bronzeHammer', set: 'tools', rarity: 'rare', name: 'Бронзовый молот', from: 'fundTools', text: 'Каждый [[рост]] становится больше на {0}.', effects: [{ do: 'rule', rule: 'growth', n: 1 }] },
+  // Казна
+  { id: 'purse', set: 'treasury', rarity: 'common', name: 'Бездонный кошель', from: 'fundTreasury', text: 'Каждое поколение приносит {0|монету|монеты|монет}.', effects: [{ on: 'gen', do: 'coins', n: 1 }] },
+  { id: 'guildSeal', set: 'treasury', rarity: 'common', name: 'Печать гильдии', from: 'fundTreasury', text: 'Торговля получает +{0} к силе за каждое занятие среди соседей.', effects: [{ to: 'city', only: { occupation: 'trade' }, do: 'power', n: 2, per: { of: 'neighbors', distinct: 'occupation' } }] },
+  { id: 'scales', set: 'treasury', rarity: 'rare', name: 'Торговые весы', from: 'fundTreasury', text: 'Весь город получает +{0}% славы за каждые {0.each|монету|монеты|монет}, но не больше +{0.max}%.', effects: [{ to: 'city', do: 'bonus', n: 4, per: { stat: 'coins' }, each: 5, max: 8 }] },
+  // Погребальные дары
+  { id: 'ancestorSkull', set: 'graveGoods', rarity: 'common', name: 'Череп предка', text: 'Здания получают +{0} к силе за каждую руину под ними.', effects: [{ to: 'city', do: 'power', n: 1, per: { of: 'ruins' } }] },
+  { id: 'graveBoat', set: 'graveGoods', rarity: 'common', name: 'Погребальная ладья', from: 'fundGraves', text: 'Здание, становясь руиной, приносит {0} славы за каждую эпоху забега.', effects: [{ on: 'burial', do: 'glory', n: 4, per: { stat: 'epoch' } }] },
+  { id: 'blackShroud', set: 'graveGoods', rarity: 'rare', name: 'Чёрный саван', from: 'fundGraves', text: 'Любое здание можно ставить поверх другого.', effects: [{ do: 'rule', rule: 'overbuild', n: 1 }] },
+  // Без набора
+  { id: 'trowel', rarity: 'common', name: 'Лопатка археолога', text: 'Первый раскоп в поколении не требует [[труд|труда]].', effects: [{ do: 'rule', rule: 'freeDigs', n: 1 }] },
+  { id: 'emptyFrame', rarity: 'common', name: 'Пустая рама', text: 'Здания без соседей получают +{0}% славы.', effects: [{ to: 'city', only: { alone: true }, do: 'bonus', n: 30 }] },
+  { id: 'mosaic', rarity: 'common', name: 'Кусок мозаики', text: 'Здания получают +{0} к силе за каждое занятие среди соседей.', effects: [{ to: 'city', do: 'power', n: 1, per: { of: 'neighbors', distinct: 'occupation' } }] },
+  { id: 'amber', rarity: 'common', name: 'Янтарь с мухой', text: 'Дерево и глина всегда [[укрепление|укреплены]].', effects: [{ to: 'city', only: { material: 'wood' }, do: 'fortify', n: 1 }, { to: 'city', only: { material: 'clay' }, do: 'fortify', n: 1 }] },
+  { id: 'cornucopia', rarity: 'rare', name: 'Рог изобилия', text: 'Добавляет в предложение ещё один лоток.', effects: [{ do: 'rule', rule: 'trays', n: 1 }] },
+  { id: 'oldMechanism', rarity: 'rare', name: 'Древний механизм', text: 'В последнем поколении весь город получает +{0}% славы.', effects: [{ if: [{ count: { stat: 'left' }, max: 0 }], to: 'city', do: 'bonus', n: 40 }] },
+  { id: 'digLedger', rarity: 'rare', name: 'Опись раскопок', from: 'fundNotes', text: 'Весь город получает +{0} к силе за каждую раскопанную руину.', effects: [{ to: 'city', do: 'power', n: 1, per: { stat: 'dug' } }] },
+  { id: 'laborMedal', rarity: 'rare', name: 'Медаль за труд', from: 'fundNotes', text: 'Каждое поколение даёт ещё одну единицу [[труд|труда]].', effects: [{ do: 'rule', rule: 'labor', n: 1 }] },
+  { id: 'smokingStone', rarity: 'rare', name: 'Дымящийся камень', from: 'fundCurios', text: 'Катастрофа приходит на поколение раньше, зато весь город [[укрепление|укреплён]].', effects: [{ do: 'rule', rule: 'generations', n: -1 }, { to: 'city', do: 'fortify', n: 1 }] },
+  { id: 'hourglass', rarity: 'legendary', name: 'Песочные часы', from: 'fundCurios', text: 'Эпоха длится на одно поколение дольше.', effects: [{ do: 'rule', rule: 'generations', n: 1 }] },
+  { id: 'compass', rarity: 'legendary', name: 'Медный компас', from: 'fundCurios', text: 'Соседями считаются и здания по диагонали.', effects: [{ do: 'rule', rule: 'diagonal', n: 1 }] },
+  { id: 'crackedMirror', rarity: 'legendary', name: 'Треснувшее зеркало', from: 'fundCurios', text: 'Верхняя руина каждого столбца действует ещё раз.', effects: [{ to: 'topRuin', do: 'echo', n: 1 }] },
+]
+
+/** Набор собран, когда все три его находки стоят в витрине. */
+export const FIND_SETS: readonly FindSetDef[] = [
+  { id: 'relics', name: 'Святыни', text: 'Вера получает +{0}% славы.', effects: [{ to: 'city', only: { occupation: 'faith' }, do: 'bonus', n: 60 }] },
+  { id: 'tools', name: 'Инструменты мастера', text: 'Новое здание сразу [[рост|вырастает]] на {0}.', effects: [{ on: 'place', do: 'grow', n: 5 }] },
+  { id: 'treasury', name: 'Казна', text: 'Лавка продаёт всё вдвое дешевле.', effects: [{ do: 'rule', rule: 'prices', n: -50 }] },
+  { id: 'graveGoods', name: 'Погребальные дары', text: 'Весь город [[укрепление|укреплён]].', effects: [{ to: 'city', do: 'fortify', n: 1 }] },
+]

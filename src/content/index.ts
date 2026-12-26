@@ -1,0 +1,20 @@
+import type { BuildingDef } from '../core/types.ts'
+import { STONE } from './buildings/stone.ts'
+import { ANTIQUITY } from './buildings/antiquity.ts'
+import { MEDIEVAL } from './buildings/medieval.ts'
+import { STEAM } from './buildings/steam.ts'
+import { ATOM } from './buildings/atom.ts'
+
+export * from './rules.ts'
+export * from './eras.ts'
+export * from './terrain.ts'
+export * from './dooms.ts'
+export * from './legends.ts'
+export * from './finds.ts'
+export * from './hills.ts'
+export * from './museum.ts'
+export * from './texts.ts'
+export * from './tutorial.ts'
+export * from './describe.ts'
+
+export const BUILDINGS: readonly BuildingDef[] = [...STONE, ...ANTIQUITY, ...MEDIEVAL, ...STEAM, ...ATOM]
