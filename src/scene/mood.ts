@@ -20,8 +20,8 @@ export interface Mood {
 type Raw = { [K in keyof Mood]: Mood[K] extends number ? number : string }
 
 const DAY: Raw = {
-  top: '#5f97c4', mid: '#b4c8c6', low: '#f8cd9c', glow: '#ff9d52', halo: 0.75, storm: 0.12, cloud: '#fff0dd', fog: '#e8c198', near: 15, far: 54,
-  sun: '#ffd9a0', power: 3.1, ambient: 0.5, exposure: 1.06, land: '#ffffff', water: '#4f94a6', cover: 0, coverColor: '#8f8a85', coverRough: 1, lamps: 1,
+  top: '#4f86bd', mid: '#b9bfc4', low: '#ffc78e', glow: '#ff9448', halo: 0.9, storm: 0.12, cloud: '#fff0dd', fog: '#e6b88c', near: 15, far: 52,
+  sun: '#ffd196', power: 3.25, ambient: 0.44, exposure: 1.05, land: '#ffffff', water: '#4f94a6', cover: 0, coverColor: '#8f8a85', coverRough: 1, lamps: 1,
 }
 const raw = (patch: Partial<Raw>): Mood => {
   const all = { ...DAY, ...patch }

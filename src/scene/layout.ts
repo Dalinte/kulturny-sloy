@@ -35,14 +35,18 @@ export class Layout {
     })
   }
   /** Расстояние между этажами, когда слои раздвинуты: чем глубже холм, тем оно больше. */
-  get gap() { return 0.62 + this.h * 0.24 }
+  get gap() { return 0.34 + this.h * 0.18 }
   /** Высота земли слоя: steps это сколько слоёв над ним, open от 0 до 1. */
   y(steps: number, open: number) { return -steps * (LAYER + open * this.gap) }
 }
 
 /** Место руины внутри участка: одна стоит посередине, несколько теснятся. */
 export function spot(index: number, count: number): { x: number; z: number; scale: number } {
-  const set = PLACES[Math.min(count, PLACES.length) - 1]!, [x, z] = set[index % set.length]!
+  if (count > PLACES.length) {
+    const c = Math.ceil(Math.sqrt(count)), rows = Math.ceil(count / c)
+    return { x: (((index % c) + 0.5) / c - 0.5) * 0.94, z: ((Math.floor(index / c) + 0.5) / rows - 0.5) * 0.94, scale: 1.15 / c }
+  }
+  const set = PLACES[count - 1]!, [x, z] = set[index]!
   return { x, z, scale: count === 1 ? 1 : count === 2 ? 0.66 : 0.56 }
 }
 

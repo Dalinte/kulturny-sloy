@@ -74,9 +74,8 @@ export class World {
     let s = 7
     this.rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647 }
     stage.scene.fog = new THREE.Fog('#e8c198', 15, 54)
-    this.dome = new THREE.ShaderMaterial({ vertexShader: SKY_V, fragmentShader: SKY_F, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { uTop: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uCloud: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(-0.55, -0.34, -0.76) }, uDip: { value: -0.42 }, uHalo: { value: 1 }, uStorm: { value: 0 }, uTime: clock, uFlash: { value: 0 } } })
+    this.dome = new THREE.ShaderMaterial({ vertexShader: SKY_V, fragmentShader: SKY_F, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTop: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uCloud: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(-0.55, -0.34, -0.76) }, uDip: { value: -0.42 }, uHalo: { value: 1 }, uStorm: { value: 0 }, uTime: clock, uFlash: { value: 0 } } })
     const dome = new THREE.Mesh(new THREE.SphereGeometry(150, 24, 16), this.dome)
-    dome.renderOrder = -10
     dome.frustumCulled = false
     this.ground = curved(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }))
     this.stream = curved(new THREE.MeshStandardMaterial({ color: '#4f94a6', roughness: 0.18, metalness: 0.15 }))
@@ -94,6 +93,10 @@ export class World {
     flat.frustumCulled = false
     this.far.add(dome, flat, this.volcano)
     stage.scene.add(this.land, this.far)
+    // Сначала рисуется холм, потом долина, дали и небо: закрытые точки видеокарта уже не считает.
+    this.land.traverse((o) => { o.renderOrder = 1 })
+    this.far.traverse((o) => { o.renderOrder = 2 })
+    dome.renderOrder = 3
     this.paint()
   }
 
@@ -106,6 +109,7 @@ export class World {
     this.train = models.make('train')
     this.train.scale.setScalar(SPAN * 1.25)
     this.road.add(bridge, this.train)
+    this.road.traverse((o) => { o.renderOrder = 1; o.castShadow = o.receiveShadow = false })
     this.stage.scene.add(this.road)
   }
   /** Холм рисуется отдельно от долины, когда расколот. */
@@ -199,7 +203,7 @@ export class World {
     this.ground.color.copy(m.land)
     for (const w of this.wood) w.color.copy(m.land)
     // Горы почти растворены в небе: дальняя гряда светлее ближней.
-    for (const r of this.rocks) { r.color.copy(m.low).lerp(m.mid, 0.6).lerp(m.top, 0.16).multiplyScalar(0.52 * (r.userData.shade as number)); r.emissive.copy(r.color).multiplyScalar(0.72) }
+    for (const r of this.rocks) { r.color.copy(m.low).lerp(m.mid, 0.35).lerp(m.top, r.userData.near ? 0.5 : 0.34).multiplyScalar(r.userData.near ? 0.5 : 0.56); r.emissive.copy(r.color).multiplyScalar(0.7) }
     this.plain.color.copy(m.fog).lerp(m.mid, 0.25).multiplyScalar(0.94)
     this.stream.color.copy(m.water)
     ;(this.clouds.mesh.material as THREE.MeshStandardMaterial).color.copy(m.cloud)
@@ -233,8 +237,7 @@ export class World {
   }
 
   private water() {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(110, 40, 80, 30).rotateX(-Math.PI / 2).translate(0, -0.3, -20), this.stream)
-    m.receiveShadow = true
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(110, 64, 80, 44).rotateX(-Math.PI / 2).translate(0, -0.3, -17), this.stream)
     m.frustumCulled = false
     return m
   }
@@ -266,7 +269,7 @@ export class World {
 
   /** Две гряды гор: дальняя почти растворяется в дымке. */
   private ridge() {
-    for (const [row, count, low, high, shade] of [[4, 22, 3.4, 6.2, 1.06], [0, 26, 1.4, 3.6, 0.86]] as const) {
+    for (const [row, count, low, high] of [[4, 22, 3.2, 5.8], [0, 26, 1.4, 3.4]] as const) {
       const pos: number[] = [], add = (x: number, w: number, h: number) => {
         const seg = 7, peak = new THREE.Vector3(x + (this.rnd() - 0.5) * w * 0.4, h, -FAR - row)
         for (let i = 0; i < seg; i++) {
@@ -279,7 +282,7 @@ export class World {
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
       g.computeVertexNormals()
       const m = new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true, fog: false, side: THREE.DoubleSide })
-      m.userData.shade = shade
+      m.userData.near = row === 0
       this.rocks.push(m)
       const mesh = new THREE.Mesh(g, m)
       mesh.frustumCulled = false

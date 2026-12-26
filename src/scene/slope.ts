@@ -30,6 +30,9 @@ const inner = (layout: Layout, p: P): P => ({ x: THREE.MathUtils.clamp(p.x, -lay
 
 const skin = coated(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, side: THREE.DoubleSide, shadowSide: THREE.BackSide }))
 const leaf = coated(new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true })), bark = coated(new THREE.MeshStandardMaterial({ color: '#5f4029', roughness: 1 }))
+const grit = coated(new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }))
+/** Что лежит в земле каждой эпохи: кость и кремень, черепки и мрамор, булыжник, кирпич, бетон. */
+const PEBBLE: Record<Era, string[]> = { 1: ['#6b5749', '#83705f', '#cfc3a8', '#3a2c25'], 2: ['#c4603c', '#efe3c8', '#a98f66', '#b9a17a'], 3: ['#8f917a', '#a3a58e', '#5a5b45', '#6f6a55'], 4: ['#a35a3d', '#5f3222', '#3a3330', '#b98a4a'], 5: ['#c6cfd1', '#7d888b', '#2fa39b', '#8d989b'] }
 /** Поверхность холма на расстоянии out от крайних участков: по ней поднимаются пришельцы и текут ручьи. */
 export function hillside(out: number, top: Era): number {
   let y = 0
@@ -93,8 +96,25 @@ export function slope(era: Era, layout: Layout): THREE.Object3D {
     f.quad(new THREE.Vector3(-layout.w / 2, y1 + 0.02, z), new THREE.Vector3(layout.w / 2, y1 + 0.02, z), new THREE.Vector3(layout.w / 2, y2, z + 0.1), new THREE.Vector3(-layout.w / 2, y2, z + 0.1), stone, 0.05)
   }
   g.add(f.mesh())
+  pebbles(era, layout, g, top[0]!.x, bottom[0]!.x)
   grove(era, layout, g)
   return g
+}
+
+/** Камни, корни и черепки в срезе по бокам от галереи: ровные полосы земли оживают. */
+function pebbles(era: Era, layout: Layout, g: THREE.Group, upper: number, lower: number) {
+  const soil = (era === 1 ? 1 : era - 1) as Era, tones = PEBBLE[soil], n = era === 1 ? 22 : 13, edge = -layout.w / 2, low = -LAYER
+  let s = era * 311 + layout.w * 7
+  const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647 }
+  const mesh = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), grit, n * 2), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color()
+  for (let i = 0; i < n * 2; i++) {
+    const side = i % 2 ? 1 : -1, y = low * (0.24 + rnd() * 0.68), wide = Math.abs(THREE.MathUtils.lerp(upper, lower, y / low)) + edge - 0.12, size = 0.022 + rnd() ** 2 * 0.075
+    m.compose(new THREE.Vector3(side * (layout.w / 2 + 0.08 + rnd() * Math.max(0.05, wide - 0.1)), y, layout.h / 2 - size * 0.25), q.setFromEuler(e.set(rnd() * 6, rnd() * 6, rnd() * 6)), new THREE.Vector3(size * (1 + rnd()), size, size * 0.8))
+    mesh.setMatrixAt(i, m)
+    mesh.setColorAt(i, c.set(tones[Math.floor(rnd() * tones.length)]!).multiplyScalar(0.8 + rnd() * 0.35))
+  }
+  mesh.receiveShadow = true
+  g.add(mesh)
 }
 
 /** Деревья и валуны на полях слоя: у нового слоя полей почти нет, у старых они широкие. */

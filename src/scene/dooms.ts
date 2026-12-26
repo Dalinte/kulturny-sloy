@@ -122,7 +122,7 @@ export class Dooms {
     this.flash_?.remove()
     this.flash_ = null
     this.h.world.flash = 0
-    this.h.lamp.intensity = this.h.spark.intensity = 0
+    this.h.lamp.intensity = 0
     this.s = null
   }
 
@@ -636,9 +636,9 @@ export class Dooms {
       wake.position.copy(p)
       wake.scale.setScalar(ball.scale.x)
       wake.quaternion.setFromUnitVectors(new V(0, 1, 0), from.clone().sub(to).normalize())
-      h.spark.color.set('#ffd9a0')
-      h.spark.position.copy(p)
-      h.spark.intensity = 26 * k * k
+      h.lamp.color.set('#ffd9a0')
+      h.lamp.position.copy(p)
+      h.lamp.intensity = 26 * k * k
       if (!ball.visible) return
       const steps = settings.calm ? 1 : 3
       for (let i = 0; i < steps; i++) {
@@ -658,8 +658,8 @@ export class Dooms {
     h.world.flash = 0
     h.world.to(DUST, 0.7)
     this.tremble(this.t, this.t + 1.5, (k) => 0.15 * (1 - k) ** 1.8)
-    h.spark.position.copy(at).setY(at.y + 0.8)
-    void h.tween(1.4, (k) => { h.spark.intensity = 60 * (1 - k) ** 2 }, ease.linear)
+    h.lamp.position.copy(at).setY(at.y + 0.8)
+    void h.tween(1.4, (k) => { h.lamp.intensity = 60 * (1 - k) ** 2 }, ease.linear)
     h.fx.rubble({ at, color: '#7a5b45', hot: '#ff8a3a', count: 90, spread: 0.45, size: 0.085, up: 5.2, speed: 2.6, life: 1.9, floor: this.ground })
     h.fx.burst({ at, color: '#ffb04a', count: 90, glow: true, spread: 0.4, speed: 2.6, up: 4.6, size: 0.24, gravity: 3.5, life: 1.2 })
     h.fx.puff({ at, color: '#5a473b', tint: '#a08670', hot: '#ff8a34', count: 46, spread: 0.5, size: 0.6, speed: 1.7, up: 3.1, life: 2.3 })

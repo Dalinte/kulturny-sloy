@@ -8,7 +8,7 @@ import { slope } from './slope.ts'
 /** Цвет земли каждой эпохи, ART.md раздел 2. */
 export const SOIL: Record<Era, string> = { 1: '#4e3a30', 2: '#d8c29a', 3: '#77785c', 4: '#8a4a31', 5: '#a8b3b6' }
 /** Спокойный тон верха: к нему приглушён рисунок плиток, поэтому здания и границы участков видны сразу. */
-const CALM: Record<Era, [string, number]> = { 1: ['#7c9a42', 0.55], 2: ['#cfb487', 0.72], 3: ['#8c8e70', 0.8], 4: ['#94705c', 0.76], 5: ['#aab1b0', 0.68] }
+const CALM: Record<Era, [string, number]> = { 1: ['#7c9a42', 0.55], 2: ['#cfb487', 0.72], 3: ['#8c8e70', 0.88], 4: ['#94705c', 0.76], 5: ['#aab1b0', 0.68] }
 
 const mats = new Map<string, THREE.MeshStandardMaterial>()
 const soilMaterial = (color: string) => mats.get(color) ?? mats.set(color, coated(new THREE.MeshStandardMaterial({ color, roughness: 1 }))).get(color)!
@@ -53,6 +53,8 @@ export class Floor {
       const mesh = new THREE.InstancedMesh(o.geometry, m, layout.count)
       mesh.receiveShadow = true
       mesh.castShadow = true
+      // Плитки падают сверху: границы считаны один раз, и отсечение по ним спрятало бы их.
+      mesh.frustumCulled = false
       this.tiles.push(mesh)
     })
     for (let p = 0; p < layout.count; p++) this.lay(p, 0)

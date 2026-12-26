@@ -89,14 +89,14 @@ export class Life {
       this.hints.add(this.campfires.mesh)
       for (let i = 0; i < (near > 0.4 ? 34 : 16); i++) { const side = i % 2 ? 1 : -1; this.campfires.light(this.h.world.surface(side * (6.5 + Math.random() * 7), -3 - Math.random() * 9), 0.22, 0.4, i * 0.02) }
     }
-    if (id === 'meteor') { this.star = halo('#fff2cc', near > 0.4 ? 11 : 6, 0.9); this.hints.add(this.star) }
+    if (id === 'meteor') { this.star = halo('#fff2cc', near > 0.4 ? 7.5 : 4.2, 0.95); this.hints.add(this.star) }
   }
   private omen(dt: number) {
     const s = this.sign, h = this.h, w = h.world
     if (!s || h.dooms.busy) return
     const strong = s.near > 0.4
     this.campfires?.step(dt)
-    if (this.star) { this.star.position.copy(w.sky(0.2, 12.5)); this.star.material.opacity = 0.75 + 0.2 * Math.sin(this.t * 2.3) }
+    if (this.star) { this.star.position.copy(w.sky(0.03, 4.4)); this.star.material.opacity = 0.75 + 0.2 * Math.sin(this.t * 2.3) }
     if ((this.pause -= dt) > 0) return
     if (s.id === 'fire') {
       this.pause = strong ? 0.22 : 0.4
@@ -117,6 +117,8 @@ export class Life {
   refresh() {
     this.spots = []
     if (!this.h.state) return
+    // Зола ещё дымится.
+    this.h.state.plots.forEach((s, p) => { if (s.ash) this.spots.push({ at: this.h.at(p, 0.1), color: '#8f867f', size: 0.12, next: Math.random() }) })
     for (const p of this.h.pieces.values()) {
       const steam = STEAM[p.id]
       if (p.ruin || p.cursed || !steam) continue
@@ -156,7 +158,7 @@ export class Life {
     // Стая пролетает раз в полминуты.
     const lap = (this.t % 34) / 15, ravens = this.sign?.id === 'plague'
     this.flock.mesh.visible = lap < 1 || ravens
-    if (ravens) this.flock.circle(this.t, new THREE.Vector3(0, this.h.top.group.position.y + 2.1, -1), 3.1, 0.75, 1, 0)
+    if (ravens) this.flock.circle(this.t, new THREE.Vector3(0, this.h.top.group.position.y + 1.45, -0.8), 2.9, 0.75, 1, 0)
     else if (lap < 1) this.flock.wedge(lap, this.h.top.group.position.y + 1.5 + Math.sin(lap * 3) * 0.5, -5.5, 11, this.t)
   }
 }

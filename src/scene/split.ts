@@ -54,7 +54,6 @@ export class Split {
   private draw(r: THREE.WebGLRenderer) {
     const { h } = this, { scene, camera } = h.stage, { root, front, world } = h, home = root.position.x, half = this.gap / 2
     this.walls.forEach((g, i) => g.position.set(this.x + home + (i ? half : -half), root.position.y, 0))
-    r.shadowMap.autoUpdate = false
     r.autoClear = true
     root.visible = front.visible = false
     r.render(scene, camera)
@@ -75,7 +74,7 @@ export class Split {
     r.render(scene, camera)
     root.visible = true
     world.show(true)
-    r.autoClear = r.shadowMap.autoUpdate = true
+    r.autoClear = true
   }
 
   end() {

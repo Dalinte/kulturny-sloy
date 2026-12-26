@@ -6,11 +6,18 @@ import type { Hill } from './hill.ts'
 export function listen(h: Hill) {
   const c = h.stage.canvas, ray = new THREE.Raycaster(), p = new THREE.Vector2(), hit = new THREE.Vector3(), plane = new THREE.Plane()
   let drag: { x: number; yaw: number } | null = null
+  /** Участок здания под лучом. */
+  const house = (): number | null => {
+    const list = [...h.pieces.values()].filter((x) => !x.ruin && x.group.visible), found = ray.intersectObjects(list.map((x) => x.model), true)[0]
+    return (found && list.find((x) => { let o: THREE.Object3D | null = found.object; while (o && o !== x.model) o = o.parent; return !!o })?.plot) ?? null
+  }
   const aim = (e: PointerEvent): Aim | null => {
     if (!h.state) return null
     p.set((e.offsetX / c.clientWidth) * 2 - 1, 1 - (e.offsetY / c.clientHeight) * 2)
     ray.setFromCamera(p, h.stage.camera)
     const wall = h.game.hand?.kind === 'tool' && h.game.hand.tool === 'wall'
+    // С пустой рукой смотрят на дома, поэтому шпиль дальнего ряда важнее участка за ним.
+    if (!h.game.hand && !h.open) { const plot = house(); if (plot !== null) return { plot } }
     // Раздвинутые слои читаются сверху вниз: первый этаж под мышью и есть нужный столбец.
     for (const era of [...h.floors.keys()].sort((a, b) => b - a)) {
       plane.set(new THREE.Vector3(0, 1, 0), -h.floors.get(era)!.group.position.y)
@@ -21,9 +28,8 @@ export function listen(h: Hill) {
       if (!h.open) break
     }
     // Мимо земли, но по зданию: берём то, в которое попали.
-    const list = [...h.pieces.values()].filter((x) => !x.ruin && x.group.visible), found = ray.intersectObjects(list.map((x) => x.model), true)[0]
-    const piece = found && list.find((x) => { let o: THREE.Object3D | null = found.object; while (o && o !== x.model) o = o.parent; return !!o })
-    return piece ? { plot: piece.plot } : null
+    const plot = house()
+    return plot === null ? null : { plot }
   }
   c.addEventListener('pointermove', (e) => { if (drag) h.spin(drag.yaw + (drag.x - e.clientX) * 0.004); else h.game.point(aim(e)) })
   c.addEventListener('pointerleave', () => { if (!drag) h.game.point(null) })

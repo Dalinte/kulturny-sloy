@@ -31,7 +31,7 @@ export const TONE = { wood: '#8a5a34', clay: '#c46a45', stone: '#b9b2a3', metal:
 export type View = 'play' | 'open' | 'doom' | 'final' | 'end' | 'rest'
 const VIEWS: Record<View, { region: Region; pitch: number }> = {
   play: { region: { left: 0.187, right: 0.798, top: 0.075, bottom: 0.72 }, pitch: 0.52 },
-  open: { region: { left: 0.19, right: 0.79, top: 0.06, bottom: 0.955 }, pitch: 0.33 },
+  open: { region: { left: 0.19, right: 0.79, top: 0.085, bottom: 0.955 }, pitch: 0.34 },
   doom: { region: { left: 0.187, right: 0.798, top: 0.24, bottom: 0.735 }, pitch: 0.43 },
   // Подсчёт финала: над верхним этажом нужно место для крупных чисел.
   final: { region: { left: 0.19, right: 0.79, top: 0.2, bottom: 0.955 }, pitch: 0.36 },
@@ -99,9 +99,8 @@ export class Hill implements HillView {
   readonly root = new THREE.Group()
   /** Всё, что летает перед холмом: частицы, погода, вода, туман. */
   readonly front = new THREE.Group()
-  /** Два огня без теней стоят на сцене всегда: новый источник света заставил бы пересобрать материалы. */
-  readonly lamp = new THREE.PointLight('#ff8a3c', 0, 9, 1.6)
-  readonly spark = new THREE.PointLight('#ffffff', 0, 30, 1.4)
+  /** Огонь без теней стоит на сцене всегда: новый источник света заставил бы пересобрать материалы. */
+  readonly lamp = new THREE.PointLight('#ff8a3c', 0, 14, 1.5)
   layout = new Layout(6, 4)
   state: GameState | null = null
   floors = new Map<Era, Floor>()
@@ -139,12 +138,12 @@ export class Hill implements HillView {
     this.marks = new Marks(stage)
     this.timeline = new Timeline(stage)
     stage.scene.add(this.root, this.front)
-    this.root.add(this.props, this.lamp, this.spark)
+    this.root.add(this.props, this.lamp)
     this.finale = new Finale(this)
     this.aimer = new Aimer(this)
     this.life = new Life(this)
     this.dooms = new Dooms(this)
-    onSettings((s) => { stage.speed = s.speed; this.fx.calm = s.calm; this.life.set(!s.calm); this.tint(0.4) })
+    onSettings((s) => { stage.speed = s.speed; this.fx.calm = s.calm; this.life.set(!!this.state && !s.calm); this.tint(0.4) })
     stage.onResize(() => this.aimCamera(true))
     listen(this)
   }
@@ -160,6 +159,8 @@ export class Hill implements HillView {
     this.finale.stop()
     this.state = state
     this.sway = 0
+    // Главный экран закрывает холм целиком: рисовать под ним нечего.
+    this.life.set(!!state && !settings.calm)
     this.build(state)
     this.tint(0)
     this.aimCamera(true)
@@ -393,9 +394,9 @@ export class Hill implements HillView {
     if (!s) return
     for (const uid of s.ruins.map((r) => r.uid)) {
       const p = this.pieces.get(uid)
-      if (!p) continue
+      // Руина, которая ещё плывёт или съезжает сюда, придёт по своему событию.
+      if (!p || p.plot !== plot) continue
       const to = this.seatOf(plot, uid), a = p.group.position.clone(), scale = p.group.scale.x, turn = p.group.rotation.y, up = hop(uid), parent = p.group.parent
-      p.plot = plot
       if (parent && parent !== to.floor.things) { a.y += (parent.parent?.position.y ?? 0) - to.floor.group.position.y; to.floor.things.add(p.group) }
       p.group.visible = true
       void this.tween(seconds, (k) => {
@@ -526,7 +527,7 @@ export class Hill implements HillView {
 
   aimCamera(now = false) {
     const h = this.layout, open = this.wantOpen === 1, low = h.y(this.depth, this.wantOpen), view: View = open ? (this.ended ? 'end' : this.finale.active ? 'final' : 'open') : !this.state ? 'rest' : this.view === 'rest' ? 'play' : this.view, v = VIEWS[view], side = view === 'end' ? margin(1) + 1.1 : 0.12
-    const box = new THREE.Box3(new THREE.Vector3(-h.w / 2 - side, open ? low - (view === 'end' ? LAYER + 0.5 : 0.35) : Math.max(low, view === 'doom' ? -0.75 : -1.5) - 0.3, -h.h / 2), new THREE.Vector3(h.w / 2 + side, open ? 0.7 : 0.95, h.h / 2 + 0.1))
+    const box = new THREE.Box3(new THREE.Vector3(-h.w / 2 - side, open ? low - (view === 'end' ? LAYER + 0.5 : 0.35) : Math.max(low, view === 'doom' ? -0.75 : -1.5) - 0.3, -h.h / 2), new THREE.Vector3(h.w / 2 + side, view === 'open' ? 1.05 : open ? 0.7 : 0.95, h.h / 2 + 0.1))
     this.goal = frame(this.stage.camera, box, v.region, v.pitch, this.yaw + this.sway)
     this.goal.distance /= this.zoom
     this.skyGoal = SKYLINE[view]
@@ -739,6 +740,7 @@ export class Hill implements HillView {
       line.forEach((p, i) => {
         if (i % 2 || !this.models.has('raidFlag')) return
         const f = this.models.make('raidFlag'), to = new THREE.Vector3(this.layout.x(p) + o.x * 0.62, 0, this.layout.z(p) + o.z * 0.56)
+        f.userData.keep = true
         this.top.group.add(f)
         this.sweep(f, 1.3, (k) => { const out = 1.6 * (1 - Math.sin(Math.min(1, k * 1.25) * Math.PI * 0.8) ** 0.5); f.position.set(to.x + o.x * out, Math.abs(Math.sin(k * 24)) * 0.06, to.z + o.z * out); f.rotation.z = Math.sin(k * 20) * 0.12 }, ease.linear, i * 0.04)
       })

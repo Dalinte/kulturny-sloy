@@ -43,6 +43,7 @@ export class Stage {
     this.renderer.toneMappingExposure = o.exposure ?? 1
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFShadowMap
+    this.renderer.shadowMap.autoUpdate = false
     if (o.background !== null) this.scene.background = new THREE.Color(o.background ?? '#101218')
 
     const pmrem = new THREE.PMREMGenerator(this.renderer)
@@ -68,12 +69,14 @@ export class Stage {
     requestAnimationFrame(this.frame)
   }
 
-  invalidate() { this.dirty = true }
+  /** Тени пересчитываются, только когда что-то двигалось: медленная жизнь их не трогает. */
+  private shade = true
+  invalidate() { this.dirty = this.shade = true }
 
   /** Функция вызывается каждый кадр, пока не вернёт false. Возвращает отмену. */
   animate(task: (dt: number, time: number) => boolean | void): () => void {
     this.tasks.add(task)
-    return () => { this.tasks.delete(task); this.dirty = true }
+    return () => { this.tasks.delete(task); this.invalidate() }
   }
 
   /** Медленная жизнь: дым, облака, птицы. Не чаще тридцати кадров в секунду и не быстрее от настройки скорости. */
@@ -97,8 +100,10 @@ export class Stage {
     this.renderNow()
   }
 
-  renderNow() {
+  renderNow(shadows = true) {
     clock.value = this.time
+    this.renderer.shadowMap.needsUpdate = shadows
+    this.shade = false
     if (this.draw) this.draw(this.renderer)
     else this.renderer.render(this.scene, this.camera)
     this.dirty = false
@@ -111,7 +116,7 @@ export class Stage {
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
     for (const hook of this.resizeHooks) hook(w, h)
-    this.dirty = true
+    this.invalidate()
   }
 
   private frame = (now: number) => {
@@ -120,7 +125,7 @@ export class Stage {
     this.last = now
     if (document.hidden || this.hold) return
     this.run(real, dt)
-    if (this.dirty) this.renderNow()
+    if (this.dirty) this.renderNow(this.shade)
   }
   private run(real: number, dt: number) {
     this.time += this.tasks.size ? dt : real
@@ -132,7 +137,7 @@ export class Stage {
     }
     if (this.tasks.size) {
       for (const task of [...this.tasks]) if (task(dt, this.time) === false) this.tasks.delete(task)
-      this.dirty = true
+      this.dirty = this.shade = true
     }
   }
 }
