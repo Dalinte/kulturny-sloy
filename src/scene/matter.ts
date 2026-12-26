@@ -9,6 +9,10 @@ export const bend = { value: 0.02 }
 /** Налёт на верхних гранях всего холма: пепел, копоть, ил. amount от 0 до 1. */
 export const cover = { amount: { value: 0 }, color: { value: new THREE.Color('#8f8a85') }, rough: { value: 1 } }
 
+/** Тень падающего камня: x, z, радиус и сила. Ложится на верхний этаж и на всё, что на нём стоит. */
+export const shade = { value: new THREE.Vector4(0, 0, 0.7, 0) }
+const SHADE = `
+if ( uShade.w > .004 && vAt.y > -.2 ) diffuseColor.rgb *= 1. - uShade.w * ( 1. - smoothstep( uShade.z * .5, uShade.z, length( vAt.xz - uShade.xy ) ) );`
 /** Выбранный столбец: x, z, высота верхнего этажа и насколько гаснет остальное под ним. top гасит сам верхний этаж. */
 export const focus = { at: { value: new THREE.Vector4(0, 0, 0, 0) }, top: { value: 0 } }
 const FOCUS = `
@@ -30,10 +34,10 @@ export interface Grid { w: number; h: number; calm: THREE.Color; mute: number }
 export function coated<T extends THREE.MeshStandardMaterial>(m: T, grid?: Grid): T {
   const grey = (m.userData.grey ??= { value: 0 }) as THREE.IUniform, heat = (m.userData.heat ??= { value: 0 }) as THREE.IUniform
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uCover: cover.amount, uCoverColor: cover.color, uCoverRough: cover.rough, uGrey: grey, uHeat: heat, uFocus: focus.at, uFocusTop: focus.top })
+    Object.assign(s.uniforms, { uCover: cover.amount, uCoverColor: cover.color, uCoverRough: cover.rough, uGrey: grey, uHeat: heat, uFocus: focus.at, uFocusTop: focus.top, uShade: shade })
     if (grid) Object.assign(s.uniforms, { uGrid: { value: new THREE.Vector2(grid.w, grid.h) }, uCalm: { value: grid.calm }, uMute: { value: grid.mute } })
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt;${grid ? ' varying vec3 vTile;' : ''}`).replace('#include <project_vertex>', `#include <project_vertex>\n${WORLD}\nvAt = atWorld.xyz;${grid ? '\nvTile = vec3( ( instanceMatrix * vec4( transformed, 1.0 ) ).xz, normal.y );' : ''}`)
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt; uniform float uCover; uniform vec3 uCoverColor; uniform float uCoverRough; uniform float uGrey; uniform float uHeat; uniform vec4 uFocus; uniform float uFocusTop;${grid ? ' varying vec3 vTile; uniform vec2 uGrid; uniform vec3 uCalm; uniform float uMute;' : ''}`).replace('#include <color_fragment>', `#include <color_fragment>
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt; uniform float uCover; uniform vec3 uCoverColor; uniform float uCoverRough; uniform float uGrey; uniform float uHeat; uniform vec4 uFocus; uniform float uFocusTop; uniform vec4 uShade;${grid ? ' varying vec3 vTile; uniform vec2 uGrid; uniform vec3 uCalm; uniform float uMute;' : ''}`).replace('#include <color_fragment>', `#include <color_fragment>
 diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( .3, .55, .15 ) ) ) * vec3( .8, .88, .8 ), uGrey );${grid ? `
 float plotLine = 0.;
 {
@@ -53,7 +57,7 @@ if ( uCover > 0.004 ) {
   diffuseColor.rgb = mix( diffuseColor.rgb, uCoverColor, k );
   roughnessFactor = mix( roughnessFactor, uCoverRough, k );
   metalnessFactor *= 1. - k;
-}${FOCUS}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+}${SHADE}${FOCUS}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 if ( uHeat > .004 ) {
   vec3 q = vAt * 12.;
   float vein = sin( q.x + sin( q.y * 1.3 ) * 1.6 ) * sin( q.y * 1.15 + sin( q.z * 1.7 ) * 1.3 ) * .5 + sin( q.z * 1.4 + sin( q.x * 1.9 + q.y ) ) * .28 + .5;

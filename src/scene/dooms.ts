@@ -503,13 +503,8 @@ export class Dooms {
     const h = this.h, L = s.lead, l = h.layout, x = l.x(s.plan.crack ?? 0) + 0.5, y = this.ground, low = h.floors.get(1)!.group.position.y - 1.2, back = -l.h / 2, front = l.h / 2, open = L * 0.36
     h.world.to(DOOM_MOOD.quake, L * 0.6)
     this.tremble(0, s.settle, (k) => { const t = k * s.settle; return t < open ? 0.006 + 0.026 * (t / open) : 0.03 * Math.max(0.25, 1 - (t - open) / 2.4) })
-    // Трещина бежит от среза вглубь холма.
-    const pos: number[] = [], n = 26, edge = (i: number) => Math.sin(i * 2.1) * 0.05 + Math.sin(i * 5.3) * 0.035
-    for (let i = 0; i < n; i++) { const z0 = front - (i / n) * (front - back), z1 = front - ((i + 1) / n) * (front - back), a = edge(i), b = edge(i + 1), w = 0.05; pos.push(x + a - w, y + 0.045, z0, x + a + w, y + 0.045, z0, x + b + w, y + 0.045, z1, x + a - w, y + 0.045, z0, x + b + w, y + 0.045, z1, x + b - w, y + 0.045, z1) }
-    const line = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)), new THREE.MeshBasicMaterial({ color: '#ffb35a', side: THREE.DoubleSide, toneMapped: false, fog: false }))
-    line.frustumCulled = false
-    this.bag.add(line)
-    this.tick((_, t) => { line.geometry.setDrawRange(0, Math.floor(THREE.MathUtils.clamp((t - 0.2) / (open - 0.25), 0, 1) * n) * 6); line.visible = t < open + 0.1 })
+    // Трещина лежала на холме всю эпоху, теперь она раскаляется и раскрывается ровно по этой линии.
+    this.tick((_, t) => { if (t < open) h.signs.flare(t / open) })
     // На дне разлома течёт лава.
     const bed = low + 0.3, wall = new THREE.Mesh(new THREE.PlaneGeometry(1.6, y - bed).translate(0, (y - bed) / 2, 0), new THREE.MeshBasicMaterial({ color: '#3a0f06', fog: false })), floor = new THREE.Mesh(new THREE.PlaneGeometry(1.3, front - back + 0.3).rotateX(-Math.PI / 2), lava()), sill = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.4).translate(0, -1.2, 0), lava())
     wall.position.set(x, bed, back - 0.25)
@@ -527,6 +522,7 @@ export class Dooms {
       return r
     })
     h.later(open, () => {
+      h.signs.clear()
       this.split = new Split(h, x)
       this.air.add(wall, floor, sill)
       h.lamp.color.set('#ff8a3a')
@@ -616,11 +612,6 @@ export class Dooms {
     h.world.to(mixMood(day, DOOM_MOOD.meteor, 0.55), L * 0.4)
     h.later(L * 0.42, () => h.world.to(DOOM_MOOD.meteor, L * 0.56))
     this.tremble(L * 0.5, L, (k) => 0.018 * k * k)
-    // Метка на земле: сюда упадёт.
-    const mark = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.5, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff5a2a', transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false }))
-    mark.position.copy(h.at(plot, 0.05))
-    mark.renderOrder = 9
-    this.bag.add(mark)
     const rock = new THREE.IcosahedronGeometry(0.42, 1), tones = ['#fff3c4', '#ffd98a', '#ffb347', '#ff7a22', '#a5371a'].map((c) => new THREE.Color(c)), col: number[] = []
     for (let i = 0; i < rock.attributes.position!.count; i += 3) { const c = tones[Math.floor(Math.random() * 5)]!; for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b) }
     rock.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
@@ -643,7 +634,8 @@ export class Dooms {
       const k = THREE.MathUtils.clamp((t - start) / (L - start), 0, 1), e = k ** 2.1
       // Шар появляется у верхнего правого края неба, где бы ни стояла камера.
       if (!ball.visible) from.set(0.5, 1.12, 0.5).unproject(h.stage.camera).sub(h.stage.camera.position).normalize().multiplyScalar(44).add(h.stage.camera.position)
-      mark.scale.setScalar(1.7 - 0.7 * k + 0.08 * Math.sin(t * 16)); (mark.material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.55 * k
+      // Метка лежала на земле всю эпоху, теперь она раскаляется.
+      h.signs.flare(k)
       ball.visible = t > start
       old.copy(ball.position)
       p.lerpVectors(from, to, e)
@@ -671,6 +663,7 @@ export class Dooms {
     const h = this.h, s = this.s!, plot = s.plan.plot ?? 0, at = h.at(plot, 0.05), l = h.layout
     for (const o of [...this.air.children]) dispose(o)
     for (const o of [...this.bag.children]) dispose(o)
+    h.signs.clear()
     this.fires = null
     this.blaze(0.92, 0.75)
     h.world.flash = 0

@@ -91,14 +91,15 @@ export class Life {
       this.hints.add(this.campfires.mesh)
       for (let i = 0; i < (near > 0.4 ? 34 : 16); i++) { const side = i % 2 ? 1 : -1; this.campfires.light(this.h.world.surface(side * (6.5 + Math.random() * 7), -3 - Math.random() * 9), 0.22, 0.4, i * 0.02) }
     }
-    if (id === 'meteor') { this.star = halo('#fff2cc', near > 0.4 ? 7.5 : 4.2, 0.95); this.hints.add(this.star) }
+    if (id === 'meteor') { this.star = halo('#fff2cc', near > 0.4 ? 4.6 : 3, 0.8); this.hints.add(this.star) }
   }
   private omen(dt: number) {
     const s = this.sign, h = this.h, w = h.world
     if (!s || h.dooms.busy) return
     const strong = s.near > 0.4
     this.campfires?.step(dt)
-    if (this.star) { this.star.position.copy(w.sky(0.03, 4.4)); this.star.material.opacity = 0.75 + 0.2 * Math.sin(this.t * 2.3) }
+    // Звезда висит в небе прямо над участком удара.
+    if (this.star) { const eye = h.stage.camera.position, p = h.state?.doom.plot ?? 0; this.star.position.copy(w.sky(Math.atan2(h.layout.x(p) - eye.x, eye.z - h.layout.z(p)), 6.1)); this.star.material.opacity = 0.66 + 0.14 * Math.sin(this.t * 2.3) }
     if ((this.pause -= dt) > 0) return
     if (s.id === 'fire') {
       this.pause = strong ? 0.22 : 0.4
@@ -152,6 +153,7 @@ export class Life {
       this.fx.burst({ at: s.at, color: s.color, count: 1, spread: 0.02, speed: 0.03, up: 0.34, size: s.size * 1.7, grow: 1.7, life: 2.3, gravity: -0.05, alpha: 0.34, wind: 0.1 })
     }
     this.omen(dt)
+    this.h.signs.tick(dt, this.t, this.fx)
     // Вулкан курится всегда, а перед извержением валит чёрный дым.
     if (!this.h.dooms.busy && (this.vent -= dt) <= 0) {
       const angry = this.sign?.id === 'eruption' ? this.sign.near : 0

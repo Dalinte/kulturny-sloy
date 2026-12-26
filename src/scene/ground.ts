@@ -23,7 +23,7 @@ export class Floor {
   readonly things = new THREE.Group()
   readonly era: Era
   /** Земля под полкой. Когда слои раздвинуты, она сжимается в тонкую корку. */
-  private readonly cover = new THREE.Group()
+  readonly cover = new THREE.Group()
   private readonly slope: THREE.Object3D
   private readonly layout: Layout
   private tiles: THREE.InstancedMesh[] = []

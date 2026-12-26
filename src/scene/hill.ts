@@ -17,6 +17,7 @@ import { Models } from './models.ts'
 import { day, DAWN, DOOM_MOOD, mixMood, TRIUMPH, type Mood } from './mood.ts'
 import { ease, Timeline } from './motion.ts'
 import { listen } from './pointer.ts'
+import { Signs } from './signs.ts'
 import { margin } from './slope.ts'
 import { Stage } from './stage.ts'
 import { Sky, type Kind } from './weather.ts'
@@ -94,6 +95,7 @@ export class Hill implements HillView {
   readonly dooms: Dooms
   readonly finale: Finale
   readonly life: Life
+  readonly signs: Signs
   readonly aimer: Aimer
   /** Всё, что качается вместе с холмом: землетрясение двигает эту группу. */
   readonly root = new THREE.Group()
@@ -145,7 +147,8 @@ export class Hill implements HillView {
     this.aimer = new Aimer(this)
     this.life = new Life(this)
     this.dooms = new Dooms(this)
-    onSettings((s) => { stage.speed = s.speed; this.fx.calm = s.calm; this.life.set(!!this.state && !s.calm); this.tint(0.4) })
+    this.signs = new Signs(this)
+    onSettings((s) => { stage.speed = s.speed; this.fx.calm = s.calm; this.life.set(!!this.state && !s.calm); this.signs.live(!s.calm); this.tint(0.4) })
     stage.onResize(() => this.aimCamera(true))
     listen(this)
     this.spare = warm(this)
@@ -165,6 +168,7 @@ export class Hill implements HillView {
     // Главный экран закрывает холм целиком: рисовать под ним нечего.
     this.life.set(!!state && !settings.calm)
     this.build(state)
+    this.signs.finish()
     this.tint(0)
     this.aimCamera(true)
     this.stage.refresh()
@@ -230,6 +234,7 @@ export class Hill implements HillView {
     const width = state?.width ?? 6, height = state?.height ?? 4, count = state ? shown(state) : 3
     // Отмена хода и загрузка на том же холме не перестраивают землю: предметы расставит settle.
     if (!state || width !== this.layout.w || height !== this.layout.h || this.floors.size !== count) {
+      this.signs.clear()
       for (const f of this.floors.values()) f.dispose()
       this.floors.clear()
       this.pieces.clear()
@@ -281,6 +286,7 @@ export class Hill implements HillView {
     this.aimCamera()
     this.tint(0.9)
     this.life.refresh()
+    this.signs.show(state)
     if (state.phase === 'won' || state.phase === 'lost') this.finale.rest(state)
     else this.sway = 0
     this.stage.invalidate()
