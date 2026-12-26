@@ -493,6 +493,8 @@ export interface EpochRecord {
   built: number
   ruined: number
   lost: number
+  /** Сколько славы эпохи добавили прежние города: руины под зданиями и легенды места. */
+  heritage: number
 }
 
 export interface GameState {
@@ -543,7 +545,7 @@ export interface GameState {
   /** Легенды места, которые собраны сейчас: ключ это номер участка. */
   legends: Readonly<Record<number, readonly LegendId[]>>
   nextUid: number
-  stats: { built: number; upgraded: number; buried: number; moved: number; coins: number; legends: readonly LegendId[]; bestScore: number }
+  stats: { built: number; upgraded: number; buried: number; moved: number; coins: number; legends: readonly LegendId[]; bestScore: number; /** Слава, которую добавили руины и легенды места. */ heritage: number }
 }
 
 // ───────────────────────────── Команды ─────────────────────────────

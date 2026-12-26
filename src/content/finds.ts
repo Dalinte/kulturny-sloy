@@ -3,7 +3,7 @@ import { second } from './wave.ts'
 
 export const FINDS: readonly FindDef[] = [
   // Святыни
-  { id: 'stoneVenus', set: 'relics', rarity: 'common', name: 'Каменная Венера', text: 'Здания веры получают +{0} к силе за каждую эпоху забега.', effects: [{ to: 'city', only: { occupation: 'faith' }, do: 'power', n: 2, per: { stat: 'epoch' } }] },
+  { id: 'stoneVenus', set: 'relics', rarity: 'common', name: 'Каменная Венера', text: 'Здания веры получают +{0} к силе за каждую начатую эпоху.', effects: [{ to: 'city', only: { occupation: 'faith' }, do: 'power', n: 2, per: { stat: 'epoch' } }] },
   {
     id: 'chalice', set: 'relics', rarity: 'rare', name: 'Жертвенная чаша', from: 'fundRelics', text: 'Здание веры, построенное над зданием веры, сразу получает звезду.',
     effects: [{ on: 'place', if: [{ count: { of: 'top', is: { occupation: 'faith' } }, min: 1 }, { count: { of: 'ruins', is: { occupation: 'faith' } }, min: 1 }], do: 'star', n: 1 }],
@@ -19,21 +19,21 @@ export const FINDS: readonly FindDef[] = [
   { id: 'scales', set: 'treasury', rarity: 'rare', name: 'Торговые весы', from: 'fundTreasury', text: 'Весь город получает +{0}% славы за каждые {0.each|монету|монеты|монет}, но не больше +{0.max}%.', effects: [{ to: 'city', do: 'bonus', n: 4, per: { stat: 'coins' }, each: 5, max: 8 }] },
   // Погребальные дары
   { id: 'ancestorSkull', set: 'graveGoods', rarity: 'common', name: 'Череп предка', text: 'Здания получают +{0} к силе за каждую руину под ними.', effects: [{ to: 'city', do: 'power', n: 1, per: { of: 'ruins' } }] },
-  { id: 'graveBoat', set: 'graveGoods', rarity: 'common', name: 'Погребальная ладья', from: 'fundGraves', text: 'Здание, становясь руиной, приносит {0} славы за каждую эпоху забега.', effects: [{ on: 'burial', do: 'glory', n: 4, per: { stat: 'epoch' } }] },
+  { id: 'graveBoat', set: 'graveGoods', rarity: 'common', name: 'Погребальная ладья', from: 'fundGraves', text: 'Здание, становясь руиной, приносит {0} славы за каждую начатую эпоху.', effects: [{ on: 'burial', do: 'glory', n: 4, per: { stat: 'epoch' } }] },
   { id: 'blackShroud', set: 'graveGoods', rarity: 'rare', name: 'Чёрный саван', from: 'fundGraves', text: 'Любое здание можно ставить поверх другого.', effects: [{ do: 'rule', rule: 'overbuild', n: 1 }] },
   ...second<FindDef>([
     // Инструмент зодчего
-    { id: 'plumbLine', set: 'architect', rarity: 'common', name: 'Отвес зодчего', from: 'fundBuilders', text: 'Здания со звездой получают +{0} к силе за каждую эпоху забега.', effects: [{ to: 'city', only: { starred: true }, do: 'power', n: 1, per: { stat: 'epoch' } }] },
+    { id: 'plumbLine', set: 'architect', rarity: 'common', name: 'Отвес зодчего', from: 'fundBuilders', text: 'Здания со звездой получают +{0} к силе за каждую начатую эпоху.', effects: [{ to: 'city', only: { starred: true }, do: 'power', n: 1, per: { stat: 'epoch' } }] },
     { id: 'goldenTrowel', set: 'architect', rarity: 'rare', name: 'Золотой мастерок', from: 'fundBuilders', text: 'Здание со звездой при постройке сразу [[рост|вырастает]] на {0}.', effects: [{ on: 'place', only: { starred: true }, do: 'grow', n: 6 }] },
     { id: 'templeModel', set: 'architect', rarity: 'rare', name: 'Макет храма', from: 'fundBuilders', text: 'Весь город получает +{0}% славы за каждую звезду в городе.', effects: [{ to: 'city', do: 'bonus', n: 6, per: { of: 'city', is: { starred: true } } }] },
     // Дары полей
     { id: 'sickle', set: 'harvest', rarity: 'common', name: 'Бронзовый серп', from: 'fundFarmers', text: 'Здания пищи каждое поколение [[рост|растут]] на {0}.', effects: [{ on: 'gen', to: 'city', only: { occupation: 'food' }, do: 'grow', n: 1 }] },
-    { id: 'seedPot', set: 'harvest', rarity: 'common', name: 'Горшок с семенами', from: 'fundFarmers', text: 'Здания, под которыми нет руин, получают +{0} к силе за каждую эпоху забега.', effects: [{ to: 'city', only: { bare: true }, do: 'power', n: 2, per: { stat: 'epoch' } }] },
+    { id: 'seedPot', set: 'harvest', rarity: 'common', name: 'Горшок с семенами', from: 'fundFarmers', text: 'Здания, под которыми нет руин, получают +{0} к силе за каждую начатую эпоху.', effects: [{ to: 'city', only: { bare: true }, do: 'power', n: 2, per: { stat: 'epoch' } }] },
     { id: 'harvestGoddess', set: 'harvest', rarity: 'rare', name: 'Богиня урожая', from: 'fundFarmers', text: 'Весь город получает +{0}% славы за каждое здание города.', effects: [{ to: 'city', do: 'bonus', n: 4, per: { of: 'city' } }] },
     // Трофеи
-    { id: 'bronzeSword', set: 'trophies', rarity: 'common', name: 'Бронзовый меч', from: 'fundWarriors', text: 'Здания войны получают +{0} к силе за каждую эпоху забега.', effects: [{ to: 'city', only: { occupation: 'war' }, do: 'power', n: 2, per: { stat: 'epoch' } }] },
+    { id: 'bronzeSword', set: 'trophies', rarity: 'common', name: 'Бронзовый меч', from: 'fundWarriors', text: 'Здания войны получают +{0} к силе за каждую начатую эпоху.', effects: [{ to: 'city', only: { occupation: 'war' }, do: 'power', n: 2, per: { stat: 'epoch' } }] },
     { id: 'legionEagle', set: 'trophies', rarity: 'rare', name: 'Орёл легиона', from: 'fundWarriors', text: 'Здания у края холма получают +{0}% славы.', effects: [{ if: [{ count: { stat: 'edge' }, min: 1 }], to: 'city', do: 'bonus', n: 30 }] },
-    { id: 'warDrum', set: 'trophies', rarity: 'common', name: 'Боевой барабан', from: 'fundWarriors', text: 'Каждая постройка приносит {0} славы за каждую эпоху забега.', effects: [{ on: 'place', do: 'glory', n: 6, per: { stat: 'epoch' } }] },
+    { id: 'warDrum', set: 'trophies', rarity: 'common', name: 'Боевой барабан', from: 'fundWarriors', text: 'Каждая постройка приносит {0} славы за каждую начатую эпоху.', effects: [{ on: 'place', do: 'glory', n: 6, per: { stat: 'epoch' } }] },
     // Кабинет учёного
     { id: 'inkwell', set: 'study', rarity: 'common', name: 'Чернильница писца', from: 'fundSages', text: 'Здания знания получают +{0} к силе за каждую [[находка|находку]] в витрине.', effects: [{ to: 'city', only: { occupation: 'lore' }, do: 'power', n: 2, per: { stat: 'finds' } }] },
     { id: 'astrolabe', set: 'study', rarity: 'common', name: 'Астролябия', from: 'fundSages', text: 'Первое обновление лотков в поколении не требует [[труд|труда]].', effects: [{ do: 'rule', rule: 'freeRefreshes', n: 1 }] },

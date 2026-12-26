@@ -4,7 +4,7 @@ import { chance, int, makeRng, pick, weighted, weightedMany, type RngState } fro
 import { city } from './count.ts'
 import { strike, welcomeForeigners } from './doom.ts'
 import { addCoins, addLabor, morning, offerFinds, syncLegends } from './fire.ts'
-import { DOOM, FIND, HILL, SIDES, emit, hasShop, left, onSide, rule, touch, type Draft, type World } from './world.ts'
+import { DOOM, FIND, HILL, SIDES, emit, hasShop, left, onSide, open, rule, touch, type Draft, type World } from './world.ts'
 
 // Ход забега: поколения, эпохи, развилка и лавка.
 
@@ -22,7 +22,7 @@ export function emptyRun(config: RunConfig): GameState {
     version: VERSION, config, rng: streams, phase: 'build', width: hill.width, height: hill.height, epochs: hill.epochs, epoch: 1, generation: 1, plots,
     glory: 0, goal: 0, history: [], coins: 0, labor: 0, freeUsed: { digs: 0, moves: 0, refreshes: 0 }, bag: [], trays: [], built: false, doom: { id: 'fire' }, raids: [], walls: [],
     finds: [], seenFinds: [], choice: null, omens: null, omenGift: null, shop: null, hired: 0, foreign: [], projects: [], capsuled: false, dug: 0, legends: {}, nextUid: 1,
-    stats: { built: 0, upgraded: 0, buried: 0, moved: 0, coins: 0, legends: [], bestScore: 0 },
+    stats: { built: 0, upgraded: 0, buried: 0, moved: 0, coins: 0, legends: [], bestScore: 0, heritage: 0 },
   }
 }
 
@@ -110,11 +110,18 @@ export function closeGeneration(w: World): { rows: Breakdown[]; robbed: number[]
   return { rows, robbed }
 }
 
+/** Сколько славы вечеру добавили прежние города: тот же город без руин принёс бы столько-то меньше. */
+function heritage(w: World, rows: readonly Breakdown[], robbed: readonly number[]): number {
+  const sum = (list: readonly Breakdown[]) => list.reduce((n, r) => n + (robbed.includes(r.plot) ? 0 : r.glory), 0)
+  return sum(rows) - sum(city(open({ ...w.s, plots: w.s.plots.map((p) => ({ ...p, ruins: [] })) } as unknown as GameState, false)))
+}
+
 export function endGeneration(w: World, early: boolean) {
   const s = w.s, skipped = left(w)
   emit(w, { type: 'generationEnded', generation: s.generation })
   s.trays = []
-  const { rows } = closeGeneration(w)
+  const { rows, robbed } = closeGeneration(w)
+  s.stats.heritage += heritage(w, rows, robbed)
   if (!early && skipped > 0) { s.generation++; startGeneration(w); return }
   if (early) addCoins(w, SUMMON_COINS * skipped, 'summon')
   endEpoch(w, strike(w, rows, early))
@@ -136,8 +143,8 @@ export function startEpoch(w: World) {
 }
 
 function endEpoch(w: World, lost: number) {
-  const s = w.s, passed = s.glory >= s.goal, last = s.epoch === s.epochs, past = (key: 'built' | 'ruined') => s.history.reduce((n, r) => n + r[key], 0)
-  const record = { era: s.epoch, glory: s.glory, goal: s.goal, doom: s.doom.id, built: s.stats.built - past('built'), ruined: s.stats.buried - past('ruined'), lost }
+  const s = w.s, passed = s.glory >= s.goal, last = s.epoch === s.epochs, past = (key: 'built' | 'ruined' | 'heritage') => s.history.reduce((n, r) => n + r[key], 0)
+  const record = { era: s.epoch, glory: s.glory, goal: s.goal, doom: s.doom.id, built: s.stats.built - past('built'), ruined: s.stats.buried - past('ruined'), lost, heritage: s.stats.heritage - past('heritage') }
   s.history.push(record)
   const coins = passed && !last && hasShop(w) ? EPOCH_COINS.base + Math.min(EPOCH_COINS.overMax, Math.floor(((s.glory - s.goal) * 100) / s.goal / EPOCH_COINS.overStep)) : 0
   if (passed && !last && DOOM.get(s.doom.id)!.twist === 'loot') welcomeForeigners(w)

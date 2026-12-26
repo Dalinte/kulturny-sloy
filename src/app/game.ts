@@ -5,7 +5,7 @@ import { slot } from './save.ts'
 
 // Держит забег: рука игрока, отмена, показ журнала, профиль и сохранения. Правила считает ядро.
 
-const PROFILE = 1, RUN = 1
+const PROFILE = 1, RUN = 2
 export const NEW_PROFILE: Profile = {
   version: PROFILE, tickets: 0, exhibits: [], runs: 0, hills: {}, guide: [],
   seen: { buildings: [], ruins: [], finds: [], legends: [], dooms: [] },
@@ -23,15 +23,20 @@ export function features(p: Profile): Feature[] {
 }
 const open = <T extends { id: string; from?: ExhibitId }>(list: readonly T[], p: Profile): T['id'][] => list.filter((x) => !x.from || p.exhibits.includes(x.from)).map((x) => x.id)
 
+/** Забеги первой версии не знали, сколько славы добавили прежние города. */
+const revive = (old: unknown, from: number): GameState | null => {
+  const s = old as GameState
+  return from === 1 ? { ...s, stats: { ...s.stats, heritage: 0 }, history: s.history.map((r) => ({ ...r, heritage: 0 })) } : null
+}
+
 export function createGame(core: Core, store: { hill: HillView | null }): Game & { attach(hill: HillView): void; load(state: GameState): void } {
-  const profiles = slot<Profile>('sloy.profile', PROFILE), runs = slot<GameState>('sloy.run', RUN)
+  const profiles = slot<Profile>('sloy.profile', PROFILE), runs = slot<GameState>('sloy.run', RUN, revive), news = slot<{ run: string; legends: number; dooms: number }>('sloy.news', 1)
   const listeners = new Map<string, Set<(payload: never) => void>>()
   let profile = profiles.load() ?? NEW_PROFILE
   let state: GameState | null = null, hand: Hand | null = null, aim: Aim | null = null
   let playing = false, layersOpen = false, past: GameState[] = []
   /** Прицел, где инструмент только что сработал. Пока мышь не ушла, отказ «уже сделано» игроку не показываем. */
   let served: string | null = null
-  /** Легенды и катастрофы, встреченные впервые за этот забег: за них дают билеты. */
   let show: Promise<void> = Promise.resolve()
   let cache: { command: Command | null; refusal: Refusal | null; forecast: Forecast | null; city: readonly Breakdown[] | null; hints: readonly LegendHint[] | null; finale: Game['finale'] | undefined } | null = null
 
@@ -76,8 +81,11 @@ export function createGame(core: Core, store: { hill: HillView | null }): Game &
     if (e.type === 'findTaken') seen = { ...s, finds: add(s.finds, [e.id]) }
     if (e.type === 'legendFormed' && !s.legends.includes(e.id)) { seen = { ...s, legends: add(s.legends, [e.id]) }; first.legends++ }
     if (e.type === 'doomStruck' && !s.dooms.includes(e.doom.id)) { seen = { ...s, dooms: add(s.dooms, [e.doom.id]) }; first.dooms++ }
-    if (seen !== s) saveProfile({ ...profile, seen })
+    if (seen === s) return
+    saveProfile({ ...profile, seen })
+    if (state) news.save({ run: state.config.seed, ...first })
   }
+  /** Легенды и катастрофы, встреченные впервые за этот забег: за них дают билеты. Лежат рядом с сохранением, чтобы выход из забега их не стирал. */
   let first = { legends: 0, dooms: 0 }
 
   function finish(s: GameState) {
@@ -143,7 +151,15 @@ export function createGame(core: Core, store: { hill: HillView | null }): Game &
       return () => set.delete(listener as (p: never) => void)
     },
     attach(hill) { store.hill = hill; hill.reset(state); change() },
-    load(next) { state = next; hand = aim = null; past = []; first = { legends: 0, dooms: 0 }; store.hill?.reset(state); change() },
+    load(next) {
+      const old = news.load()
+      first = old && old.run === next.config.seed ? { legends: old.legends, dooms: old.dooms } : { legends: 0, dooms: 0 }
+      state = next
+      hand = aim = null
+      past = []
+      store.hill?.reset(state)
+      change()
+    },
 
     take(next) {
       const same = JSON.stringify(next) === JSON.stringify(hand)
@@ -216,6 +232,7 @@ export function createGame(core: Core, store: { hill: HillView | null }): Game &
         ? { seed: choice.seed ?? newSeed(), ...FIRST_RUN }
         : { ...choice, seed: choice.seed ?? newSeed(), features: opened, dooms: open(DOOMS, profile), finds: open(FINDS, profile), known: open(TRADITIONS, profile), exhibits: EXHIBITS.filter((x) => x.effects && profile.exhibits.includes(x.id)).map((x) => x.id) }
       const applied = core.createRun(config)
+      news.clear()
       game.load(applied.state)
       runs.save(applied.state)
       playing = true

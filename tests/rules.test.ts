@@ -202,6 +202,13 @@ test('набег грабит сторону без стены, укреплен
   assert.equal(run(s, { type: 'endGeneration' }).glory, core.forecast(s, { type: 'endGeneration' }).before)
   assert.deepEqual(core.city(s).map((r) => [r.plot, r.robbed ?? false, r.glory > 0]), [[0, true, false], [5, false, true], [23, false, true]])
 })
+test('итог эпохи помнит, сколько славы добавили прежние города', () => {
+  const plan = { hill: 'knoll', epoch: 3 as const, generation: 8, doom: { id: 'fire' as const } }
+  const glory = (at: Record<number, string[]>) => { const { events, state } = core.apply(town({ ...plan, at }), { type: 'endGeneration' }); return { city: events.find((e) => e.type === 'cityScored')!.n, heritage: state.history.at(-1)!.heritage } }
+  const old = glory({ 5: ['totem', 'temple', '^cathedral'], 6: ['^castle'] }), bare = glory({ 5: ['^cathedral'], 6: ['^castle'] })
+  assert.ok(old.heritage > 0)
+  assert.deepEqual([old.heritage, bare.heritage], [old.city - bare.city, 0])
+})
 test('финал виден заранее: укрепление спасает здание, и его слава приходит ещё раз', () => {
   const s = town({ hill: 'knoll', at: { 5: ['^totem'] }, epoch: 3, generation: 8, doom: { id: 'fire' } }), once = core.city(s)[0]!.once
   assert.equal(core.aftermath(s), 0)
