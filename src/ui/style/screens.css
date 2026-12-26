@@ -1,6 +1,6 @@
 /* Экраны. Нарисованный фон держит пропорции 16:9 и помещается в окно целиком, предметы стоят на нём в процентах.
    В окне другой формы по краям остаётся тёмное дерево. Только фасад растягивается до краёв: у него по краям ничего не нажимают. */
-.screen{z-index:50;color:var(--paper);pointer-events:auto}
+.screen{z-index:50;color:var(--paper);pointer-events:auto}.screen:focus{outline:none}
 .stage{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(100vw,177.78vh);height:min(100vh,56.25vw);background:#1b0f0a center/100% 100% no-repeat;box-shadow:0 0 0 100vmax #170c07}
 .stage.title{width:max(100vw,177.78vh);height:max(100vh,56.25vw)}
 .screen.stage{inset:auto;left:50%;top:50%}

@@ -12,6 +12,7 @@ import type { Place } from './tip.ts'
 const MOOD: Record<string, string> = { pick: 'smile', star: 'glad', legend: 'glad', museum: 'glad', gifts: 'glad', finale: 'smile', doom: 'calm' }
 /** Эти подсказки говорят о поясе и кошельке: над ними стоят лотки, закрывать их нельзя. */
 const ON_BELT = new Set(['labor', 'dig', 'fortify', 'hire'])
+const ON_HILL = new Set(['place', 'beside', 'above', 'star'])
 interface Cue { on: (s: GameState) => boolean; at: (s: GameState) => Place | null }
 
 export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; covered: () => boolean }) {
@@ -75,12 +76,19 @@ export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; 
   }
   const where = (id: string): Place | null => screens[id] ? screens[id].at() : game.state && !o.covered() ? cues[id]!.at(game.state) : null
 
+  /** Что подсказка не должна закрыть: лотки над поясом или прогноз над участком, пока здание в руке. */
+  const above = (id: string): Place | null => {
+    if (ON_BELT.has(id)) return game.hand ? null : box('.trays .tray')
+    const p = ON_HILL.has(id) && game.hand ? where(id) : null
+    return p && { ...p, y: p.y - innerHeight * 0.105 }
+  }
+
   function look() {
     guide.enabled = settings.hints
     if (guide.active) { if (!settings.hints || !due(guide.active)) guide.drop(); else return }
     if (!settings.hints) return
     const step = GUIDE.find((g) => !guide.has(g.id) && due(g.id))
-    if (step) guide.add({ id: step.id, text: step.text, until: step.until, at: () => where(step.id), over: ON_BELT.has(step.id) ? () => (game.hand ? null : box('.trays .tray')) : undefined, face: art(`keeper/${MOOD[step.id] ?? 'talk'}`) })
+    if (step) guide.add({ id: step.id, text: step.text, until: step.until, at: () => where(step.id), over: () => above(step.id), face: art(`keeper/${MOOD[step.id] ?? 'talk'}`) })
   }
   game.on('did', (action) => { guide.did(action); setTimeout(look, 320) })
   game.on('change', look)
