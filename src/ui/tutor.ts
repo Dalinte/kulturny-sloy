@@ -30,11 +30,15 @@ export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; 
   const near = (s: GameState, i: number) => [i - 1, i + 1, i - s.width, i + s.width].filter((j) => s.plots[j] && (Math.abs(i - j) > 1 || Math.floor(i / s.width) === Math.floor(j / s.width)))
   /** Свободный участок поближе к середине холма. */
   const middle = (s: GameState) => { const c = (s.width - 1) / 2, r = (s.height - 1) / 2; return free(s).sort((a, b) => Math.hypot((a % s.width) - c, Math.floor(a / s.width) - r) - Math.hypot((b % s.width) - c, Math.floor(b / s.width) - r))[0] }
-  /** Участок, где руины помогут зданию из руки сильнее всего. */
+  /** Участок, где руины помогут зданию из руки сильнее всего. Подсказка спрашивает место каждый кадр, поэтому ответ помним. */
+  let memo: { s: GameState; tray: number; plot: number | undefined } | null = null
   const helped = (s: GameState) => {
     const hand = game.hand
     if (hand?.kind !== 'tray') return undefined
-    return free(s).filter((i) => s.plots[i]!.ruins.length).map((i) => ({ i, f: game.core.forecast(s, { type: 'build', tray: hand.tray, plot: i }) })).filter((x) => x.f.parts.some((p) => p.from.at === 'ruin')).sort((a, b) => b.f.after - a.f.after)[0]?.i
+    if (memo?.s === s && memo.tray === hand.tray) return memo.plot
+    const plot = free(s).filter((i) => s.plots[i]!.ruins.length).map((i) => ({ i, f: game.core.forecast(s, { type: 'build', tray: hand.tray, plot: i }) })).filter((x) => x.f.parts.some((p) => p.from.at === 'ruin')).sort((a, b) => b.f.after - a.f.after)[0]?.i
+    memo = { s, tray: hand.tray, plot }
+    return plot
   }
   const holds = (tool: Tool) => game.hand?.kind === 'tool' && game.hand.tool === tool
   /** Участок с таким же зданием, как в руке. */
