@@ -1,6 +1,6 @@
 import type { Game, HillView } from '../../app/contract.ts'
 import { settings, set } from '../../app/settings.ts'
-import type { GameEvent } from '../../core/types.ts'
+import type { GameEvent, GameState } from '../../core/types.ts'
 import { h } from '../dom.ts'
 import { buildingTip } from '../info.ts'
 import { hideTip, showTip, tip } from '../tip.ts'
@@ -30,9 +30,9 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
   const things: Thing[] = [showcase, core, trays, belt, wheel, plaque, aim, hand, notices as unknown as Thing]
   const speed = h('button', { class: 'round speed', 'aria-label': 'Скорость показа' }), undo = h('button', { class: 'round undo', 'aria-label': 'Отменить' }), menu = h('button', { class: 'round menu', 'aria-label': 'Пауза' })
   const el = h('div', { class: 'hud' }, h('div', { class: 'desk' }), things.map((t) => t.el), h('div', { class: 'corner' }, undo, speed, menu))
-  let view: View | null = null, playingWas = false, scoring = false
+  let view: View | null = null, playingWas = false, scoring = false, before: GameState | null = null
 
-  const ctx: Ctx = { game, hill, get state() { return game.state! }, get view() { return view! }, get scoring() { return scoring } }
+  const ctx: Ctx = { game, hill, get state() { return game.state! }, get before() { return before ?? game.state! }, get view() { return view! }, get scoring() { return scoring } }
   const hud: Hud = { el, covered: () => false, onPause: () => {}, onCatalog: () => {}, view: () => view }
 
   function draw() {
@@ -41,7 +41,7 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
     if (!s) { view = null; return }
     // Пока журнал идёт, числа меняют события, а не новое состояние.
     if (!view || !game.playing) view = viewOf(game, s)
-    if (!game.playing) scoring = false
+    if (!game.playing) { scoring = false; before = s }
     el.classList.toggle('playing', game.playing)
     el.classList.toggle('scoring', scoring)
     el.classList.toggle('layers-open', game.layersOpen)

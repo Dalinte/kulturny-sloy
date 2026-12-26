@@ -1,4 +1,4 @@
-import { REFUSALS } from '../../content/index.ts'
+import { REFUSALS, SUMMON_COINS } from '../../content/index.ts'
 import type { Side } from '../../core/types.ts'
 import { icon, pic } from '../art.ts'
 import { h, plural } from '../dom.ts'
@@ -54,8 +54,8 @@ export function createWheel(confirm: (text: string, ok: string, act: () => void,
   }
   button.addEventListener('click', end)
   summon.addEventListener('click', () => {
-    const rest = ctx.view.generations - ctx.view.generation
-    confirm(`Катастрофа придёт сразу после этого поколения. За ${rest} ${plural(rest, 'пропущенное поколение', 'пропущенных поколения', 'пропущенных поколений')} город получит монеты.`, 'Призвать', () => void ctx.game.send({ type: 'summon' }), summon)
+    const coins = SUMMON_COINS * (ctx.view.generations - ctx.view.generation)
+    confirm(`Катастрофа придёт сразу после этого поколения. За пропущенное время город получит ${coins} ${plural(coins, 'монету', 'монеты', 'монет')}.`, 'Призвать', () => void ctx.game.send({ type: 'summon' }), summon)
   })
   tip(button, () => {
     const { view } = ctx, last = view.generation >= view.generations

@@ -12,7 +12,7 @@
 
 /* ── Керн ── */
 .core{position:absolute;isolation:isolate;left:.5rem;bottom:15.05rem;width:19.4rem;height:45.95rem}
-.core::before,.core::after{content:"";position:absolute;top:82.6%;width:9rem;height:9rem;margin:-4.5rem;border-radius:50%;background:radial-gradient(circle,#ffd98aa0,#ffb84a38 40%,#ffb84a00 68%);mix-blend-mode:screen;pointer-events:none;z-index:2;animation:flicker 3.4s ease-in-out infinite}.core::before{left:6.3%}.core::after{left:93.4%;animation-delay:-1.3s}
+.core::before,.core::after{content:"";position:absolute;top:82.6%;width:9rem;height:9rem;margin:-4.5rem;border-radius:50%;background:radial-gradient(circle,#ffd98a90,#ffb84a30 40%,#ffb84a00 68%);pointer-events:none;z-index:2;will-change:opacity;animation:lamp 3.4s ease-in-out infinite}@keyframes lamp{50%{opacity:.68}}.core::before{left:6.3%}.core::after{left:93.4%;animation-delay:-1.3s}
 .core-glass{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .core-tube{position:absolute;left:21.6%;right:21.6%;top:19.9%;bottom:20.6%;overflow:hidden;border-radius:0 0 50% 50%/0 0 1.5rem 1.5rem;background:linear-gradient(90deg,#0b1412cc,#22302bb0 22%,#2a3a34a0 60%,#0b1412cc)}
 .core-top{position:absolute;left:0;right:0;top:0;height:30%;display:flex;align-items:flex-end;justify-content:center;z-index:3}
@@ -129,8 +129,7 @@ button.tray[aria-pressed=true] .tray-model{translate:0 -.5rem;scale:1.07}
 .wheel-sign.past img{filter:sepia(.5) brightness(.6);opacity:.65}
 .wheel-sign.now img{filter:drop-shadow(0 0 .6rem #ffb63d) drop-shadow(0 0 .2rem #ffe9b0) brightness(1.1);opacity:1;scale:1.16}
 .wheel-rim{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 .2rem .2rem #0009)}
-.tick{fill:none;stroke:#3b2612;stroke-width:4.4;stroke-linecap:round}.tick.gone{stroke:#d99a35}.tick.now{stroke:#ffd98a;animation:tick 1.4s ease-in-out infinite}.tick.last{stroke:#7a2418}.tick.last.now{stroke:#ff7a4d}
-@keyframes tick{50%{stroke:#e2962f}}
+.tick{fill:none;stroke:#3b2612;stroke-width:4.4;stroke-linecap:round}.tick.gone{stroke:#d99a35}.tick.now{stroke:#ffd98a}.tick.last{stroke:#7a2418}.tick.last.now{stroke:#ff7a4d}
 .wheel-pointer{position:absolute;left:50%;top:-1rem;width:1.7rem;height:2.4rem;margin-left:-.85rem;background:linear-gradient(90deg,#8a5e22,#ffe5a6 45%,#b17f33);clip-path:polygon(50% 100%,0 28%,22% 0,78% 0,100% 28%);filter:drop-shadow(0 .2rem .2rem #000)}
 .wheel-hub{position:absolute;inset:0;margin:auto;width:5.4rem;height:5.4rem;display:grid;place-content:center;text-align:center;color:#2c1804;line-height:.92;text-shadow:0 1px 0 #ffe7a8a0}
 .wheel-hub b{font-size:max(24px,2.9rem);font-weight:400}.wheel-hub small{font-size:var(--fs-s)}

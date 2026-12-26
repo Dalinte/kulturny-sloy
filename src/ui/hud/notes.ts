@@ -88,7 +88,7 @@ export function createHand(): Thing {
 /** «Рынок, Кузница ×2»: одинаковые здания считаем, а не повторяем. */
 function robbedNames(plots: readonly number[], c: Ctx) {
   const count = new Map<string, number>()
-  for (const p of plots) { const b = c.state.plots[p]?.building; if (b) count.set(building(b.id).name, (count.get(building(b.id).name) ?? 0) + 1) }
+  for (const p of plots) { const b = c.before.plots[p]?.building; if (b) count.set(building(b.id).name, (count.get(building(b.id).name) ?? 0) + 1) }
   return [...count].map(([name, n]) => (n > 1 ? `${name} ×${n}` : name)).join(', ')
 }
 

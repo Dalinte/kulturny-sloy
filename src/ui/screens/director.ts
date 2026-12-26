@@ -21,7 +21,8 @@ export function createDirector(desk: Desk, screens: Screens) {
   let ending: EpochEnd | null = null, epoch: Extract<GameEvent, { type: 'epochStarted' }> | null = null, finished: RunResult | null = null
   let laid: Ruin[] = [], lost: string[] = [], best: Best | null = null, run = ''
 
-  function close() { const old = now; now = null; if (old) screens.close(old.sheet.el) }
+  /** Закрытый экран сам зовёт следующий: смотри onClose. */
+  function close() { if (now) screens.close(now.sheet.el) }
   function open(kind: Kind, sheet: Sheet) {
     now = { kind, sheet }
     screens.show(sheet.el, { closable: sheet.closable ?? false, onClose: () => { sheet.onClose?.(); if (now?.sheet === sheet) { now = null; next() } } })

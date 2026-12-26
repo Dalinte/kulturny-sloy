@@ -38,9 +38,9 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
     await page.reload(); await page.waitForFunction('window.ready === true'); await page.getByRole('button', { name: 'Продолжить' }).click(); await wait(400)
     await ok('перезагрузка вернула в тот же ход', 'window.game.state?.generation === 2')
     await page.keyboard.press('Escape'); await wait(300); await page.getByRole('button', { name: 'Выйти в музей' }).click(); await wait(400)
-    await ok('пауза выводит на фасад', '!window.game.state && !!document.querySelector(".stage.title")')
+    await ok('пауза выводит на фасад', '!window.game.state && !!document.querySelector(".stage.title")'); await shot('play-title')
   })
-  await step('развилка', async () => { await open('omen'); await page.locator('button.omen').nth(1).click(); await idle(); await wait(300); await ok('выбор предзнаменования открывает лавку или находку', `!!document.querySelector('.shelf, .find-screen')`) })
+  await step('развилка', async () => { await open('omen'); await page.locator('.peek-go').click(); await wait(250); await ok('с развилки видно холм', `getComputedStyle(document.querySelector('.stage.omens')).opacity < 0.2`); await shot('play-peek'); await page.locator('.peek-back').click(); await wait(350); await page.locator('button.omen').nth(1).click(); await idle(); await wait(300); await ok('выбор предзнаменования открывает лавку или находку', `!!document.querySelector('.shelf, .find-screen')`) })
   await step('лавка', async () => {
     await open('shop'); const coins = await get<number>('window.game.state.coins')
     await page.locator('.niche.find').first().click(); await idle(); await ok('находка куплена', `window.game.state.coins < ${coins} && window.game.state.finds.length > 0`)

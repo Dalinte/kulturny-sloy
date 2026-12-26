@@ -6,6 +6,8 @@ export interface Ctx {
   readonly game: Game
   readonly hill: HillView
   readonly state: GameState
+  /** Состояние до команды, журнал которой сейчас идёт: здания, которых в новом уже нет. */
+  readonly before: GameState
   readonly view: View
   /** Идёт подсчёт поколения или катастрофа: показ длинный, его можно пропустить. */
   readonly scoring: boolean
