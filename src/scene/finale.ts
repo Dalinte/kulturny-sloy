@@ -15,7 +15,6 @@ export class Finale {
   private readonly bag = new THREE.Group()
   private cancel: (() => void) | null = null
   private best = 0
-  private turn = 0
   private told = ''
 
   constructor(h: Hill) { this.h = h; h.root.add(this.bag) }
@@ -45,8 +44,8 @@ export class Finale {
     this.best = Math.max(this.best, n)
     const at = p.group.getWorldPosition(new THREE.Vector3()), k0 = Math.sqrt(n / this.best)
     h.pulse(p, 0.35)
-    // Соседние числа всплывают на разной высоте и не закрывают друг друга.
-    h.marks.add(at.clone().setY(at.y + 0.42 + (this.turn++ % 3) * 0.42), `+${n.toLocaleString('ru')}`, 'triumph', 1.25, 0.95)
+    // Числа одного столбца складываются, слабые мельче сильных.
+    h.marks.count(`финал${plot}`, at.clone().setY(at.y + 0.42), n, 'triumph', 1.35, 0.5, 0.66 + 0.34 * k0)
     h.fx.burst({ at, color: COLOR.gold, count: 18 + Math.round(26 * k0), glow: true, spread: 0.3, up: 2.6, speed: 0.8, size: 0.13, life: 1.2 })
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.36, 3.4, 18, 1, true).translate(0, 1.7, 0), new THREE.MeshBasicMaterial({ color: '#ffc24a', transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false })), g = halo('#ffb83a', 1.9, 0.9)
     beam.position.copy(at)

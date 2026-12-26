@@ -17,7 +17,7 @@ export default async (page: Page) => {
         const list: string[] = []
         for (const p of [...h.pieces.values()].sort((a: any, b: any) => a.uid - b.uid)) list.push(`${p.uid} ${p.id} уч.${p.plot} ${p.ruin ? 'руина' : 'дом'} [${v(p.group.position)}] поворот [${v(p.group.rotation)}] масштаб ${r(p.group.scale.x)} модель [${v(p.model.position)}|${v(p.model.rotation)}|${v(p.model.scale)}] ${p.group.visible && p.model.visible ? '' : 'скрыт'} ${p.star ? 'звезда' : ''} ${[...p.extras.keys()].sort().join('+')} ${p.cursed ? 'проклят' : ''} окраска:${p.model.userData.coat ? 'своя' : 'общая'} этаж ${[...h.floors].find(([, f]: any) => f.things === p.group.parent)?.[0] ?? 'НЕТ'}`)
         for (const [era, f] of h.floors) list.push(`этаж ${era} ${r(f.group.position.y)}`)
-        list.push(`слоёв ${h.depth}, раздвижение ${h.open}, корень ${v(h.root.position)}, рисование ${stage.draw ? 'СВОЁ' : 'обычное'}, лишнее ${h.dooms.bag.children.length + h.dooms.air.children.length}, огни ${h.lamp.intensity}`)
+        list.push(`слоёв ${h.depth}, раздвижение ${h.open}, корень ${v(h.root.position)}, рисование ${stage.draw ? 'СВОЁ' : 'обычное'}, лишнее ${h.dooms.bag.children.length + h.dooms.air.children.length}, огни ${h.lamp.intensity}, долина ${r(h.world.land.position.y)}, горизонт ${/won|lost/.test(g.state.phase) ? 'качается вместе с камерой' : r(h.world.far.position.y)}`)
         list.push('предметы ' + h.props.children.map((c: any) => `${c.name}@${v(c.position)}`).sort().join('; '))
         return list
       }

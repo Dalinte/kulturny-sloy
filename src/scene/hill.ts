@@ -540,6 +540,11 @@ export class Hill implements HillView {
     sun.position.set(-7, 12 + middle, 8)
     if (Math.abs(sun.shadow.camera.right - wide) > 0.01) { const c = sun.shadow.camera; c.left = c.bottom = -wide; c.right = c.top = wide; c.updateProjectionMatrix() }
     sun.shadow.intensity = 1 - this.open * 0.45
+    this.horizon()
+  }
+  /** Линия горизонта зависит и от камеры, и от высоты долины: пересчитывается, когда двигается любая из них. Вулкан и горы ближе, когда небо шире: в катастрофу они играют главную роль. */
+  private horizon() {
+    if (this.now) this.world.horizon(this.stage.camera, this.now, this.skyline, 1 + THREE.MathUtils.clamp((this.skyline - SKYLINE.play) / (SKYLINE.doom - SKYLINE.play), 0, 1) * 0.45)
   }
   /** Доля раздвижения промежутка над этажом номер i сверху. */
   private part(i: number): number {
@@ -582,8 +587,7 @@ export class Hill implements HillView {
   }
   private applyCamera() {
     pose(this.stage.camera, this.now!)
-    // Вулкан и горы ближе, когда небо шире: в катастрофу они играют главную роль.
-    this.world.horizon(this.stage.camera, this.now!, this.skyline, 1 + THREE.MathUtils.clamp((this.skyline - SKYLINE.play) / (SKYLINE.doom - SKYLINE.play), 0, 1) * 0.45)
+    this.horizon()
     this.marks.sync()
     this.stage.invalidate()
   }

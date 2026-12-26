@@ -26,14 +26,14 @@ atWorld = modelMatrix * atWorld;`
 /** Клетки участков на плитках: рисунок эпохи приглушён, чтобы места читались с первого взгляда. */
 export interface Grid { w: number; h: number; calm: THREE.Color; mute: number }
 
-/** Материал, на который ложится налёт. В userData.grey лежит серость проклятых домов, в userData.heat жар: он проступает прожилками, в userData.gild золотая кромка. */
+/** Материал, на который ложится налёт. В userData.grey лежит серость проклятых домов, в userData.heat жар: он проступает прожилками. */
 export function coated<T extends THREE.MeshStandardMaterial>(m: T, grid?: Grid): T {
-  const grey = (m.userData.grey ??= { value: 0 }) as THREE.IUniform, heat = (m.userData.heat ??= { value: 0 }) as THREE.IUniform, gilt = (m.userData.gild ??= { value: 0 }) as THREE.IUniform
+  const grey = (m.userData.grey ??= { value: 0 }) as THREE.IUniform, heat = (m.userData.heat ??= { value: 0 }) as THREE.IUniform
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uCover: cover.amount, uCoverColor: cover.color, uCoverRough: cover.rough, uGrey: grey, uHeat: heat, uGild: gilt, uFocus: focus.at, uFocusTop: focus.top })
+    Object.assign(s.uniforms, { uCover: cover.amount, uCoverColor: cover.color, uCoverRough: cover.rough, uGrey: grey, uHeat: heat, uFocus: focus.at, uFocusTop: focus.top })
     if (grid) Object.assign(s.uniforms, { uGrid: { value: new THREE.Vector2(grid.w, grid.h) }, uCalm: { value: grid.calm }, uMute: { value: grid.mute } })
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt;${grid ? ' varying vec3 vTile;' : ''}`).replace('#include <project_vertex>', `#include <project_vertex>\n${WORLD}\nvAt = atWorld.xyz;${grid ? '\nvTile = vec3( ( instanceMatrix * vec4( transformed, 1.0 ) ).xz, normal.y );' : ''}`)
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt; uniform float uCover; uniform vec3 uCoverColor; uniform float uCoverRough; uniform float uGrey; uniform float uHeat; uniform float uGild; uniform vec4 uFocus; uniform float uFocusTop;${grid ? ' varying vec3 vTile; uniform vec2 uGrid; uniform vec3 uCalm; uniform float uMute;' : ''}`).replace('#include <color_fragment>', `#include <color_fragment>
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt; uniform float uCover; uniform vec3 uCoverColor; uniform float uCoverRough; uniform float uGrey; uniform float uHeat; uniform vec4 uFocus; uniform float uFocusTop;${grid ? ' varying vec3 vTile; uniform vec2 uGrid; uniform vec3 uCalm; uniform float uMute;' : ''}`).replace('#include <color_fragment>', `#include <color_fragment>
 diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( .3, .55, .15 ) ) ) * vec3( .8, .88, .8 ), uGrey );${grid ? `
 float plotLine = 0.;
 {
@@ -54,11 +54,6 @@ if ( uCover > 0.004 ) {
   roughnessFactor = mix( roughnessFactor, uCoverRough, k );
   metalnessFactor *= 1. - k;
 }${FOCUS}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-if ( uGild > .004 ) {
-  float rim = pow( 1. - clamp( dot( normal, normalize( vViewPosition ) ), 0., 1. ), 3.2 );
-  totalEmissiveRadiance += vec3( 1., .5, .06 ) * rim * uGild * .5;
-  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1., .68, .2 ), uGild * rim * .35 );
-}
 if ( uHeat > .004 ) {
   vec3 q = vAt * 12.;
   float vein = sin( q.x + sin( q.y * 1.3 ) * 1.6 ) * sin( q.y * 1.15 + sin( q.z * 1.7 ) * 1.3 ) * .5 + sin( q.z * 1.4 + sin( q.x * 1.9 + q.y ) ) * .28 + .5;
@@ -100,24 +95,24 @@ diffuseColor.rgb *= 1. + ember * ( .2 * sin( uClock * 8. + vSeed ) + .14 * sin( 
 
 // ───────────────────────────── Окраска одного предмета ─────────────────────────────
 
-const golden = new Map<THREE.Material, THREE.Material>(), common = new Map<THREE.Material, THREE.Material>()
-/** Золотая кромка звёздного здания. Позолоченных материалов столько же, сколько обычных: они общие на весь холм. */
-export function gild(model: THREE.Object3D, on: boolean) {
-  model.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return
-    const now = (o.userData.own ?? o.material) as THREE.Material
-    let to = common.get(now)
-    if (on) {
-      if (to || !(now instanceof THREE.MeshStandardMaterial)) return
-      to = golden.get(now)
-      if (!to) { const m = coated(now.clone()); (m.userData.gild as THREE.IUniform).value = 1; golden.set(now, m); common.set(m, now); to = m }
-    }
-    if (!to) return
-    if (o.userData.own) o.userData.own = to
-    else o.material = to
-  })
+/** Золотой контур: та же форма, чуть раздутая и видимая только с изнанки, поэтому своих цветов дом не теряет. */
+const rim = new THREE.MeshBasicMaterial({ name: 'rim', color: '#ffbf38', side: THREE.BackSide, toneMapped: false })
+rim.onBeforeCompile = (s) => {
+  Object.assign(s.uniforms, { uFocus: focus.at, uFocusTop: focus.top })
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize( vec3( position.x, position.y * .8 - .2, position.z ) + 1e-4 ) * .014;')
+    .replace('#include <project_vertex>', `#include <project_vertex>\n${WORLD}\nvAt = atWorld.xyz;`)
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; uniform vec4 uFocus; uniform float uFocusTop;').replace('#include <color_fragment>', `#include <color_fragment>${FOCUS}`)
 }
+rim.customProgramCacheKey = () => 'rim'
 
+/** Обводит звёздное здание или руину золотом. */
+export function gild(model: THREE.Object3D, on: boolean) {
+  const old: THREE.Object3D[] = [], bodies: THREE.Mesh[] = []
+  model.traverse((o) => { if (o.userData.rim) old.push(o); else if (o instanceof THREE.Mesh && (o.userData.own ?? o.material) instanceof THREE.MeshStandardMaterial) bodies.push(o) })
+  for (const o of old) o.removeFromParent()
+  if (on) for (const o of bodies) { const r = new THREE.Mesh(o.geometry, rim); r.userData.rim = true; o.add(r) }
+}
 /** Свои копии материалов у одной модели: дом чернеет, краснеет или гаснет, а остальные не меняются. */
 export interface Coat { body: THREE.MeshStandardMaterial[]; lamps: THREE.MeshBasicMaterial[] }
 export function coat(model: THREE.Object3D): Coat {
@@ -125,7 +120,7 @@ export function coat(model: THREE.Object3D): Coat {
   if (old) return old
   const made = new Map<THREE.Material, THREE.Material>(), out: Coat = { body: [], lamps: [] }
   model.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return
+    if (!(o instanceof THREE.Mesh) || o.userData.rim) return
     const own = o.material as THREE.Material
     o.userData.own ??= own
     let m = made.get(own)

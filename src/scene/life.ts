@@ -47,7 +47,7 @@ export class Birds {
 /** Над какими домами вьётся пар: дым и огонь уже есть в моделях, здесь только лёгкое продолжение. */
 const STEAM: Record<string, [string, number]> = {
   campfire: ['#cfc4b6', 0.13], potteryPit: ['#efe6d9', 0.13], foundry: ['#b9aea6', 0.13], oracle: ['#e4dcf2', 0.1], forge: ['#b3a9a2', 0.13], alchemist: ['#a5ea6a', 0.11],
-  factory: ['#f1ebe1', 0.16], blastFurnace: ['#a89e98', 0.17], brewery: ['#f1ebe1', 0.12], railStation: ['#f1ebe1', 0.12], atomPlant: ['#f6f4ee', 0.2],
+  factory: ['#f1ebe1', 0.16], blastFurnace: ['#a89e98', 0.17], brewery: ['#f1ebe1', 0.12], brickworks: ['#b3a49a', 0.15], shamanHut: ['#bfe0d2', 0.1], railStation: ['#f1ebe1', 0.12], atomPlant: ['#f6f4ee', 0.2],
 }
 
 export class Life {

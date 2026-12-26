@@ -10,5 +10,5 @@
 .mark.zero{color:#c9b8a4}
 .mark.side{font-size:max(18px,1.95rem);padding:.12em .1em}
 .mark.ruin{color:#ffd07a}
-.mark.triumph{color:#ffe9a6;font-size:max(30px,3.7rem);text-shadow:0 .05em 0 #6e3b0c,0 0 .35em #ffb238aa,0 0 .9em #2a1d14}
+.mark.triumph{color:#ffe9a6;font-size:max(24px,calc(3.7rem*var(--size,1)));text-shadow:0 .05em 0 #6e3b0c,0 0 .35em #ffb238aa,0 0 .9em #2a1d14}
 .hill-flash{position:fixed;inset:0;pointer-events:none;background:#fff8e6;opacity:0}

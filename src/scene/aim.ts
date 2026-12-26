@@ -4,7 +4,7 @@ import type { BuildingId, Forecast, Part, Side } from '../core/types.ts'
 import { arc, dispose, ray, shaft } from './fx.ts'
 import { LIFT } from './ground.ts'
 import { COLOR, type Hill } from './hill.ts'
-import { focus } from './matter.ts'
+import { focus, gild } from './matter.ts'
 import { ghost } from './models.ts'
 
 /** Число одной прибавки: сила, проценты славы или лишний раз. */
@@ -86,7 +86,7 @@ export class Aimer {
     place.ruins.forEach((r, i) => {
       const piece = h.pieces.get(r.uid)
       if (!piece) return
-      const on = own.has(i), tone = i === doomed ? COLOR.bad : i === chosen ? COLOR.gold : on ? COLOR.ruin : COLOR.idle, copy = ghost(piece.model.clone(), tone, i === doomed || i === chosen ? 0.8 : on ? (open ? 0.5 : 0.75) : open ? 0.12 : 0.3)
+      const on = own.has(i), tone = i === doomed ? COLOR.bad : i === chosen ? COLOR.gold : on ? COLOR.ruin : COLOR.idle, copy = ghost(this.bare(piece.model), tone, i === doomed || i === chosen ? 0.8 : on ? (open ? 0.5 : 0.75) : open ? 0.12 : 0.3)
       copy.traverse((o) => { if (o instanceof THREE.Mesh) { (o.material as THREE.MeshStandardMaterial).depthTest = false; (o.material as THREE.MeshStandardMaterial).fog = false; o.renderOrder = 12 } })
       copy.position.copy(piece.group.getWorldPosition(new THREE.Vector3())); copy.scale.copy(piece.group.scale); copy.rotation.copy(piece.group.rotation)
       this.put(copy, true)
@@ -125,6 +125,9 @@ export class Aimer {
       if (d) this.offs.push(h.marks.add(at, `${d > 0 ? '+' : '−'}${Math.abs(d).toLocaleString('ru')}`, here ? `big ${up}` : up, Infinity))
     }
   }
+
+  /** Копия модели без золотого контура: иначе подсветка легла бы дважды. */
+  private bare(model: THREE.Object3D): THREE.Object3D { const copy = model.clone(); gild(copy, false); return copy }
 
   private preview(id: BuildingId | undefined, plot: number, bad: boolean, y: number) {
     if (!id) return
