@@ -1,3 +1,4 @@
+import './sample.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { FIRST_RUN } from '../src/content/index.ts'

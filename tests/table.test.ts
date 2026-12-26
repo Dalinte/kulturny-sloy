@@ -1,3 +1,4 @@
+import './sample.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { core } from '../src/core/index.ts'
@@ -144,6 +145,15 @@ const STANDING: Row[] = [
   ['Треснувшее зеркало повторяет только верхнюю руину', { 8: ['campfire', 'mine', '^stoneCircle'] }, { power: 3 + 3 + 6 }, { finds: ['crackedMirror'] }],
   ['Набор святынь', { 8: ['^totem'] }, { percent: 160 }, { finds: ['stoneVenus', 'chalice', 'goldenMask'] }],
   ['Набор погребальных даров', { 8: ['^flintWorkshop'] }, { fortified: true }, { finds: ['ancestorSkull', 'graveBoat', 'blackShroud'] }],
+  // Счётчики второй волны на придуманных зданиях
+  ['Край считается дважды на углу', { 0: ['^testEdge'] }, { power: 21 }, {}, 0],
+  ['Край один посреди стороны', { 2: ['^testEdge'] }, { power: 11 }, {}, 2],
+  ['В середине холма края нет', { 8: ['^testEdge'] }, { power: 1 }],
+  ['Стены считаются по всему холму', { 8: ['^testWalls'] }, { power: 21 }, { walls: ['back', 'left'] }],
+  ['В поколение набега', { 8: ['^testRaid'] }, { times: 3 }, { generation: 3, raids: [{ generation: 3, sides: ['back'] }] }],
+  ['До набега', { 8: ['^testRaid'] }, { times: 1 }, { generation: 2, raids: [{ generation: 3, sides: ['back'] }] }],
+  ['Чистая земля даёт прибавку', { 8: ['^flintWorkshop'], 0: ['^testBare'] }, { percent: 150 }],
+  ['Над руиной земля не чистая', { 8: ['totem', '^flintWorkshop'], 0: ['^testBare'] }, { percent: 100 }],
   // Стены, станции, шахты, зола, чума
   ['Стена на углу считается дважды', { 0: ['^flintWorkshop'] }, { power: 7 }, { walls: ['back', 'left'] }, 0],
   ['Станции делают соседями', { 8: ['^totem!'], 23: ['^flintWorkshop!'] }, { power: 4 }],

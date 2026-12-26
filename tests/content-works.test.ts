@@ -9,12 +9,12 @@ import { town } from './town.ts'
 // Каждый эффект каждой строки обязан хоть где-то менять итог. Ищем такой город: выключаем эффект и сравниваем.
 
 type Row = { effects: readonly Effect[] }
-type Seat = (s: { plots: Plot[]; finds: string[]; epoch: number }, r: ReturnType<typeof makeRng>) => void
+type Seat = (s: { plots: Plot[]; finds: string[]; epoch: number; own: string }, r: ReturnType<typeof makeRng>) => void
 const HERE = 8, ids = BUILDINGS.map((b) => b.id), sample = town({ at: {} })
 const LONELY = 0.3
 
 function randomTown(seed: number, seat: Seat): GameState {
-  const r = makeRng(String(seed), 'город'), epoch = int(r, 1, 5) as Era, lonely = rand(r) < LONELY, common = pick(r, ['', 'faith', 'craft', 'trade', 'bone', 'stone', 'metal'])
+  const r = makeRng(String(seed), 'город'), epoch = int(r, 1, 5) as Era, lonely = rand(r) < LONELY, common = pick(r, ['', 'faith', 'craft', 'trade', 'food', 'war', 'lore', 'crown', 'bone', 'stone', 'metal'])
   const liked = BUILDINGS.filter((b) => !common || b.occupation === common || b.material === common).map((b) => b.id)
   let uid = 1
   const item = () => ({ uid: uid++, id: pick(r, rand(r) < 0.6 ? liked : ids), star: rand(r) < 0.4, grown: rand(r) < 0.5 ? 0 : int(r, 1, 25) })
@@ -22,16 +22,16 @@ function randomTown(seed: number, seat: Seat): GameState {
     terrain: null, ash: false, shaft: rand(r) < 0.1, ruins: Array.from({ length: p === HERE ? int(r, 0, 5) : int(r, 0, 2) }, item),
     building: rand(r) < (lonely ? 0.1 : 0.7) ? { ...item(), fortified: false, capsule: false, station: rand(r) < 0.1, cursed: false } : null,
   }))
-  const s = { plots, finds: FINDS.filter(() => rand(r) < 0.06).map((f) => f.id), epoch: epoch as number }
+  const s = { plots, finds: FINDS.filter(() => rand(r) < 0.06).map((f) => f.id), epoch: epoch as number, own: 'totem' }
   seat(s, r)
   return {
     ...sample, ...s, epoch: s.epoch as Era, epochs: 5, generation: pick(r, [3, 5, 8]), coins: int(r, 0, 60), nextUid: 1000, dug: int(r, 0, 6), labor: 1, goal: 0,
     doom: { id: pick(r, ['fire', 'eruption', 'flood', 'invasion', 'quake'] as const), crack: 1 }, raids: [{ generation: 5, sides: ['back', 'left'] }],
-    trays: [{ id: pick(r, liked), gift: null }, { id: 'barrow', gift: null }],
+    trays: [{ id: pick(r, liked), gift: null }, { id: 'barrow', gift: null }, { id: s.own, gift: null }], walls: rand(r) < 0.5 ? ['left'] : [],
   }
 }
-/** Всё, что может случиться дальше: конец поколения, постройка здесь и рядом, раскоп, лавка. */
-const PROBES: readonly Command[] = [{ type: 'endGeneration' }, { type: 'build', tray: 0, plot: HERE }, { type: 'build', tray: 1, plot: HERE }, { type: 'build', tray: 0, plot: 7 }, { type: 'dig', plot: HERE }, { type: 'refreshShop' }]
+/** Всё, что может случиться дальше: конец поколения, постройка здесь и рядом, улучшение, раскоп, обновление, лавка. */
+const PROBES: readonly Command[] = [{ type: 'endGeneration' }, { type: 'build', tray: 0, plot: HERE }, { type: 'build', tray: 1, plot: HERE }, { type: 'build', tray: 0, plot: 7 }, { type: 'build', tray: 2, plot: HERE }, { type: 'dig', plot: HERE }, { type: 'dig', plot: 14 }, { type: 'refresh' }, { type: 'refreshShop' }]
 const outcome = (s: GameState, c: Command) => { const { state } = core.apply(s, c); return JSON.stringify([core.city(state), state]) }
 
 function proves(row: Row, i: number, seat: Seat): boolean {
@@ -53,7 +53,7 @@ function proves(row: Row, i: number, seat: Seat): boolean {
   } finally { set(all) }
 }
 const rows: [string, Row, Seat][] = [
-  ...BUILDINGS.map((b): [string, Row, Seat] => [`здание ${b.name}`, b, (s, r) => { s.plots[HERE] = { ...s.plots[HERE]!, building: { uid: 900, id: b.id, star: false, grown: int(r, 0, 20), fortified: false, capsule: false, station: false, cursed: false } } }]),
+  ...BUILDINGS.map((b): [string, Row, Seat] => [`здание ${b.name}`, b, (s, r) => { s.own = b.id; s.plots[HERE] = { ...s.plots[HERE]!, building: { uid: 900, id: b.id, star: false, grown: int(r, 0, 20), fortified: false, capsule: false, station: false, cursed: false } } }]),
   ...BUILDINGS.map((b): [string, Row, Seat] => [`руина ${b.ruin.name}`, b.ruin, (s, r) => {
     const at = s.plots[HERE]!
     s.plots[HERE] = { ...at, building: b.ruin.effects.some((e) => e.on === 'dig') ? null : at.building, ruins: [...at.ruins, { uid: 900, id: b.id, star: false, grown: int(r, 0, 20) }] }

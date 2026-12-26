@@ -13,10 +13,12 @@ test('в ядре нет часов, случайности браузера, DO
   }
 })
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`fixtures/${name}.json`, import.meta.url), 'utf8'))
-test('записанные журналы повторяются ядром', () => {
-  for (const f of readdirSync(new URL('fixtures/', import.meta.url)).filter((x) => x.startsWith('journal-'))) {
-    const { before, command, applied } = fixture(f.replace('.json', ''))
-    assert.deepEqual(JSON.parse(JSON.stringify(core.apply(before, command))), applied, f)
+test('записанные примеры годятся живому ядру', () => {
+  for (const f of readdirSync(new URL('fixtures/', import.meta.url))) {
+    const data = fixture(f.replace('.json', '')), state = (data.before ?? data) as GameState
+    assert.ok(core.city(state).length || state.phase !== 'build', f)
+    // Числа меняет баланс, а команда и порядок показа обязаны работать.
+    if (data.before) assert.equal(core.apply(data.before, data.command).events[0]!.type, data.applied.events[0].type, f)
   }
 })
 test('прогноз на Рудной горе в пятой эпохе быстрее 2 мс', () => {

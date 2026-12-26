@@ -1,3 +1,4 @@
+import './sample.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { core } from '../src/core/index.ts'
@@ -93,6 +94,11 @@ test('амфоры платят за возраст, гробница даёт �
   assert.equal(s.choice!.more, 2)
   const t = run(s, { type: 'takeFind', index: 0 })
   assert.deepEqual([t.choice!.options.length, t.choice!.from, t.choice!.more], [2, 'effect', 0])
+})
+test('здания города откликаются на любой раскоп, повторов от этого нет', () => {
+  const s = town({ at: { 8: ['totem', 'totem'], 0: ['^testDigger'], 1: ['totem', '^testDigger*'] }, epoch: 2 }), { state, events } = core.apply(s, { type: 'dig', plot: 8 })
+  assert.deepEqual([state.plots[0]!.building!.grown, state.plots[1]!.building!.grown], [4, 8])
+  assert.equal(events.filter((e) => e.type === 'grew').length, 2)
 })
 test('находки кончились: раскоп даёт 3 монеты', () => {
   const s = run(town({ at: { 8: ['totem'] }, epoch: 2, config: { finds: [] } }), { type: 'dig', plot: 8 })

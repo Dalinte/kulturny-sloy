@@ -1,18 +1,18 @@
 import assert from 'node:assert/strict'
-import { DOOMS, EXHIBITS, FINDS, HILLS } from '../src/content/index.ts'
+import { DOOMS, EXHIBITS, FINDS, HILLS, TRADITIONS } from '../src/content/index.ts'
 import { core } from '../src/core/index.ts'
 import { int, makeRng, pick, rand, type RngState } from '../src/core/rng.ts'
 import type { Applied, Command, GameState, RunConfig, Side } from '../src/core/types.ts'
 
 // Случайные законные забеги: ход выбирает не бот, а кубик, поэтому встречаются и нелепые города.
 
-const TRADITIONS = ['priests', 'smiths', 'merchants', 'undertakers'] as const
+const OPEN = TRADITIONS.map((t) => t.id)
 const freeze = <T>(x: T): T => { if (x && typeof x === 'object' && !Object.isFrozen(x)) { Object.freeze(x); Object.values(x).forEach(freeze) } return x }
 
 function config(seed: string, r: RngState): RunConfig {
-  const a = int(r, 0, 3), b = (a + int(r, 1, 3)) % 4
+  const a = int(r, 0, OPEN.length - 1), b = (a + int(r, 1, OPEN.length - 1)) % OPEN.length
   return {
-    seed, hill: pick(r, HILLS).id, step: int(r, 0, 5), traditions: [TRADITIONS[a]!, TRADITIONS[b]!], features: ['gifts', 'shop', 'omens', 'restore', 'projects', 'capsule'].filter(() => rand(r) < 0.85) as RunConfig['features'],
+    seed, hill: pick(r, HILLS).id, step: int(r, 0, 5), traditions: [OPEN[a]!, OPEN[b]!], features: ['gifts', 'shop', 'omens', 'restore', 'projects', 'capsule'].filter(() => rand(r) < 0.85) as RunConfig['features'],
     dooms: DOOMS.map((d) => d.id), finds: FINDS.map((f) => f.id), exhibits: EXHIBITS.filter((x) => x.effects && rand(r) < 0.5).map((x) => x.id),
     // Цель в один процент: до последней эпохи доходит почти каждый забег.
     script: { goal: 1, dooms: [], offers: [] },
