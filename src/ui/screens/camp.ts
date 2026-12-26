@@ -1,4 +1,4 @@
-import { EXHIBITS, HILLS, STEPS, TRADITIONS, describe } from '../../content/index.ts'
+import { HILLS, STEPS, TRADITIONS, describe } from '../../content/index.ts'
 import type { TraditionId } from '../../core/types.ts'
 import { icon, pic } from '../art.ts'
 import { h, num, plural } from '../dom.ts'
@@ -63,4 +63,3 @@ export function campScreen(desk: Desk): Sheet {
   draw()
   return { el, closable: true }
 }
-export const nothingToChoose = (exhibits: readonly string[]) => !EXHIBITS.some((x) => (x.opens?.hill || x.opens?.tradition) && exhibits.includes(x.id))

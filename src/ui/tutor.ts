@@ -1,12 +1,15 @@
-import type { Game, HillView } from '../app/contract.ts'
+import type { Game, HillView, Tool } from '../app/contract.ts'
 import { onSettings, set, settings } from '../app/settings.ts'
 import { EXHIBITS, GUIDE } from '../content/index.ts'
 import type { GameState, Side } from '../core/types.ts'
 import { Guide } from './guide.ts'
+import { art } from './art.ts'
 import { building } from './info.ts'
 import type { Place } from './tip.ts'
 
 // Обучение: тексты и порядок лежат в src/content/tutorial.ts. Здесь сказано, когда повод наступил и у какого предмета стоять.
+/** С каким лицом смотритель это говорит. */
+const MOOD: Record<string, string> = { pick: 'smile', star: 'glad', legend: 'glad', museum: 'glad', gifts: 'glad', finale: 'smile', doom: 'calm' }
 interface Cue { on: (s: GameState) => boolean; at: (s: GameState) => Place | null }
 
 export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; covered: () => boolean }) {
@@ -30,6 +33,9 @@ export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; 
     if (hand?.kind !== 'tray') return undefined
     return free(s).filter((i) => s.plots[i]!.ruins.length).map((i) => ({ i, f: game.core.forecast(s, { type: 'build', tray: hand.tray, plot: i }) })).filter((x) => x.f.parts.some((p) => p.from.at === 'ruin')).sort((a, b) => b.f.after - a.f.after)[0]?.i
   }
+  const holds = (tool: Tool) => game.hand?.kind === 'tool' && game.hand.tool === tool
+  /** Участок с таким же зданием, как в руке. */
+  const same = (s: GameState) => { const h = game.hand, id = h?.kind === 'tray' ? s.trays[h.tray]?.id : undefined; return id ? s.plots.findIndex((p) => p.building?.id === id && !p.building.star) : -1 }
   const wood = (s: GameState) => s.plots.findIndex((p) => p.building && !p.building.fortified && building(p.building.id).material === 'wood')
   const raidSide = (s: GameState): Side | undefined => s.raids.find((r) => r.generation >= s.generation)?.sides.find((x) => !s.walls.includes(x))
   const shop = (s: GameState) => s.config.features.includes('shop')
@@ -41,13 +47,13 @@ export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; 
     beside: { on: (s) => s.epoch === 1 && s.generation >= 2 && !s.built, at: (s) => { const home = s.plots.findIndex((p) => p.building); return plot(near(s, home).find((i) => !s.plots[i]!.building)) } },
     goal: { on: (s) => s.epoch === 1 && s.generation >= 3, at: () => box('.plaque') },
     labor: { on: (s) => s.epoch === 1 && s.generation >= 4 && s.labor > 0, at: () => box('.belt-pockets') },
-    star: { on: (s) => !s.built && !!root.querySelector('.tray.twin'), at: () => box('.tray.twin') },
+    star: { on: (s) => !s.built && !!root.querySelector('.tray.twin'), at: (s) => plot(same(s)) ?? box('.tray.twin') },
     doom: { on: (s) => s.epoch === 1 && left(s) === 1 && s.doom.id === 'eruption', at: () => box('.doom') },
     layers: { on: (s) => s.epoch === 2 && !game.layersOpen, at: () => box('.core-open') },
     core: { on: (s) => s.epoch === 2 && !game.layersOpen && s.plots.some((p) => p.ruins.length), at: () => box('.core-tube') },
     above: { on: (s) => s.epoch === 2 && helped(s) !== undefined, at: (s) => plot(helped(s)) },
-    dig: { on: (s) => s.epoch === 2 && s.generation >= 3 && s.labor > 0 && s.plots.some((p) => !p.building && p.ruins.length), at: () => box('[data-deed="dig"]') },
-    fortify: { on: (s) => s.epoch === 2 && left(s) <= 1 && s.doom.id === 'fire' && s.labor > 0 && wood(s) >= 0, at: () => box('[data-deed="fortify"]') },
+    dig: { on: (s) => s.epoch === 2 && s.generation >= 3 && s.labor > 0 && s.plots.some((p) => !p.building && p.ruins.length), at: (s) => (holds('dig') ? plot(s.plots.findIndex((p) => !p.building && p.ruins.length)) : box('[data-deed="dig"]')) },
+    fortify: { on: (s) => s.epoch === 2 && left(s) <= 1 && s.doom.id === 'fire' && s.labor > 0 && wood(s) >= 0, at: (s) => (holds('fortify') ? plot(wood(s)) : box('[data-deed="fortify"]')) },
     legend: { on: (s) => Object.values(s.legends).some((l) => l.length), at: (s) => plot(Number(Object.entries(s.legends).find(([, l]) => l.length)?.[0] ?? -1)) },
     wall: { on: (s) => s.epoch === 3 && s.labor > 0 && !!raidSide(s), at: (s) => hill.place({ at: 'side', side: raidSide(s)! }) ?? box('[data-deed="wall"]') },
     finale: { on: (s) => s.epoch === s.epochs && s.epoch > 1 && left(s) === 1, at: () => box('.doom') },
@@ -72,7 +78,7 @@ export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; 
     if (guide.active) { if (!settings.hints || !due(guide.active)) guide.drop(); else return }
     if (!settings.hints) return
     const step = GUIDE.find((g) => !guide.has(g.id) && due(g.id))
-    if (step) guide.add({ id: step.id, text: step.text, until: step.until, at: () => where(step.id) })
+    if (step) guide.add({ id: step.id, text: step.text, until: step.until, at: () => where(step.id), face: art(`keeper/${MOOD[step.id] ?? 'talk'}`) })
   }
   game.on('did', (action) => { guide.did(action); setTimeout(look, 320) })
   game.on('change', look)

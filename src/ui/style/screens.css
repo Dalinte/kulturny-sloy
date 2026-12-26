@@ -105,3 +105,4 @@ button.niche:hover:not(:disabled) .find-pic img{scale:1.08}button.niche:hover:no
 .tickets-total{display:flex;justify-content:space-between;align-items:center;margin-top:.45rem;padding-top:.35rem;border-top:.1rem solid #b98a3d;font:400 var(--fs-m)/1 var(--title)}.tickets-total b{display:inline-flex;align-items:center;gap:.3rem;font-size:max(26px,2.8rem)}.tickets-total .ic{width:3rem;height:3rem}
 .result-go{display:grid;gap:.6rem}.plate.big{min-height:4.4rem;font-size:max(18px,1.9rem)}
 .instant{opacity:1;transition:none}
+.result-face{position:absolute;left:-5.4rem;top:50%;width:9.4rem;height:9.4rem;margin-top:-4.7rem;filter:drop-shadow(0 .4rem .5rem #000a)}

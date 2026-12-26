@@ -1,0 +1,3 @@
+/* Бумага без люверса: подсказки, записки, бирки. */
+.tip,.hint,.ask,.notice,.aim,.core-legends{border-image:url(/ui/desk/paper.webp) 36 fill/.72rem stretch;background:linear-gradient(#f6dda9,#f6dda9) center/calc(100% - 1rem) calc(100% - 1rem) no-repeat;box-shadow:none;border-radius:0}
+.tip{filter:drop-shadow(0 .45rem .7rem #0009)}.hint{filter:drop-shadow(0 .6rem 1rem #000b)}.ask,.notice{filter:drop-shadow(0 .45rem .7rem #0009)}.aim,.core-legends{filter:drop-shadow(0 .25rem .35rem #0009)}

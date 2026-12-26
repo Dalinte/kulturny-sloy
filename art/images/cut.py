@@ -145,13 +145,14 @@ def banners():
 EXHIBITS = 'hillKnoll hillRiver hillOre hallMerchants hallUndertakers doomFlood doomQuake doomInvasion doomPlague doomMeteor fundRelics fundTools fundTreasury fundGraves fundNotes fundCurios restorer projects patron soothsayer magnifier storeroom timeCapsule porters'.split()
 def exhibits_1(): sheet('exhibits-1', 4, 3, EXHIBITS[:12], 'exhibits', 340)
 def exhibits_2(): sheet('exhibits-2', 4, 3, EXHIBITS[12:], 'exhibits', 340)
+def keeper(): sheet('keeper', 2, 2, 'smile talk glad calm'.split(), 'keeper', 260, 0.98)
 def crate(): save(trim(clean(load('crate')), 0), 'screens/crate')
 def cover():
     shot = Image.open(f'{SRC}/../../.shots/cover.png').convert('RGB'); shot.crop((0, 22, 1200, 652)).save(f'{OUT}/cover.jpg', quality=88)
 def victory(): save(clean(load('victory')), 'screens/victory')
 def back(name): return lambda: save(load(name).convert('RGB'), f'screens/{name}', 82)
 
-STEPS = {f.__name__.replace('_', '-'): f for f in (core, wheel, plaque, case, tray, label, desk, title, plates, icons_tools, icons_tags, props, strata, finds_1, finds_2, seals, dooms, banners, exhibits_1, exhibits_2, crate, victory)}
+STEPS = {f.__name__.replace('_', '-'): f for f in (core, wheel, plaque, case, tray, label, desk, title, plates, icons_tools, icons_tags, props, strata, finds_1, finds_2, seals, dooms, banners, exhibits_1, exhibits_2, keeper, crate, victory)}
 STEPS['cover'] = cover
 STEPS.update({n: back(n) for n in ('omens', 'shop', 'museum', 'camp', 'catalog')})
 for name in (sys.argv[1:] or [n for n in STEPS if os.path.exists(f'{SRC}/{n}.png')]):

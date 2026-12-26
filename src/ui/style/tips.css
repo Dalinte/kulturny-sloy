@@ -33,3 +33,4 @@
 .hint-ok{display:inline-flex;margin:0;padding:.42rem 1.2rem .5rem;font:400 max(15px,1.4rem)/1 var(--title);color:#2c1a06;background:linear-gradient(170deg,#f6dc9b,#cf9f4c 45%,#b07f34);border-radius:.35rem;box-shadow:0 .2rem .3rem #0006,inset 0 0 0 .12rem #7a5219}
 .hint-ok:hover{background:linear-gradient(170deg,#ffe9b2,#dfb05c 45%,#bd8b3d)}
 .spot{z-index:100}
+.hint:has(.hint-face){padding-left:4.5rem;max-width:29rem}.hint-face{position:absolute;left:-2.6rem;top:50%;width:6.4rem;height:6.4rem;margin-top:-3.2rem;filter:drop-shadow(0 .3rem .3rem #0008)}

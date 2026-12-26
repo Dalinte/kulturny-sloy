@@ -43,7 +43,8 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
     if (!view || !game.playing) view = viewOf(game, s)
     el.classList.toggle('playing', game.playing)
     el.classList.toggle('layers-open', game.layersOpen)
-    el.classList.toggle('holding', !!game.hand)
+    // Между эпохами холм открыт только ради реставрации: лотки и пояс не нужны.
+    el.classList.toggle('aside', s.phase !== 'build' && !game.playing)
     for (const t of things) t.draw(ctx)
     undo.toggleAttribute('disabled', !game.canUndo)
     if (game.playing && !playingWas) { confirm.close(); stopLook() }

@@ -1,5 +1,5 @@
 import type { RunResult } from '../../app/contract.ts'
-import { HILLS, LEGENDS } from '../../content/index.ts'
+import { LEGENDS } from '../../content/index.ts'
 import type { EpochRecord, Era } from '../../core/types.ts'
 import { icon, pic, thumb } from '../art.ts'
 import { h, num, plural } from '../dom.ts'
@@ -25,7 +25,7 @@ export function resultScreen(desk: Desk, result: RunResult, best: Best | null): 
   const legends = s.stats.legends.length, b = best && s.stats.bestScore <= best.glory ? building(best.id) : null
   const el = h('div', { class: `result ${won ? 'won' : 'lost'}` },
     h('div', { class: 'result-light' }), h('div', { class: 'result-frame' }),
-    h('header', { class: 'result-head slab' }, h('h1', null, title), h('p', null, text)),
+    h('header', { class: 'result-head slab' }, pic(`keeper/${won ? 'glad' : 'calm'}`, 'result-face'), h('h1', null, title), h('p', null, text)),
     h('div', { class: 'city-tags' }, tags),
     result.opened.length > 0 && h('aside', { class: 'opened sheet' }, h('h2', null, 'Теперь в игре есть'), h('ul', null, result.opened.map((x) => h('li', null, x)))),
     h('footer', { class: 'result-foot' },
@@ -58,4 +58,3 @@ export function resultScreen(desk: Desk, result: RunResult, best: Best | null): 
     onClose: () => { cancelAnimationFrame(frame); document.documentElement.classList.remove('ended'); game.openLayers(false) },
   }
 }
-export const hillName = (id: string) => HILLS.find((x) => x.id === id)!.name

@@ -1,7 +1,7 @@
 import { BUILDINGS, DOOMS, ERAS, FINDS, LEGENDS, TERMS, TERRAIN, describe } from '../../content/index.ts'
 import { icon, pic, thumb } from '../art.ts'
 import { h } from '../dom.ts'
-import { RARITY, building, doom, doomSigns, find, findSet, findText, legendText, lives, tags } from '../info.ts'
+import { RARITY, doom, doomSigns, find, findSet, findText, legendText, lives, tags } from '../info.ts'
 import { rich } from '../tip.ts'
 import { plate, stage, type Desk, type Sheet } from './sheet.ts'
 
@@ -57,4 +57,3 @@ export function catalogScreen(desk: Desk): Sheet {
   draw()
   return { el, closable: true }
 }
-export { building }

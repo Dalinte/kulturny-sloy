@@ -2,7 +2,7 @@ import { DIG_EMPTY_COINS } from '../../content/index.ts'
 import type { FindId } from '../../core/types.ts'
 import { pic } from '../art.ts'
 import { h, plural } from '../dom.ts'
-import { building, find } from '../info.ts'
+import { find } from '../info.ts'
 import { sellText } from '../hud/showcase.ts'
 import { byNumber, findCard, plate, type Desk, type Sheet } from './sheet.ts'
 
@@ -34,4 +34,3 @@ export function findScreen(desk: Desk): Sheet {
   byNumber(el, '.find-item')
   return { el, closable: false, done: () => game.state?.choice !== choice && !game.playing }
 }
-export { building }

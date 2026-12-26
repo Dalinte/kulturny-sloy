@@ -8,15 +8,17 @@ import { keyed, type Ctx, type Thing } from './ctx.ts'
 /** Расчёт здания строками: что прибавило силу, что проценты и сколько вышло. */
 export function sums(b: Breakdown, c: Ctx, parts: readonly Part[] = b.parts) {
   const line = (name: string, value: string, cls = '') => h('div', { class: `sum ${cls}` }, h('span', null, name), h('b', { class: 'num' }, value))
-  const merged = new Map<string, Part & { name: string; count: number }>()
+  // Одинаковые источники складываем: «Стена ×2» это две стены, а два действия одной руины идут одной строкой.
+  const merged = new Map<string, { name: string; verb: Part['verb']; n: number; from: Set<string> }>()
   for (const p of parts) {
-    const name = refName(p.from, c.state.plots, c.state.finds), key = `${name}/${p.verb}/${p.n}`, old = merged.get(key)
-    if (old) old.count++
-    else merged.set(key, { ...p, name, count: 1 })
+    const name = refName(p.from, c.state.plots, c.state.finds), key = `${name}/${p.verb}`, row = merged.get(key) ?? { name, verb: p.verb, n: 0, from: new Set<string>() }
+    row.n += p.n
+    row.from.add(JSON.stringify(p.from))
+    merged.set(key, row)
   }
   return h('div', { class: 'sums' },
     line('Сила с таблички', String(b.base)), b.grown > 0 && line('Рост', `+${b.grown}`),
-    [...merged.values()].map((p) => line(p.count > 1 ? `${p.name}, ${p.count}` : p.name, partText({ verb: p.verb, n: p.n * p.count }), p.verb)),
+    [...merged.values()].map((p) => line(p.from.size > 1 ? `${p.name} ×${p.from.size}` : p.name, partText(p), p.verb)),
     line('Приносит славы', `${b.power} × ${b.percent}%${b.times > 1 ? ` × ${b.times}` : ''} = ${b.glory}`, 'total'))
 }
 

@@ -41,6 +41,7 @@ export function shopScreen(desk: Desk): Sheet {
     }
     return btn
   }
+  let had: readonly string[] | null = null
   function draw() {
     const s = game.state
     if (!s?.shop) return
@@ -53,13 +54,14 @@ export function shopScreen(desk: Desk): Sheet {
     const again = plate('leather', 'Обновить товар', () => void game.send({ type: 'refreshShop' }), { icon: 'refresh', cls: 'again' })
     again.append(h('span', { class: 'price num' }, String(s.shop.refreshPrice), icon('coin')))
     again.toggleAttribute('disabled', !!game.core.check(s, { type: 'refreshShop' }))
-    const slots = Math.max(0, s.epoch + game.core.rule(s, 'slots'))
+    const slots = Math.max(0, s.epoch + game.core.rule(s, 'slots')), before = had
+    had = s.finds
     counter.replaceChildren(
       h('div', { class: 'counter-purse' }, icon('purse'), h('b', { class: 'num' }, num(s.coins)), h('span', null, plural(s.coins, 'монета', 'монеты', 'монет'))),
       h('div', { class: 'own' }, h('span', { class: 'own-word' }, 'Твоя витрина'), h('div', { class: 'own-row' }, Array.from({ length: Math.max(slots, s.finds.length) }, (_, i) => {
         const id = s.finds[i]
         if (!id) return h('span', { class: 'case-cell' })
-        const c = h('button', { class: `case-cell full ${find(id).rarity}`, onclick: (e: Event) => desk.confirm(`Продать находку «${find(id).name}» за ${sellText(id)}?`, 'Продать', () => void game.send({ type: 'sellFind', slot: i }), e.currentTarget as HTMLElement) }, pic(`finds/${id}`))
+        const c = h('button', { class: `case-cell full ${find(id).rarity}${before && !before.includes(id) ? ' fresh' : ''}`, onclick: (e: Event) => desk.confirm(`Продать находку «${find(id).name}» за ${sellText(id)}?`, 'Продать', () => void game.send({ type: 'sellFind', slot: i }), e.currentTarget as HTMLElement) }, pic(`finds/${id}`))
         tip(c, () => findTip(id, { owned: s.finds, foot: `Нажми, чтобы продать за ${sellText(id)}.` }))
         return c
       }))),

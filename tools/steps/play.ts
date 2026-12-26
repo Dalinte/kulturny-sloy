@@ -55,7 +55,7 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
     await get('window.game.leave()'); await openProfile(page, 14, 9); await page.getByRole('button', { name: /^Музей/ }).click(); await wait(500)
     await page.locator('[data-exhibit="restorer"]').click(); await wait(80); await page.locator('.ask .enamel').click(); await wait(1000); await shot('play-buy'); await wait(1300); await shot('play-bought')
     await ok('экспонат куплен', `window.game.profile.exhibits.includes('restorer') && window.game.profile.tickets === 9`)
-    await page.keyboard.press('Escape'); await wait(350); await page.getByRole('button', { name: 'Новый забег' }).click(); await wait(400); await page.getByRole('button', { name: 'Начать раскопки' }).click(); await idle(); await ok('забег со сборов начался', `window.game.state?.config.hill === 'ore'`)
+    await page.keyboard.press('Escape'); await wait(350); await page.getByRole('button', { name: 'Новый забег' }).click(); await wait(200); if (await page.locator('.ask').count()) await page.locator('.ask .enamel').click(); await wait(400); await page.getByRole('button', { name: 'Начать раскопки' }).click(); await idle(); await ok('забег со сборов начался', `window.game.state?.config.hill === 'ore'`)
   })
   console.log(bad ? `Ошибок: ${bad}` : 'Всё работает')
 }
