@@ -167,6 +167,7 @@ export class Hill implements HillView {
     this.build(state)
     this.tint(0)
     this.aimCamera(true)
+    this.stage.refresh()
     this.stage.invalidate()
   }
 
