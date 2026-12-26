@@ -14,10 +14,10 @@ from mathutils import Matrix, Vector
 SOIL = {1: '#5b4437', 2: '#d8c29a', 3: '#77785c', 4: '#8a4a31', 5: '#a8b3b6'}
 PALETTE = {
     'wood': '#a56c3d', 'woodDark': '#6d4428', 'stone': '#c2baa9', 'stoneDark': '#8f8879', 'metal': '#8e9ba3', 'iron': '#59636b', 'dark': '#2b2320',
-    'gold': '#f0bd3c', 'brass': '#d99c45', 'copper': '#d4743f', 'bone': '#efe4cb', 'clay': '#c96d47', 'leaf': '#86a64c', 'leafDark': '#5a7a38', 'grass': '#7f9b4a',
+    'gold': '#f0bd3c', 'brass': '#d99c45', 'copper': '#d4743f', 'bone': '#efe4cb', 'clay': '#c06c49', 'leaf': '#86a64c', 'leafDark': '#5a7a38', 'grass': '#7f9b4a',
     'glow': '#ffc766', 'fire': '#ff7a1f', 'fireHot': '#ffd152', 'water': '#5aa9c4', 'smoke': '#d9d3ca', 'cloth': '#f0e4c8',
     'hide': '#c08a55', 'hideDark': '#8b5a37', 'boulder': '#a59b8b', 'boulderDark': '#7c7266', 'ochre': '#b8482a', 'thatch': '#d3ab5e', 'flint': '#5d646b',
-    'marble': '#f6eddb', 'marbleDark': '#ddd0b7', 'tile': '#c25a38', 'tileDark': '#93432b', 'plaster2': '#ecd3a0', 'sand': '#e6cb92', 'azure': '#3b86a8', 'terra': '#c4603c',
+    'marble': '#f6eddb', 'marbleDark': '#ddd0b7', 'tile': '#b9583a', 'tileDark': '#8d422c', 'plaster2': '#ecd3a0', 'sand': '#e6cb92', 'azure': '#3b86a8', 'terra': '#c4603c',
     'plaster': '#efe2c6', 'timber': '#5f3d28', 'castle': '#b5b0a0', 'castleDark': '#8d8a7e', 'bordeaux': '#9c2f3f', 'slate': '#53657f', 'slateDark': '#3f4e63', 'banner': '#c8323a',
     'brick': '#a54c36', 'brickDark': '#773626', 'roof4': '#56606c', 'cream': '#ead9b8', 'green4': '#3f6b5c', 'glass4': '#a9d8d2', 'lilac': '#b57be8',
     'concrete': '#d8dcd8', 'concreteDark': '#a3adb0', 'white': '#f7f7f2', 'teal': '#2fa39b', 'glass5': '#7fd0d6', 'glassDark': '#3a7f92', 'red': '#de4632', 'yellow': '#f5b52e', 'steel': '#aebbc2', 'ice': '#8fe3ff',
@@ -27,7 +27,7 @@ ERA, NAMES = 0, []
 
 def begin(era):
     global ERA
-    ERA = era; NAMES.clear(); K.start(palette={**PALETTE, 'soil': SOIL.get(era, '#77785c')}, seed=era)
+    ERA = era; NAMES.clear(); K.start(palette={**PALETTE, 'soil': SOIL.get(era, '#77785c')}, seed=era, metal=(.55, .34))
 
 
 def building(name, **opts):
@@ -38,7 +38,7 @@ def building(name, **opts):
             with K.model(name, cell=cell) as m: fn(m)
             if K.triangles(K.MODELS[-1]) <= 1500 or cell == .6: break
             K.drop(K.MODELS[-1])
-        K.ruin(name, name + '_ruin', dust=SOIL[ERA], **opts); NAMES.append(name); return fn
+        K.ruin(name, name + '_ruin', dust=SOIL[ERA], **{'limit': 690, **opts}); NAMES.append(name); return fn
     return run
 
 

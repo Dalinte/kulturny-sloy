@@ -122,8 +122,8 @@ class Model:
         v = [(-x, -y, 0), (x, -y, 0), (x, y, 0), (-x, y, 0), (-x * t[0], -y * t[1], z), (x * t[0], -y * t[1], z), (x * t[0], y * t[1], z), (-x * t[0], y * t[1], z)]
         return self.poly(paint, v, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], at, rot, bevel, **k)
 
-    def lathe(self, paint, profile, sides=12, at=(0, 0, 0), rot=0, turn=0, **k):
-        """Тело вращения: profile это список (радиус, высота) снизу вверх."""
+    def lathe(self, paint, profile, sides=12, at=(0, 0, 0), rot=0, turn=0, open=False, **k):
+        """Тело вращения: profile это список (радиус, высота) снизу вверх. open=True: без крышек, для колец и чаш."""
         v, f, rows = [], [], []
         for r, z in profile:
             if r < 1e-5: rows.append([len(v)]); v.append((0, 0, z))
@@ -137,8 +137,8 @@ class Model:
                 if len(a) == 1: f.append((a[0], b[j], b[i]))
                 elif len(b) == 1: f.append((a[i], a[j], b[0]))
                 else: f.append((a[i], a[j], b[j], b[i]))
-        if len(rows[0]) > 1: f.append(tuple(reversed(rows[0])))
-        if len(rows[-1]) > 1: f.append(tuple(rows[-1]))
+        if len(rows[0]) > 1 and not open: f.append(tuple(reversed(rows[0])))
+        if len(rows[-1]) > 1 and not open: f.append(tuple(rows[-1]))
         return self.poly(paint, v, f, at, rot, **k)
 
     def cyl(self, paint, r, height, at=(0, 0, 0), sides=12, top=None, bevel=0, **k):
@@ -391,7 +391,7 @@ def _ruin(source, name, height=.24, seed=0, dust='#9a8a70', amount=.34, rubble=6
         info.append((sum(f.calc_area() for f in isle), min(zs), sum(len(f.verts) - 2 for f in isle), isle))
     big = []
     for area, low, tris, isle in sorted(info, key=lambda t: -t[0]):
-        if low > height * 1.1 or tris > left: dead += isle; continue
+        if low > height * 1.1 or (tris > left and big): dead += isle; continue
         left -= tris; big.append((area, [f.index for f in isle]))
     dead = {f.index for f in dead}; mesh = bpy.data.meshes.new('body'); body.to_mesh(mesh); body.free()
     tones = []
