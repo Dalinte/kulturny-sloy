@@ -75,16 +75,31 @@ function wav(name: string, pcm: Buffer) {
 interface Lab { audioLab: { render(t: Take): Promise<string>; live(): { ctx: AudioContext } | null } }
 
 async function live(page: Page) {
-  const state = () => page.evaluate(() => (window as unknown as Lab).audioLab.live()?.ctx.state ?? 'нет звука')
-  const say = async (what: string) => console.log(what.padEnd(46), await state())
+  // Сигнал снимаем после ползунков, до ограничителя: за полсекунды самая громкая точка каждой шины.
+  const say = async (what: string) => console.log(what.padEnd(34), await page.evaluate(async () => {
+    const x = (window as unknown as Lab).audioLab.live() as unknown as { ctx: AudioContext; s: { level: Record<'music' | 'sfx', GainNode> } } | null
+    if (!x) return 'звука нет'
+    const read = (['music', 'sfx'] as const).map((k) => { const a = x.ctx.createAnalyser(); a.fftSize = 8192; x.s.level[k].connect(a); return { k, a, top: 0 } }), d = new Float32Array(8192)
+    for (let i = 0; i < 6; i++) { await new Promise((ok) => setTimeout(ok, 90)); if (x.ctx.state === 'running') for (const r of read) { r.a.getFloatTimeDomainData(d); for (const v of d) r.top = Math.max(r.top, Math.abs(v)) } }
+    for (const r of read) x.s.level[r.k].disconnect(r.a)
+    return `${x.ctx.state}  ${read.map((r) => `${r.k} ${r.top.toFixed(3)}`).join('  ')}`
+  }))
+  const wait = (ms: number) => page.waitForTimeout(ms), journal = (n: string) => page.evaluate((name) => { void window.playJournal(name) }, n)
+  const hidden = (on: boolean) => page.evaluate((v) => { Object.defineProperty(document, 'hidden', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')) }, on)
   await say('до первого нажатия')
-  await page.keyboard.press('Escape'); await say('после Escape')
-  await page.mouse.click(5, 5); await page.waitForTimeout(300); await say('после щелчка')
-  for (const name of ['generation', 'raid', 'doom-fire']) { await page.evaluate((n) => { void window.playJournal(n) }, name); await page.waitForTimeout(1500); if (name === 'raid') await page.evaluate(() => window.game.skip()); await say(`журнал ${name}`) }
-  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')) }); await page.waitForTimeout(200); await say('вкладка скрыта')
-  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')) }); await page.waitForTimeout(200); await say('вкладка открыта')
-  await page.evaluate(() => { window.game.skip(); window.game.leave() }); await page.waitForTimeout(500); await say('музей')
-  for (const b of (await page.locator('button:visible').all()).slice(0, 4)) await b.hover({ timeout: 1500 }).catch(() => {})
+  await page.mouse.click(5, 5); await wait(1500); await say('музыка после щелчка')
+  await journal('generation'); await wait(1300); await say('счёт')
+  await page.waitForFunction('!window.game.playing'); await journal('doom-fire'); await wait(4300); await say('пожар, музыка молчит')
+  await page.evaluate(() => window.game.skip()); await wait(400); await say('пропуск: нота, потом музыка')
+  await hidden(true); await wait(200); await say('вкладка скрыта'); await hidden(false)
+  await page.evaluate(() => { window.game.skip(); window.game.leave() }); await wait(3500); await say('музей')
+  const b = page.locator('button:visible').first()
+  await b.hover({ timeout: 1500 }).catch(() => {}); await say('наведение или тишина')
+  await page.getByRole('button', { name: /Настройки/ }).first().click({ timeout: 2000 }); await wait(500)
+  const sliders = page.locator('input[type=range]'), n = await sliders.count()
+  console.log('ползунков на экране:', n)
+  for (let i = 0; i < n; i++) await sliders.nth(i).fill('0')
+  if (n) { await wait(500); await say('ползунки на нуле') }
 }
 
 export default async (page: Page) => {
