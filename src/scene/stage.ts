@@ -31,6 +31,10 @@ export class Stage {
   private slowDebt = 0
   private dirty = true
   private last = 0
+  /** Доля полного размера кадра и сглаженная длина кадра в движении. */
+  private sharp = 1
+  private load = 0
+  private rest = 2
   time = 0
   /** Своя отрисовка кадра вместо обычной: землетрясение рисует холм двумя половинами. */
   draw: ((r: THREE.WebGLRenderer) => void) | null = null
@@ -111,7 +115,7 @@ export class Stage {
 
   private resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.maxPixelRatio))
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.maxPixelRatio) * this.sharp)
     this.renderer.setSize(w, h, false)
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
@@ -119,11 +123,23 @@ export class Stage {
     this.invalidate()
   }
 
+  /** Держит шестьдесят кадров: если видеокарта не успевает за движением, кадр рисуется чуть мельче. В сборке для снимков выключено. */
+  private pace(real: number) {
+    if (import.meta.env.MODE === 'work' || !this.tasks.size || real > 0.1) return
+    this.load += (real - this.load) * 0.06
+    this.rest -= real
+    if (this.rest > 0 || this.load < 0.0205 || this.sharp <= 0.7) return
+    this.sharp = Math.max(0.7, this.sharp * 0.86)
+    this.rest = 1.2
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.maxPixelRatio) * this.sharp)
+  }
+
   private frame = (now: number) => {
     requestAnimationFrame(this.frame)
-    const real = Math.min(0.05, (now - this.last) / 1000), dt = real * this.speed
+    const gap = (now - this.last) / 1000, real = Math.min(0.05, gap), dt = real * this.speed
     this.last = now
     if (document.hidden || this.hold) return
+    this.pace(gap)
     this.run(real, dt)
     if (this.dirty) this.renderNow(this.shade)
   }

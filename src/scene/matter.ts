@@ -26,32 +26,39 @@ atWorld = modelMatrix * atWorld;`
 /** Клетки участков на плитках: рисунок эпохи приглушён, чтобы места читались с первого взгляда. */
 export interface Grid { w: number; h: number; calm: THREE.Color; mute: number }
 
-/** Материал, на который ложится налёт. В userData.grey лежит серость проклятых домов, в userData.heat жар: он проступает прожилками. */
+/** Материал, на который ложится налёт. В userData.grey лежит серость проклятых домов, в userData.heat жар: он проступает прожилками, в userData.gild золотая кромка. */
 export function coated<T extends THREE.MeshStandardMaterial>(m: T, grid?: Grid): T {
-  const grey = (m.userData.grey ??= { value: 0 }) as THREE.IUniform, heat = (m.userData.heat ??= { value: 0 }) as THREE.IUniform
+  const grey = (m.userData.grey ??= { value: 0 }) as THREE.IUniform, heat = (m.userData.heat ??= { value: 0 }) as THREE.IUniform, gilt = (m.userData.gild ??= { value: 0 }) as THREE.IUniform
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uCover: cover.amount, uCoverColor: cover.color, uCoverRough: cover.rough, uGrey: grey, uHeat: heat, uFocus: focus.at, uFocusTop: focus.top })
+    Object.assign(s.uniforms, { uCover: cover.amount, uCoverColor: cover.color, uCoverRough: cover.rough, uGrey: grey, uHeat: heat, uGild: gilt, uFocus: focus.at, uFocusTop: focus.top })
     if (grid) Object.assign(s.uniforms, { uGrid: { value: new THREE.Vector2(grid.w, grid.h) }, uCalm: { value: grid.calm }, uMute: { value: grid.mute } })
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt;${grid ? ' varying vec3 vTile;' : ''}`).replace('#include <project_vertex>', `#include <project_vertex>\n${WORLD}\nvAt = atWorld.xyz;${grid ? '\nvTile = vec3( ( instanceMatrix * vec4( transformed, 1.0 ) ).xz, normal.y );' : ''}`)
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt; uniform float uCover; uniform vec3 uCoverColor; uniform float uCoverRough; uniform float uGrey; uniform float uHeat; uniform vec4 uFocus; uniform float uFocusTop;${grid ? ' varying vec3 vTile; uniform vec2 uGrid; uniform vec3 uCalm; uniform float uMute;' : ''}`).replace('#include <color_fragment>', `#include <color_fragment>
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt; uniform float uCover; uniform vec3 uCoverColor; uniform float uCoverRough; uniform float uGrey; uniform float uHeat; uniform float uGild; uniform vec4 uFocus; uniform float uFocusTop;${grid ? ' varying vec3 vTile; uniform vec2 uGrid; uniform vec3 uCalm; uniform float uMute;' : ''}`).replace('#include <color_fragment>', `#include <color_fragment>
 diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( .3, .55, .15 ) ) ) * vec3( .8, .88, .8 ), uGrey );${grid ? `
+float plotLine = 0.;
 {
   vec2 g = vTile.xy + uGrid * .5, cell = floor( g ), e = abs( fract( g ) - .5 );
   float top = step( .5, vTile.z ), edge = max( e.x, e.y ), soft = fwidth( edge ) + .0015;
   diffuseColor.rgb = mix( diffuseColor.rgb, uCalm, uMute * ( .55 + .45 * top ) );
   diffuseColor.rgb *= mix( 1., mix( .9, 1.06, mod( cell.x + cell.y, 2. ) ), top );
-  diffuseColor.rgb = mix( diffuseColor.rgb, uCalm * .3, smoothstep( .474 - soft, .474 + soft, edge ) * .85 );
+  plotLine = smoothstep( .474 - soft, .474 + soft, edge );
+  diffuseColor.rgb = mix( diffuseColor.rgb, uCalm * .3, plotLine * .85 );
 }` : ''}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 ${grid ? 'normal = normalize( mix( normal, normalize( ( viewMatrix * vec4( 0., 1., 0., 0. ) ).xyz ), .75 * step( .3, vTile.z ) ) );' : ''}
 if ( uCover > 0.004 ) {
   float up = dot( normal, normalize( ( viewMatrix * vec4( 0., 1., 0., 0. ) ).xyz ) );
   vec3 q = vAt * 4.7;
   float grain = sin( q.x + sin( q.z * 1.7 ) * 1.3 ) * sin( q.z * 1.1 + sin( q.x * 1.3 ) * 1.3 ) * .5 + .5;
-  float k = smoothstep( .3, .75, up ) * smoothstep( 0., .35, uCover * 1.35 - grain ) * min( 1., .35 + uCover );
+  float k = smoothstep( .3, .75, up ) * smoothstep( 0., .35, uCover * 1.35 - grain ) * min( 1., .35 + uCover )${grid ? ' * ( 1. - .7 * plotLine )' : ''};
   diffuseColor.rgb = mix( diffuseColor.rgb, uCoverColor, k );
   roughnessFactor = mix( roughnessFactor, uCoverRough, k );
   metalnessFactor *= 1. - k;
 }${FOCUS}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+if ( uGild > .004 ) {
+  float rim = pow( 1. - clamp( dot( normal, normalize( vViewPosition ) ), 0., 1. ), 3.2 );
+  totalEmissiveRadiance += vec3( 1., .5, .06 ) * rim * uGild * .5;
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1., .68, .2 ), uGild * rim * .35 );
+}
 if ( uHeat > .004 ) {
   vec3 q = vAt * 12.;
   float vein = sin( q.x + sin( q.y * 1.3 ) * 1.6 ) * sin( q.y * 1.15 + sin( q.z * 1.7 ) * 1.3 ) * .5 + sin( q.z * 1.4 + sin( q.x * 1.9 + q.y ) ) * .28 + .5;
@@ -92,6 +99,24 @@ diffuseColor.rgb *= 1. + ember * ( .2 * sin( uClock * 8. + vSeed ) + .14 * sin( 
 }
 
 // ───────────────────────────── Окраска одного предмета ─────────────────────────────
+
+const golden = new Map<THREE.Material, THREE.Material>(), common = new Map<THREE.Material, THREE.Material>()
+/** Золотая кромка звёздного здания. Позолоченных материалов столько же, сколько обычных: они общие на весь холм. */
+export function gild(model: THREE.Object3D, on: boolean) {
+  model.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return
+    const now = (o.userData.own ?? o.material) as THREE.Material
+    let to = common.get(now)
+    if (on) {
+      if (to || !(now instanceof THREE.MeshStandardMaterial)) return
+      to = golden.get(now)
+      if (!to) { const m = coated(now.clone()); (m.userData.gild as THREE.IUniform).value = 1; golden.set(now, m); common.set(m, now); to = m }
+    }
+    if (!to) return
+    if (o.userData.own) o.userData.own = to
+    else o.material = to
+  })
+}
 
 /** Свои копии материалов у одной модели: дом чернеет, краснеет или гаснет, а остальные не меняются. */
 export interface Coat { body: THREE.MeshStandardMaterial[]; lamps: THREE.MeshBasicMaterial[] }

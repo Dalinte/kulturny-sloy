@@ -90,22 +90,37 @@ export class Aimer {
       copy.traverse((o) => { if (o instanceof THREE.Mesh) { (o.material as THREE.MeshStandardMaterial).depthTest = false; (o.material as THREE.MeshStandardMaterial).fog = false; o.renderOrder = 12 } })
       copy.position.copy(piece.group.getWorldPosition(new THREE.Vector3())); copy.scale.copy(piece.group.scale); copy.rotation.copy(piece.group.rotation)
       this.put(copy, true)
-      // Раздвинутые слои подписаны: видно, сколько даёт каждая руина.
-      if (open && h.still && on) this.offs.push(h.marks.add(copy.position.clone().add(new THREE.Vector3(0.34, 0.1, 0.3)), worth(own.get(i)!), worth(own.get(i)!).startsWith('−') ? 'side minus' : 'side ruin', Infinity, 0, 0.5))
     })
+    // Каждый раздвинутый слой подписан: сколько здание получает из него.
+    if (open && h.still) for (const [era, f] of h.floors) {
+      const text = worth(place.ruins.flatMap((r, i) => (h.pieces.get(r.uid)?.era === era ? own.get(i) ?? [] : [])))
+      if (text) this.offs.push(h.marks.add(new THREE.Vector3(x + 0.56, f.group.position.y + 0.12, z + 0.2), text, text.startsWith('−') ? 'side minus' : 'side ruin', Infinity, 0, 0.5))
+    }
 
     const stacked = hand?.kind === 'tray' && place.building && place.building.id !== s.trays[hand.tray]?.id, lift = h.lift(plot) + (stacked ? LIFT : 0), head = new THREE.Vector3(x, y + 0.42 + lift, z)
-    // Одна руина может дать и силу, и проценты: луч у неё один.
-    const lit = new Set<string>()
-    for (const part of parts) { const k = JSON.stringify(part.from); if (!lit.has(k)) { lit.add(k); this.beam(part, plot, head) } }
+    // Одна руина может дать и силу, и проценты: луч у неё один. Когда в слое столбца помощников много, на слой хватает двух лучей.
+    const lit = new Set<string>(), busy = new Map<number, number>()
+    for (const part of parts) {
+      const k = JSON.stringify(part.from)
+      if (lit.has(k)) continue
+      lit.add(k)
+      if (part.from.at === 'ruin' && part.from.plot === plot) {
+        const era = h.pieces.get(place.ruins[part.from.layer]?.uid ?? -1)?.era ?? 0, n = busy.get(era) ?? 0
+        if (n >= 2) continue
+        busy.set(era, n + 1)
+      }
+      this.beam(part, plot, head)
+    }
 
     if (hand?.kind === 'tray') this.preview(s.trays[hand.tray]?.id, plot, !!refusal, y + lift)
     if (hand?.kind === 'tool' && hand.tool === 'move' && hand.from !== undefined) this.preview(s.plots[hand.from]!.building?.id, plot, !!refusal, y)
     if (!forecast) return
-    const n = forecast.after - forecast.before, sign = (v: number) => (v >= 0 ? '+' : '−') + Math.abs(v)
-    if (n) this.offs.push(h.marks.add(new THREE.Vector3(x, y + 1.12 + lift, z), sign(n), n > 0 ? 'big plus' : 'big minus', Infinity))
-    if (forecast.glory) this.offs.push(h.marks.add(new THREE.Vector3(x, y + 0.9 + lift, z), `сразу ${sign(forecast.glory)}`, 'glory', Infinity))
-    for (const c of forecast.changes) if (c.plot !== plot && c.after !== c.before) this.offs.push(h.marks.add(new THREE.Vector3(h.layout.x(c.plot), y + 0.78 + h.lift(c.plot), h.layout.z(c.plot)), sign(c.after - c.before), c.after > c.before ? 'plus' : 'minus', Infinity))
+    // Над каждым домом его собственная прибавка. Итог всего города пишет интерфейс на бирке у участка.
+    const sign = (v: number) => (v >= 0 ? '+' : '−') + Math.abs(v).toLocaleString('ru')
+    for (const c of forecast.changes) {
+      const d = c.after - c.before, up = d > 0 ? 'plus' : 'minus', here = c.plot === plot
+      if (d) this.offs.push(h.marks.add(new THREE.Vector3(h.layout.x(c.plot), y + (here ? lift : 0.72 + h.lift(c.plot)), h.layout.z(c.plot) + (here ? 0.5 : 0)), sign(d), here ? `big ${up}` : up, Infinity))
+    }
   }
 
   private preview(id: BuildingId | undefined, plot: number, bad: boolean, y: number) {

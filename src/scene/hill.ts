@@ -5,14 +5,14 @@ import { BUILDINGS, HILLS, LEGENDS } from '../content/index.ts'
 import type { Applied, BuildingId, DoomId, Era, GameEvent, GameState, Part, Ref, Side } from '../core/types.ts'
 import type { Place } from '../ui/tip.ts'
 import { Aimer } from './aim.ts'
-import { BANNER, bannerSpots, Dooms, strikeOf } from './dooms.ts'
+import { BANNER, bannerSpots, Dooms, strikeOf, warm } from './dooms.ts'
 import { Finale } from './finale.ts'
 import { dispose, Fx, ray, shaft } from './fx.ts'
 import { Floor, LIFT, mound } from './ground.ts'
 import { frame, LAYER, Layout, mixPose, pose, ROCK, spot, type Pose, type Region } from './layout.ts'
 import { Life } from './life.ts'
 import { Marks } from './marks.ts'
-import { coat, strip } from './matter.ts'
+import { coat, gild, strip } from './matter.ts'
 import { Models } from './models.ts'
 import { day, DAWN, DOOM_MOOD, mixMood, TRIUMPH, type Mood } from './mood.ts'
 import { ease, Timeline } from './motion.ts'
@@ -126,6 +126,8 @@ export class Hill implements HillView {
   private haste = 6
   /** Анимации одного показа. Новый показ или пропуск отменяет старые. */
   private run = 0
+  /** Запасные предметы катастроф: держат готовые шейдеры. */
+  readonly spare: THREE.Object3D
 
   constructor(stage: Stage, models: Models, game: Game) {
     this.stage = stage
@@ -134,7 +136,7 @@ export class Hill implements HillView {
     this.world = new World(stage)
     this.world.adopt(models)
     this.fx = new Fx(stage, this.front)
-    this.sky = new Sky(this.front, () => this.stage.canvas.clientHeight * Math.min(devicePixelRatio, 2) * 1.75)
+    this.sky = new Sky(this.front, () => this.stage.canvas.height * 1.75)
     this.marks = new Marks(stage)
     this.timeline = new Timeline(stage)
     stage.scene.add(this.root, this.front)
@@ -146,6 +148,7 @@ export class Hill implements HillView {
     onSettings((s) => { stage.speed = s.speed; this.fx.calm = s.calm; this.life.set(!!this.state && !s.calm); this.tint(0.4) })
     stage.onResize(() => this.aimCamera(true))
     listen(this)
+    this.spare = warm(this)
   }
 
   // ───────────────────────────── Договор ─────────────────────────────
@@ -192,6 +195,8 @@ export class Hill implements HillView {
   update(game: Game) {
     // Пока идёт показ, холм раскрывает финал, а не готовое состояние.
     const ended = !game.playing && (game.state?.phase === 'won' || game.state?.phase === 'lost')
+    // Игрок сдался: журнала нет, холм узнаёт об этом отсюда.
+    if (ended && this.state?.phase !== game.state!.phase) this.settle(game.state!)
     if (ended !== this.ended) { this.ended = ended; this.aimCamera() }
     this.wantOpen = game.layersOpen || ended || this.finale.active ? 1 : 0
     if (this.wantOpen !== this.open) this.slide()
@@ -330,6 +335,7 @@ export class Hill implements HillView {
   /** Звезда висит у крыши перед фасадом, а не над шпилями: так видно, чья она. */
   setStar(piece: Piece, on: boolean) {
     if (on === !!piece.star) return
+    gild(piece.model, on)
     if (!on) { piece.star!.removeFromParent(); piece.star = null; return }
     const s = new THREE.Mesh(starShape, starMaterial), h = this.height(piece)
     s.scale.setScalar(piece.ruin ? 0.62 : 0.86)
@@ -527,7 +533,7 @@ export class Hill implements HillView {
 
   aimCamera(now = false) {
     const h = this.layout, open = this.wantOpen === 1, low = h.y(this.depth, this.wantOpen), view: View = open ? (this.ended ? 'end' : this.finale.active ? 'final' : 'open') : !this.state ? 'rest' : this.view === 'rest' ? 'play' : this.view, v = VIEWS[view], side = view === 'end' ? margin(1) + 1.1 : 0.12
-    const box = new THREE.Box3(new THREE.Vector3(-h.w / 2 - side, open ? low - (view === 'end' ? LAYER + 0.5 : 0.35) : Math.max(low, view === 'doom' ? -0.75 : -1.5) - 0.3, -h.h / 2), new THREE.Vector3(h.w / 2 + side, view === 'open' ? 1.05 : open ? 0.7 : 0.95, h.h / 2 + 0.1))
+    const box = new THREE.Box3(new THREE.Vector3(-h.w / 2 - side, open ? low - (view === 'end' ? LAYER + 0.5 : 0.35) : Math.max(low, view === 'doom' ? -0.75 : -1.5) - 0.3, -h.h / 2), new THREE.Vector3(h.w / 2 + side, view === 'open' ? 1.05 : view === 'end' ? 1.25 : open ? 0.7 : 0.95, h.h / 2 + 0.1))
     this.goal = frame(this.stage.camera, box, v.region, v.pitch, this.yaw + this.sway)
     this.goal.distance /= this.zoom
     this.skyGoal = SKYLINE[view]

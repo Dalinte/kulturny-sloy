@@ -177,7 +177,7 @@ export class Fx {
     if (this.running) return
     this.running = true
     this.stage[this.slow ? 'ambient' : 'animate']((dt) => {
-      const h = this.stage.canvas.clientHeight * Math.min(devicePixelRatio, 2) * 1.75
+      const h = this.stage.canvas.height * 1.75
       this.dust.step(dt, h)
       this.light.step(dt, h)
       this.smoke.step(dt)

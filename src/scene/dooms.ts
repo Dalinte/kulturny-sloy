@@ -12,7 +12,7 @@ import { ease } from './motion.ts'
 import { hillside } from './slope.ts'
 import { Split } from './split.ts'
 import { Flood, lava, Mist } from './water.ts'
-import type { Kind } from './weather.ts'
+import { Weather, type Kind } from './weather.ts'
 
 // Катастрофы. Каждая знает заранее из журнала, кто погибнет и куда уплывёт, и только показывает это.
 // Время считается от события doomStruck: до lead идёт удар, потом дома оседают по своим событиям, после layerSettled всё стихает.
@@ -69,6 +69,24 @@ function chain(l: Layout, plots: number[]): number[] {
     at = rest.shift()
   }
   return out
+}
+/**
+ * Заранее собирает шейдеры катастроф и финала: иначе первый кадр удара замирал бы на сборке.
+ * Предметы не попадают на сцену, но живут всё время: пока жив материал, жива и его программа.
+ */
+export function warm(h: Hill) {
+  const spare = new THREE.Group(), box = new THREE.BoxGeometry(), tinted = new THREE.BoxGeometry(), put = (m: THREE.Material, g: THREE.BufferGeometry = box) => spare.add(new THREE.Mesh(g, m))
+  tinted.setAttribute('color', new THREE.BufferAttribute(new Float32Array(72).fill(1), 3))
+  spare.add(new Flames(1).mesh, new Flood(h.stage.scene).mesh, new Mist(1, 1, '#ffffff', '#ffffff', 1).group, halo('#ffffff', 1), new Birds(1, '#000000').mesh)
+  for (const kind of ['rain', 'ash', 'embers', 'spores'] as const) new Weather(kind, spare, () => 1)
+  put(lava())
+  const free = { fog: false, toneMapped: false } as const
+  put(new THREE.MeshBasicMaterial({ ...free })); put(new THREE.MeshBasicMaterial({ ...free, side: THREE.DoubleSide })); put(new THREE.MeshBasicMaterial({ fog: false }))
+  put(new THREE.MeshBasicMaterial({ ...free, vertexColors: true }), tinted); put(new THREE.MeshBasicMaterial({ ...free, vertexColors: true, side: THREE.DoubleSide }), tinted); put(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), tinted)
+  put(new THREE.MeshStandardMaterial({ fog: false, transparent: true })); put(new THREE.MeshStandardMaterial({ fog: false, flatShading: true }))
+  spare.add(new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ flatShading: true, roughness: 1 }), 1))
+  void h.stage.renderer.compileAsync(spare, h.stage.camera, h.stage.scene)
+  return spare
 }
 const rnd = (a: number, b: number) => a + Math.random() * (b - a)
 const V = THREE.Vector3
@@ -344,7 +362,7 @@ export class Dooms {
       rock.visible = false
       h.fx.burst({ at: to, color: '#ffa03c', count: 24, glow: true, up: 2.2, speed: 1.4, size: 0.12, gravity: 3 })
       h.fx.rubble({ at: to, color: '#4a3c38', hot: '#ff7a24', count: 9, size: 0.05, up: 2, speed: 1.3, floor: to.y })
-      h.fx.puff({ at: to, color: '#6b5e59', count: 3, size: 0.24, up: 0.6, life: 1.2 })
+      h.fx.puff({ at: to, color: '#8b7f79', count: 3, size: 0.15, up: 0.7, life: 1 })
       h.shake(0.18, 0.02)
     })
   }
@@ -499,7 +517,7 @@ export class Dooms {
     sill.position.set(x, bed, front + 0.03)
     // Лучи из трещины.
     const rays = [0, 1, 2, 3, 4].map((i) => {
-      const g = new THREE.BufferGeometry(), up = 1.9 - i * 0.12, bright = new THREE.Color('#ff7a22').multiplyScalar(0.26), dark = new THREE.Color('#000000'), z = front - 0.2 - i * ((front - back - 0.3) / 4)
+      const g = new THREE.BufferGeometry(), up = 1.9 - i * 0.12, bright = new THREE.Color('#ff6a1a').multiplyScalar(0.16), dark = new THREE.Color('#000000'), z = front - 0.2 - i * ((front - back - 0.3) / 4)
       g.setAttribute('position', new THREE.Float32BufferAttribute([-0.28, 0, z, 0.28, 0, z, 0.72, up, z, -0.28, 0, z, 0.72, up, z, -0.72, up, z], 3))
       g.setAttribute('color', new THREE.Float32BufferAttribute([bright, bright, dark, bright, dark, dark].flatMap((c) => c.toArray()), 3))
       const r = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false, opacity: 0 }))
@@ -662,7 +680,7 @@ export class Dooms {
     void h.tween(1.4, (k) => { h.lamp.intensity = 60 * (1 - k) ** 2 }, ease.linear)
     h.fx.rubble({ at, color: '#7a5b45', hot: '#ff8a3a', count: 90, spread: 0.45, size: 0.085, up: 5.2, speed: 2.6, life: 1.9, floor: this.ground })
     h.fx.burst({ at, color: '#ffb04a', count: 90, glow: true, spread: 0.4, speed: 2.6, up: 4.6, size: 0.24, gravity: 3.5, life: 1.2 })
-    h.fx.puff({ at, color: '#5a473b', tint: '#a08670', hot: '#ff8a34', count: 46, spread: 0.5, size: 0.6, speed: 1.7, up: 3.1, life: 2.3 })
+    h.fx.puff({ at, color: '#5a473b', tint: '#a08670', hot: '#ff8a34', count: 40, spread: 0.45, size: 0.42, speed: 1.5, up: 3.4, life: 1.9 })
     // Ударная волна: светлое кольцо и стена пыли.
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff0cc', transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide }))
     ring.position.copy(at).setY(this.ground + 0.12)
