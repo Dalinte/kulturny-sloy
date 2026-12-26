@@ -2,12 +2,15 @@ import { icon } from '../art.ts'
 import { h } from '../dom.ts'
 import { stage, type Desk, type Sheet } from './sheet.ts'
 
+/** Звёзды на вечернем небе: мерцают поверх нарисованных. */
+const STARS = [[57.5, 2.1], [61.2, 5.4], [66.8, 1.6], [74.9, 3.2], [81.3, 1.4], [86.2, 5.1], [92.4, 2.6], [96.7, 6.3]] as const
+
 /** Фасад музея: имя игры высечено на фризе, кнопки висят вывесками между колоннами. */
 export function titleScreen(desk: Desk): Sheet {
   const { game } = desk, left = h('nav', { class: 'signs left' }), right = h('nav', { class: 'signs right' })
   const sign = (text: string, act: () => void, extra?: Node | false) => h('button', { class: 'sign', onclick: act }, h('span', null, text), extra)
   const el = stage('title',
-    [20.5, 39.2, 60.4, 79.4].map((x, i) => h('i', { class: 'lantern', style: { left: `${x}%`, '--i': i } })), h('i', { class: 'door-light' }),
+    [20.5, 39.2, 60.4, 79.4].map((x, i) => h('i', { class: 'lantern', style: { left: `${x}%`, '--i': i } })), h('i', { class: 'door-light' }), STARS.map(([x, y], i) => h('i', { class: 'twinkle', style: { left: `${x}%`, top: `${y}%`, '--i': i } })), Array.from({ length: 9 }, (_, i) => h('i', { class: 'mote', style: { '--i': i, '--x': `${(i * 37) % 100}%` } })),
     h('h1', { class: 'game-name' }, 'Культурный слой'), left, right)
   function draw() {
     const { profile } = game

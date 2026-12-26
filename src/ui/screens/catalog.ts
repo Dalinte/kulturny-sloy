@@ -20,7 +20,7 @@ export function catalogScreen(desk: Desk): Sheet {
 
   const drawers: Drawer[] = [
     ...ERAS.map((e): Drawer => ({
-      name: e.name, cols: 3, hint: 'Поставь здание хотя бы раз, и его карточка заполнится.',
+      name: e.name, cols: 3, hint: 'Поставь здание хотя бы раз, и о нём появится запись.',
       cards: () => BUILDINGS.filter((b) => b.era === e.era).map((b) => ({
         id: b.id, name: b.name, known: near.has(b.id), face: () => thumb(b.id, b.occupation),
         open: () => [h('h2', null, b.name), tags(b), lives(b, { big: true }), h('p', { class: 'card-best' }, h('b', null, 'Когда ставить. '), b.best), !ruins.has(b.id) && h('p', { class: 'dim' }, 'Руину этого здания ты ещё не видел.')],
@@ -39,7 +39,7 @@ export function catalogScreen(desk: Desk): Sheet {
   function show(c: Card, d: Drawer) {
     chosen = c.id
     for (const b of pad.querySelectorAll('[data-id]')) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.id === c.id))
-    card.replaceChildren(...(c.known ? c.open() : [h('div', { class: 'card-pic unknown' }, c.face()), h('h2', null, 'Карточка пуста'), h('p', null, d.hint)]).filter((x): x is Node | string => !!x))
+    card.replaceChildren(...(c.known ? c.open() : [h('div', { class: 'card-pic unknown' }, c.face()), h('h2', null, 'Записи пока нет'), h('p', null, d.hint)]).filter((x): x is Node | string => !!x))
     card.classList.remove('flip')
     void card.offsetWidth
     card.classList.add('flip')

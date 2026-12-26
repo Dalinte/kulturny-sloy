@@ -1,7 +1,7 @@
 import { BUILDINGS, DOOMS, ERAS, EXHIBITS, FINDS, FIND_SETS, LEGENDS, MATERIALS, OCCUPATIONS, TERRAIN, TRADITIONS, describe } from '../content/index.ts'
 import type { BuildingDef, DoomId, DoomTwist, Era, FindDef, LegendDef, Material, Part, Rarity, Ref, Ruin, TerrainId } from '../core/types.ts'
 import { art, icon, pic, thumb } from './art.ts'
-import { h } from './dom.ts'
+import { h, plural } from './dom.ts'
 import { rich, type Tip } from './tip.ts'
 
 // Быстрый доступ к содержимому и подсказки, которые нужны и на холме, и в справочнике.
@@ -123,4 +123,4 @@ export function refName(ref: Ref, plots: readonly { ruins: readonly Ruin[]; buil
   }
 }
 /** «+5», «+30%», «ещё раз». */
-export const partText = (p: Pick<Part, 'verb' | 'n'>) => p.verb === 'repeat' ? (p.n === 1 ? 'ещё раз' : `ещё ${p.n} раза`) : `${p.n < 0 ? '−' : '+'}${Math.abs(p.n)}${p.verb === 'bonus' ? '%' : ''}`
+export const partText = (p: Pick<Part, 'verb' | 'n'>) => p.verb === 'repeat' ? (p.n === 1 ? 'ещё раз' : `ещё ${p.n} ${plural(p.n, 'раз', 'раза', 'раз')}`) : `${p.n < 0 ? '−' : '+'}${Math.abs(p.n)}${p.verb === 'bonus' ? '%' : ''}`

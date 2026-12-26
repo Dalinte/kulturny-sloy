@@ -2,7 +2,7 @@ import { h, num } from '../dom.ts'
 
 // Счётчик с барабанами: каждая цифра это колесо с цифрами от 0 до 9.
 export class Odometer {
-  readonly el = h('span', { class: 'odo', role: 'text' })
+  readonly el = h('span', { class: 'odo', role: 'img' })
   private cells: HTMLElement[] = []
   private value = -1
 

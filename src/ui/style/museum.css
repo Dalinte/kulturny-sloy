@@ -4,6 +4,11 @@
 .lantern{position:absolute;top:62.6%;width:15cqh;height:15cqh;margin:-7.5cqh;border-radius:50%;background:radial-gradient(circle,#ffd98a99,#ffb84a33 38%,#ffb84a00 68%);mix-blend-mode:screen;animation:flicker 3.1s calc(var(--i)*-.83s) ease-in-out infinite;pointer-events:none}
 @keyframes flicker{0%,100%{opacity:.9;scale:1}22%{opacity:.7}35%{opacity:1;scale:1.06}58%{opacity:.8;scale:.97}74%{opacity:1}}
 .door-light{position:absolute;left:49.6%;top:70%;width:34cqh;height:46cqh;translate:-50% -50%;background:radial-gradient(ellipse,#ffd98a66,#ffd98a00 66%);mix-blend-mode:screen;animation:flicker 5s ease-in-out infinite;pointer-events:none}
+.twinkle{position:absolute;width:.55cqh;height:.55cqh;border-radius:50%;background:#fff8e2;box-shadow:0 0 .9cqh .25cqh #ffeec0b0;opacity:0;animation:twinkle 4.6s calc(var(--i)*-1.37s) ease-in-out infinite;pointer-events:none}
+@keyframes twinkle{0%,60%,100%{opacity:0;scale:.4}30%{opacity:.95;scale:1}}
+/* Пылинки в свете открытой двери. */
+.mote{position:absolute;left:calc(46% + var(--x)*.075);top:84%;width:.42cqh;height:.42cqh;border-radius:50%;background:#ffe9b0;box-shadow:0 0 .7cqh #ffd98a;opacity:0;animation:mote 9s calc(var(--i)*-1.7s) linear infinite;pointer-events:none}
+@keyframes mote{0%{opacity:0;translate:0 0}15%{opacity:.8}80%{opacity:.55}100%{opacity:0;translate:calc((var(--i) - 4)*.9cqh) -27cqh}}
 .signs{position:absolute;top:52.4%;height:29.6%;display:flex;flex-direction:column;justify-content:flex-start}
 .signs.left{left:22.6%;width:14.8%}.signs.right{left:62%;width:14.8%}
 .sign{position:relative;flex:none;width:100%;height:8.9cqh;margin-top:1cqh;padding:1.9cqh 1.4cqh 0;display:flex;align-items:center;justify-content:center;gap:.8cqh;font:400 max(17px,3.15cqh)/1 var(--title);color:#ffe9bd;text-shadow:0 .2cqh .3cqh #000,0 -.1cqh 0 #0008;background:url(/ui/plates/sign.webp) center/100% 100%;filter:drop-shadow(0 .8cqh .7cqh #0009);transform-origin:50% -6cqh;transition:rotate .35s cubic-bezier(.3,1.8,.5,1),filter .15s}

@@ -98,7 +98,8 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { if (!e.repeat) game.openLayers(true); return }
     if (e.repeat) return
     if (/^Digit[1-9]$/.test(e.code)) { const i = Number(e.code.slice(5)) - 1; if (view?.trays[i] && !game.playing) game.take({ kind: 'tray', tray: i }); return }
-    if (e.code === 'Space') { e.preventDefault(); (el.querySelector('.wheel') as HTMLButtonElement).click(); return }
+    // Фокус снимаем: иначе пробел заодно нажмёт кнопку, по которой щёлкнули раньше.
+    if (e.code === 'Space') { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); (el.querySelector('.wheel') as HTMLButtonElement).click(); return }
     if (e.code === 'KeyZ') return game.undo()
     if (e.code === 'KeyF') return nextSpeed()
     if (e.code === 'KeyC') return hud.onCatalog()
