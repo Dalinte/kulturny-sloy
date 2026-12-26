@@ -113,9 +113,9 @@ button.tray[aria-pressed=true] .tray-model{translate:0 -.5rem;scale:1.07}
 @keyframes gain{30%{scale:1.22;color:#fff}}@keyframes loss{30%{scale:.86;color:#ff9c7e}}
 
 /* ── Кошелёк ── */
-.hire{gap:.35rem;padding:0 .1rem;min-height:3.9rem;font-size:max(14px,1.35rem);line-height:.95}
-.hire-gain{display:flex;align-items:center;font-size:max(15px,1.5rem);color:#bfeccf}.hire-gain .ic{width:1.7rem;height:1.7rem}
-.hire-word{max-width:5.4rem;text-align:left}.hire-price{display:flex;align-items:center;font-size:max(17px,1.7rem)}.hire-price .ic{width:1.8rem;height:1.8rem}
+.hire{flex-direction:column;gap:.3rem;padding:.1rem .3rem;min-height:4.3rem;font-size:max(13px,1.18rem);line-height:1}
+.hire-gain,.hire-price{display:flex;align-items:center;font-size:max(15px,1.42rem);line-height:1}.hire-gain{color:#bfeccf}.hire-gain .ic,.hire-price .ic{width:1.4rem;height:1.4rem;margin:-.1rem 0}
+.hire-word{white-space:nowrap}.hire-deal{display:flex;align-items:center;gap:.35rem;line-height:1}
 
 /* ── Колесо эпох ── */
 .wheel-box{position:absolute;right:0;bottom:0;width:22.4rem;height:34rem}

@@ -6,7 +6,7 @@ import { POCKETS } from '../../src/ui/lessons.ts'
 // HINT_TIPS=1 наводит мышь на предметы стола: подсказка предмета и карточки терминов не должны закрывать урок.
 const CASES: Record<string, { state?: string; act?: string; key?: string }> = {
   goal: { state: 'stone-4' }, labor: { state: 'stone-4' }, layers: { state: 'antiquity-3' }, core: { state: 'antiquity-3' }, above: { state: 'antiquity-3', key: 'Digit1' }, dig: { state: 'antiquity-3' },
-  legend: { state: 'medieval-5' }, wall: { state: 'medieval-5' }, finale: { state: 'atom-7' }, gifts: { state: 'medieval-5' }, shop: { state: 'shop' }, omens: { state: 'omen' },
+  legend: { state: 'medieval-5' }, wall: { state: 'medieval-5', act: `(() => { const s = structuredClone(window.game.state); s.walls = []; s.raids = [{ generation: s.generation + 1, sides: ['right'] }]; window.game.load(s) })()` }, finale: { state: 'atom-7' }, gifts: { state: 'medieval-5' }, shop: { state: 'shop' }, omens: { state: 'omen' },
   reached: { state: 'stone-4', act: `window.game.load({ ...window.game.state, glory: window.game.state.goal })` }, summon: { state: 'steam-6', act: `window.game.load({ ...window.game.state, glory: window.game.state.goal })` },
   pocketStation: { state: 'steam-6' }, pocketShaft: { state: 'atom-7' },
   hire: { state: 'medieval-5', act: `(() => { const s = structuredClone(window.game.state); s.labor = 0; window.game.load(s) })()` },

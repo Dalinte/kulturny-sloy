@@ -70,6 +70,8 @@ export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; 
     return s.plots.flatMap((p, plot) => { const dies = fates[plot] === 'lost'; return p.building && (dies || (p.building.star && fates[plot] === 'ruin')) && !game.core.check(s, { type: 'fortify', plot }) ? [{ plot, dies }] : [] })
       .sort((a, b) => Number(b.dies) - Number(a.dies) || (glory.get(b.plot) ?? 0) - (glory.get(a.plot) ?? 0))[0]
   }
+  /** Столбец с первой сложившейся легендой места. */
+  const column = (s: GameState) => Number(Object.entries(s.legends).find(([, l]) => l.length)?.[0] ?? -1)
   const raidSide = (s: GameState): Side | undefined => s.raids.find((r) => r.generation >= s.generation)?.sides.find((x) => !s.walls.includes(x))
   const shop = (s: GameState) => s.config.features.includes('shop')
 
@@ -94,7 +96,7 @@ export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; 
     dig: { on: (s) => s.epoch === 2 && s.generation >= 3 && s.labor > 0 && pit(s) !== undefined, at: (s) => (holds('dig') ? plot(pit(s)) : box('[data-deed="dig"]')) },
     // Перед финалом потеря звезды славы не отнимает: говорим только о зданиях, которые погибнут.
     fortify: { on: (s) => s.epoch > 1 && left(s) <= 1 && !!doomed(s) && (s.epoch < s.epochs || doomed(s)!.dies), at: (s) => plot(doomed(s)?.plot) },
-    legend: { on: (s) => Object.values(s.legends).some((l) => l.length), at: (s) => plot(Number(Object.entries(s.legends).find(([, l]) => l.length)?.[0] ?? -1)) },
+    legend: { on: (s) => Object.values(s.legends).some((l) => l.length), at: (s) => plot(column(s)), marks: (s) => [plot(column(s)), box('.core-legends.on')].filter((p) => p !== null) },
     wall: { on: (s) => s.epoch === 3 && s.labor > 0 && !!raidSide(s), at: (s) => hill.place({ at: 'side', side: raidSide(s)! }) ?? box('[data-deed="wall"]') },
     finale: { on: (s) => s.epoch === s.epochs && s.epoch > 1 && left(s) === 1, at: () => box('.doom'), marks: () => [box('.doom'), box('.finale-tag.on')].filter((p) => p !== null) },
     gifts: { on: (s) => s.trays.some((t) => t.gift), at: () => box('.tray-gift') },

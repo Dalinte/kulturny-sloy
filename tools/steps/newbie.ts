@@ -7,7 +7,7 @@ import { home } from './seen.ts'
 // NEWBIE=wheel,land,calm,pocket,tag,fates,robbed,card,frames,ending,pace,hire,places,find,finale,won,again выбирает часть. NEWBIE_SIZE=1366x768 проверяет в маленьком окне, снимки тогда с припиской.
 export default async (page: Page, snap: (name: string) => Promise<void>) => {
   page.setDefaultTimeout(5000)
-  const size = process.env.NEWBIE_SIZE?.split('x').map(Number), shot = (name: string) => snap(size ? `${name}-${size[0]}` : name)
+  const size = process.env.NEWBIE_SIZE ? process.env.NEWBIE_SIZE.split('x').map(Number) : null, shot = (name: string) => snap(size ? `${name}-${size[0]}` : name)
   if (size) await page.setViewportSize({ width: size[0]!, height: size[1]! })
   const wait = (ms: number) => page.waitForTimeout(ms), get = <T>(code: string) => page.evaluate(code) as Promise<T>, only = process.env.NEWBIE?.split(',')
   const idle = async () => { await wait(30); await get('window.game.skip()'); await page.waitForFunction('!window.game.playing') }
