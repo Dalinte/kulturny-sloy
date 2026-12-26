@@ -32,7 +32,9 @@ const TIMBRES = {
   /** Глухой удар кожи или земли: звучит со съезжающей вниз высотой. */
   skin: { partials: [[1, 1, 1], [1.6, 0.35, 0.5], [2.3, 0.15, 0.3]], attack: 0.003, decay: 0.45 },
   /** Низкий тревожный тон: призвуки слышны и на маленьких колонках. */
-  dread: { wave: [1, 0.6, 0.5, 0.25, 0.12], attack: 1.2, decay: 1.6, hold: true, bright: [4, 5], tremolo: 0.35 },
+  dread: { wave: [1, 0.6, 0.5, 0.25, 0.12], attack: 1.2, decay: 1.6, hold: true },
+  /** Глухое сердце последнего поколения. */
+  heart: { wave: [1, 0.35, 0.15], attack: 0.004, decay: 0.45 },
 } satisfies Record<string, Timbre>
 export type Instrument = keyof typeof TIMBRES
 export const T: Record<Instrument, Timbre> = TIMBRES
@@ -41,9 +43,9 @@ export const T: Record<Instrument, Timbre> = TIMBRES
 export const KNOCK: Record<Material, { body: Timbre; freq: number; gain: number; click: number; snap: number }> = {
   wood: { body: { partials: [[1, 1, 1], [2.6, 0.5, 0.5], [5.1, 0.2, 0.25]], attack: 0.001, decay: 0.24 }, freq: 220, gain: 0.75, click: 1600, snap: 0.3 },
   clay: { body: { partials: [[1, 1, 1], [2.2, 0.35, 0.5], [3.6, 0.2, 0.3]], attack: 0.003, decay: 0.32 }, freq: 330, gain: 0.7, click: 800, snap: 0.24 },
-  stone: { body: { partials: [[1, 0.8, 1], [2.9, 0.6, 0.6], [5.4, 0.3, 0.3]], attack: 0.001, decay: 0.12 }, freq: 440, gain: 0.85, click: 2600, snap: 0.5 },
+  stone: { body: { partials: [[1, 0.8, 1], [2.9, 0.6, 0.6], [5.4, 0.3, 0.3]], attack: 0.001, decay: 0.22 }, freq: 440, gain: 1.2, click: 2600, snap: 0.7 },
   metal: { body: { partials: [[1, 0.8, 1], [2.76, 0.55, 0.6], [5.4, 0.35, 0.35], [8.9, 0.12, 0.15]], attack: 0.001, decay: 1.4 }, freq: 587, gain: 0.34, click: 4600, snap: 0.26 },
-  bone: { body: { partials: [[1, 1, 1], [2.7, 0.45, 0.5], [6, 0.15, 0.2]], attack: 0.001, decay: 0.16 }, freq: 880, gain: 0.6, click: 3200, snap: 0.22 },
+  bone: { body: { partials: [[1, 1, 1], [2.7, 0.45, 0.5], [6, 0.15, 0.2]], attack: 0.001, decay: 0.26 }, freq: 880, gain: 0.85, click: 3200, snap: 0.3 },
   gold: { body: { partials: [[1, 1, 1], [2, 0.5, 0.8], [3.01, 0.35, 0.5], [4.2, 0.2, 0.3]], attack: 0.002, decay: 1.8 }, freq: 1174.7, gain: 0.24, click: 5200, snap: 0.12 },
 }
 
@@ -104,7 +106,9 @@ const ANSWER: Section = {
 }
 /** Мелодия молчит: уху нужен отдых. */
 const REST: Section = { chords: [0, 3, 6, 0], tune: [] }
-export const FORM: readonly Section[] = [THEME, REST, ANSWER, THEME, REST]
+export const FORM: readonly Section[] = [THEME, REST, ANSWER]
+/** Тактов в круге музыки. Делится на пять: в музее каждой эпохе достаётся по четыре такта. */
+export const ROUND = FORM.reduce((n, x) => n + x.chords.length, 0)
 /** Первая фраза темы: по ней финал узнаёт эпохи. */
 export const MOTIF = [4, 5, 4, 2] as const
 

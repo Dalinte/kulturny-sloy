@@ -1,6 +1,6 @@
 import type { CreateAudio } from '../app/contract.ts'
 import { onSettings, settings } from '../app/settings.ts'
-import { Sound } from './engine.ts'
+import { RATE, Sound, warm } from './engine.ts'
 import { Music } from './music.ts'
 import { Show, touch, type Touch } from './sounds.ts'
 
@@ -66,10 +66,11 @@ export const createAudio: CreateAudio = (game) => {
   document.addEventListener('pointerover', (e) => { const b = button(e); if (b !== under && b && !off(b)) feel('hover'); under = b })
   document.addEventListener('click', (e) => { const b = button(e); if (b) feel(off(b) ? 'refuse' : 'press') })
 
+  warm()
   // Браузер разрешает звук только после первого действия игрока. Escape и колесо действием не считаются.
   const wake = () => {
     if (live || navigator.userActivation?.hasBeenActive === false) return
-    const ctx = new AudioContext(), s = new Sound(ctx), music = new Music(s)
+    const ctx = new AudioContext({ sampleRate: RATE }), s = new Sound(ctx), music = new Music(s)
     live = { ctx, s, show: new Show(s), music }
     onSettings((x) => { s.volume('music', x.music); s.volume('sfx', x.sfx) })
     setInterval(() => { if (ctx.state === 'running' && settings.music > 0) music.pump() }, 120)
