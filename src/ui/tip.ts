@@ -5,8 +5,11 @@ import { h } from './dom.ts'
 export interface Tip {
   title?: string
   text?: string
-  /** Готовая разметка между заголовком и текстом: числа, теги, картинка. */
-  body?: () => Node
+  /** Готовая разметка между заголовком и текстом: числа, теги, картинка. В found складывай термины из rich(). */
+  body?: (found: Set<string>) => Node
+  /** Вид предмета и эпоха: от них зависит оформление бирки. */
+  kind?: string
+  era?: number
   /** Мелкая строка внизу: клавиша или цена. */
   foot?: string
 }
@@ -44,7 +47,7 @@ export function showTip(tip: Tip, place: Place, by: unknown = null) {
   if (!layer.isConnected) document.body.append(layer)
   const found = new Set<string>()
   const text = tip.text ? tip.text.split('\n').map((line) => h('p', null, rich(line, found))) : null
-  const main = h('div', { class: 'tip' }, tip.title && h('div', { class: 'tip-title' }, tip.title), tip.body?.(), text, tip.foot && h('div', { class: 'tip-foot' }, tip.foot))
+  const main = h('div', { class: `tip tip-${tip.kind ?? 'plain'}`, 'data-era': tip.era }, tip.title && h('div', { class: 'tip-title' }, tip.title), tip.body?.(found), text, tip.foot && h('div', { class: 'tip-foot' }, tip.foot))
   const side = [...found].slice(0, 3).map((k) => { const t = terms.get(k)!; return h('div', { class: 'tip tip-term' }, h('div', { class: 'tip-title' }, t.title), h('p', null, t.text.replace(/\[\[([^\]|]+)\|?([^\]]*)\]\]/g, (_, a, b) => b || a))) })
   layer.replaceChildren(main, ...(side.length ? [h('div', { class: 'tip-side' }, side)] : []))
   layer.classList.add('on')

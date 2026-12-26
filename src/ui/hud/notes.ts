@@ -1,0 +1,95 @@
+import { REFUSALS } from '../../content/index.ts'
+import type { GameEvent, LegendId } from '../../core/types.ts'
+import { icon, pic } from '../art.ts'
+import { h, num } from '../dom.ts'
+import { building, doom, findSet, legend, legendText, tradition } from '../info.ts'
+import { rich } from '../tip.ts'
+import { SIDE_NAME } from './wheel.ts'
+import type { Ctx, Thing } from './ctx.ts'
+
+/** Записка с вопросом рядом с предметом. Закрывается щелчком мимо и Esc. */
+export function createConfirm(root: HTMLElement) {
+  let open: HTMLElement | null = null
+  const close = () => { open?.remove(); open = null }
+  addEventListener('pointerdown', (e) => { if (open && !open.contains(e.target as Node)) close() }, true)
+  addEventListener('keydown', (e) => { if (open && e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); close() } }, true)
+  return Object.assign((text: string, ok: string, act: () => void, near: HTMLElement) => {
+    close()
+    const yes = h('button', { class: 'plate enamel small', onclick: () => { close(); act() } }, ok), no = h('button', { class: 'plate leather small', onclick: close }, 'Отмена')
+    const box = h('div', { class: 'ask', role: 'dialog' }, h('p', null, text), h('div', { class: 'ask-row' }, yes, no))
+    root.append(box)
+    const r = near.getBoundingClientRect(), w = box.offsetWidth, hgt = box.offsetHeight
+    const y = r.top - hgt - 14 > 8 ? r.top - hgt - 14 : r.bottom + 14
+    box.style.left = `${Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2))}px`
+    box.style.top = `${Math.max(8, Math.min(innerHeight - hgt - 8, y))}px`
+    open = box
+    yes.focus({ preventScroll: true })
+  }, { close, get open() { return open !== null } })
+}
+
+export type Confirm = ReturnType<typeof createConfirm>
+
+/** Бирка у участка под мышью: сколько прибавит щелчок или почему он не сработает. */
+export function createAim(): Thing {
+  const el = h('div', { class: 'aim', 'aria-hidden': 'true' })
+  let frame = 0, ctx: Ctx
+  const follow = () => {
+    const aim = ctx.game.aim, place = aim && (el.classList.contains('on') ? ctx.hill.place('plot' in aim ? { at: 'plot', plot: aim.plot } : { at: 'side', side: aim.side }) : null)
+    if (place) el.style.transform = `translate(${Math.round(place.x + (place.w ?? 0) / 2)}px, ${Math.round(place.y)}px) translate(-50%, -100%)`
+    el.style.visibility = place ? '' : 'hidden'
+    if (el.classList.contains('on')) frame = requestAnimationFrame(follow)
+  }
+  return {
+    el,
+    draw(c) {
+      ctx = c
+      const { game } = c, f = game.forecast, no = game.refusal, out: (Node | string)[] = []
+      if (!game.playing && game.aim && game.command) {
+        if (no) out.push(h('span', { class: 'aim-no' }, REFUSALS[no]))
+        else if (f) {
+          const d = f.after - f.before + f.glory
+          out.push(h('span', { class: `aim-glory num ${d > 0 ? 'up' : d < 0 ? 'down' : ''}` }, icon('glory'), `${d > 0 ? '+' : d < 0 ? '−' : ''}${num(Math.abs(d))}`))
+          if (f.coins) out.push(h('span', { class: 'aim-coins num' }, icon('coin'), `${f.coins > 0 ? '+' : '−'}${Math.abs(f.coins)}`))
+          for (const l of f.legends) out.push(h('span', { class: `aim-legend ${l.formed ? 'up' : 'down'}` }, pic(`seals/${l.id}`), l.formed ? legend(l.id).name : `${legend(l.id).name} распадётся`))
+        }
+      }
+      el.replaceChildren(...out)
+      const on = out.length > 0
+      if (on !== el.classList.contains('on')) { el.classList.toggle('on', on); cancelAnimationFrame(frame); if (on) follow() }
+      else if (on) { cancelAnimationFrame(frame); follow() }
+    },
+  }
+}
+
+/** Полоска сообщений между витриной и табличкой: одно событие за раз. */
+export function createNotices(): Thing {
+  const el = h('div', { class: 'notices', role: 'status' }), queue: (() => HTMLElement)[] = []
+  let busy = false
+  function next() {
+    const make = queue.shift()
+    if (!make) { busy = false; return }
+    busy = true
+    const box = make()
+    el.replaceChildren(box)
+    requestAnimationFrame(() => box.classList.add('on'))
+    setTimeout(() => { box.classList.remove('on'); setTimeout(next, 220) }, queue.length ? 1500 : 3000)
+  }
+  const say = (picture: Node | null, title: string, text?: string) => {
+    queue.push(() => h('div', { class: 'notice' }, picture, h('div', null, h('b', null, title), text && h('p', null, rich(text)))))
+    if (queue.length > 3) queue.shift()
+    if (!busy) next()
+  }
+  const shown = new Set<LegendId>()
+  return Object.assign({
+    el,
+    draw() {},
+    event(e: GameEvent, c: Ctx, skipped: boolean) {
+      if (skipped) return
+      if (e.type === 'legendFormed') { const l = legend(e.id); say(pic(`seals/${e.id}`), `Сложилась легенда места: ${l.name}`, e.first || !shown.has(e.id) ? legendText(l) : undefined); shown.add(e.id) }
+      if (e.type === 'setCompleted') { const s = findSet(e.id); say(icon('gift'), `Собран набор «${s.name}»`) }
+      if (e.type === 'raided') say(pic('icons/raid'), e.held ? 'Набег отбит' : `Набег пришёл ${e.sides.map((s) => SIDE_NAME[s]).join(' и ')}`, e.robbed.length ? `Без славы остались: ${e.robbed.map((p) => c.state.plots[p]?.building).map((b) => (b ? building(b.id).name : '')).filter(Boolean).join(', ')}.` : 'Город цел и приносит славу.')
+      if (e.type === 'foreignersCame') say(pic(`banners/${e.tradition}`), `На холм пришла чужая традиция: ${tradition(e.tradition).name}`, 'Их здания появятся в лотках новой эпохи.')
+      if (e.type === 'doomStruck') say(pic(`dooms/${e.doom.id}`), doom(e.doom.id).name, doom(e.doom.id).text)
+    },
+  }, { say })
+}

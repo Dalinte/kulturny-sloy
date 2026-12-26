@@ -1,0 +1,122 @@
+import { BUILDINGS, DOOMS, ERAS, EXHIBITS, FINDS, FIND_SETS, LEGENDS, MATERIALS, OCCUPATIONS, TERRAIN, TRADITIONS, describe } from '../content/index.ts'
+import type { BuildingDef, DoomId, Era, FindDef, LegendDef, Material, Part, Rarity, Ref, Ruin, TerrainId } from '../core/types.ts'
+import { icon, pic, thumb } from './art.ts'
+import { h } from './dom.ts'
+import { rich, type Tip } from './tip.ts'
+
+// Быстрый доступ к содержимому и подсказки, которые нужны и на холме, и в справочнике.
+const index = <T extends { id: string }>(list: readonly T[]) => {
+  const map = new Map(list.map((x) => [x.id, x]))
+  return (id: string): T => map.get(id)!
+}
+export const building = index(BUILDINGS)
+export const find = index(FINDS)
+export const legend = index(LEGENDS)
+export const doom = index(DOOMS)
+export const terrain = index(TERRAIN)
+export const tradition = index(TRADITIONS)
+export const exhibit = index(EXHIBITS)
+export const findSet = index(FIND_SETS)
+export const era = (n: Era) => ERAS[n - 1]!
+
+export const RARITY: Record<Rarity, string> = { common: 'обычная находка', rare: 'редкая находка', legendary: 'легендарная находка' }
+const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1)
+
+/** Описание с числами, термины остаются в скобках. */
+export const lifeText = (b: BuildingDef, star: boolean) => describe(b.text, b.effects, star)
+export const ruinText = (b: BuildingDef, star: boolean) => describe(b.ruin.text, b.ruin.effects, star)
+
+const starMark = (on: boolean) => on && icon('star', 'star')
+
+/** Занятие и материал: значок и слово. */
+export const tags = (b: BuildingDef) => h('div', { class: 'tags' },
+  h('span', null, icon(b.occupation), OCCUPATIONS[b.occupation].name),
+  h('span', null, icon(b.material), MATERIALS[b.material].name),
+  b.tradition && h('span', { class: 'tag-tradition' }, tradition(b.tradition).name.toLowerCase()))
+
+/** Обе жизни здания: сверху бумага, снизу земля его эпохи. */
+export function lives(b: BuildingDef, o: { star?: boolean; found?: Set<string>; big?: boolean } = {}) {
+  const star = o.star ?? false
+  return h('div', { class: `lives${o.big ? ' big' : ''}` },
+    h('div', { class: 'life life-up' },
+      thumb(b.id, b.occupation),
+      h('div', null, h('div', { class: 'life-where' }, 'Наверху', h('span', { class: 'life-power' }, icon('power'), b.power * (star ? 2 : 1))), h('p', null, rich(lifeText(b, star), o.found)), b.buries && h('p', { class: 'life-note' }, rich('[[погребение|Погребает]]: встаёт поверх любого здания.', o.found)))),
+    h('div', { class: 'life life-down', 'data-era': b.era },
+      thumb(b.id, b.occupation, true),
+      h('div', null, h('div', { class: 'life-where' }, 'Под землёй', h('span', { class: 'life-ruin' }, b.ruin.name)), h('p', null, rich(ruinText(b, star), o.found)))))
+}
+
+export function buildingTip(id: string, o: { star?: boolean; foot?: string } = {}): Tip {
+  const b = building(id)
+  return { title: b.name, kind: 'building', body: (found) => h('div', null, starMark(!!o.star), tags(b), lives(b, { star: o.star, found })), foot: o.foot }
+}
+
+export function ruinTip(ruin: Ruin, foot?: string): Tip {
+  const b = building(ruin.id)
+  return {
+    title: b.ruin.name, kind: 'ruin', era: b.era,
+    body: (found) => h('div', null, starMark(ruin.star), tags(b),
+      h('p', null, rich(ruinText(b, ruin.star), found)),
+      ruin.grown > 0 && h('p', { class: 'dim' }, `Здание успело вырасти на ${ruin.grown}.`)),
+    foot: foot ?? `Когда-то здесь стояло здание «${b.name}», ${era(b.era).name.toLowerCase()}.`,
+  }
+}
+
+export const findText = (f: FindDef) => describe(f.text, f.effects)
+export function findTip(id: string, o: { foot?: string; owned?: readonly string[] } = {}): Tip {
+  const f = find(id), set = f.set ? findSet(f.set) : null
+  const have = set ? FINDS.filter((x) => x.set === set.id && o.owned?.includes(x.id)).length : 0
+  return {
+    title: f.name, kind: 'find',
+    body: (found) => h('div', null,
+      h('div', { class: `rarity ${f.rarity}` }, cap(RARITY[f.rarity])),
+      h('p', null, rich(findText(f), found)),
+      set && h('p', { class: 'set' }, h('b', null, `Набор «${set.name}», ${have} из 3. `), rich(describe(set.text, set.effects), found))),
+    foot: o.foot,
+  }
+}
+
+export const legendText = (l: LegendDef) => describe(l.text, l.effects)
+export function legendTip(id: string, foot?: string): Tip {
+  const l = legend(id)
+  return { title: l.name, kind: 'legend', body: (found) => h('div', null, h('p', { class: 'need' }, `${l.need}.`), h('p', null, rich(legendText(l), found))), foot }
+}
+
+export function terrainTip(id: TerrainId): Tip {
+  const t = terrain(id)
+  return { title: t.name, text: describe(t.text, t.effects) }
+}
+
+const MATERIAL_ORDER: readonly Material[] = ['wood', 'clay', 'stone', 'metal', 'bone', 'gold']
+/** Какие материалы теряют звезду и какие получают. */
+export function doomStars(id: DoomId) {
+  const stars = doom(id).stars
+  return { lose: MATERIAL_ORDER.filter((m) => stars[m] === -1), gain: MATERIAL_ORDER.filter((m) => stars[m] === 1) }
+}
+/** Строка значков: что катастрофа сделает с материалами. */
+export function doomSigns(id: DoomId, words = false) {
+  const { lose, gain } = doomStars(id)
+  const row = (list: Material[], cls: string, text: string) => list.length > 0 && h('div', { class: `fate ${cls}` }, h('span', { class: 'fate-sign' }, icon('star'), cls === 'gain' ? '+' : '−'), list.map((m) => h('span', { class: 'fate-mat' }, icon(m), words && MATERIALS[m].name)), words && h('span', { class: 'fate-word' }, text))
+  return h('div', { class: 'fates' }, row(lose, 'lose', lose.length > 1 ? 'теряют звезду' : 'теряет звезду'), row(gain, 'gain', gain.length > 1 ? 'получают звезду' : 'получает звезду'))
+}
+export function doomTip(id: DoomId, foot?: string): Tip {
+  const d = doom(id)
+  return { title: d.name, kind: 'doom', body: (found) => h('div', { class: 'doom-tip' }, pic(`dooms/${id}`), h('div', null, h('p', null, rich(d.text, found)), h('p', { class: 'upside' }, rich(d.upside, found)))), foot }
+}
+
+/** Кто прибавил: для подписи под числом. */
+export function refName(ref: Ref, plots: readonly { ruins: readonly Ruin[]; building: { id: string } | null; terrain: TerrainId | null }[], finds: readonly string[]): string {
+  switch (ref.at) {
+    case 'building': return building(plots[ref.plot]!.building?.id ?? '')?.name ?? 'Сосед'
+    case 'ruin': return building(plots[ref.plot]!.ruins[ref.layer]?.id ?? '')?.ruin.name ?? 'Руина'
+    case 'terrain': return plots[ref.plot]!.terrain ? terrain(plots[ref.plot]!.terrain!).name : 'Рельеф'
+    case 'legend': return legend(ref.id).name
+    case 'find': return find(finds[ref.slot] ?? '')?.name ?? 'Находка'
+    case 'set': return `Набор «${findSet(ref.id).name}»`
+    case 'wall': return 'Стена'
+    case 'ash': return 'Зола'
+    case 'curse': return 'Проклятие'
+  }
+}
+/** «+5», «+30%», «ещё раз». */
+export const partText = (p: Pick<Part, 'verb' | 'n'>) => p.verb === 'repeat' ? (p.n === 1 ? 'ещё раз' : `ещё ${p.n} раза`) : `${p.n < 0 ? '−' : '+'}${Math.abs(p.n)}${p.verb === 'bonus' ? '%' : ''}`

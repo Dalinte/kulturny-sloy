@@ -1,0 +1,19 @@
+/* Таблички из одного листа: углы остаются своего размера, середина тянется. */
+.plate{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-height:3.4rem;padding:0 .7rem;border:solid #0000;border-width:.7rem 1.1rem;font:400 var(--fs-m)/1.05 var(--title);text-align:center;transition:filter .15s,translate .15s,scale .15s;filter:drop-shadow(0 .22rem .22rem #0009)}
+.plate>*{margin:-.25rem 0}
+.plate.brass{color:#241302;text-shadow:0 1px 0 #ffeec070;border-image:url(/ui/plates/brass.webp) 62 82 62 82 fill/1.45rem 1.95rem stretch}
+.plate.enamel{color:#fff0d6;text-shadow:0 1px 2px #1c0004;border-image:url(/ui/plates/enamel.webp) 40 44 40 44 fill/.95rem 1.05rem stretch}
+.plate.leather{color:#ffeccd;text-shadow:0 1px 2px #1f0c02;border-image:url(/ui/plates/leather.webp) 48 50 48 50 fill/1.1rem 1.2rem stretch}
+.plate.stone{color:var(--ink);border-image:url(/ui/plates/stone.webp) 60 70 60 70 fill/1.3rem 1.5rem stretch}
+.plate.copper{color:#f3fff4;text-shadow:0 1px 2px #06231b;border-image:url(/ui/plates/copper.webp) 40 44 40 44 fill/.95rem 1.05rem stretch}
+.plate.strip{color:var(--ink);border-image:url(/ui/plates/strip.webp) 30 60 30 60 fill/.8rem 1.5rem stretch}
+button.plate:hover:not(:disabled){filter:drop-shadow(0 .35rem .3rem #0009) brightness(1.17);translate:0 -.1rem}
+button.plate:active:not(:disabled){filter:drop-shadow(0 .1rem .1rem #0009) brightness(.9);translate:0 .12rem}
+button.plate:disabled{filter:grayscale(.75) brightness(.62)}
+.plate kbd{font:600 var(--fs-s)/1 var(--text);opacity:.66;text-shadow:none}
+.plate.small{min-height:2.9rem;font-size:max(14px,1.35rem)}
+.plate .ic{width:1.9rem;height:1.9rem}
+/* Доска в латунной рамке, каменная плита и лист бумаги под длинный текст. */
+.board{border:solid #0000;border-width:1rem;color:var(--paper);border-image:url(/ui/plates/walnut.webp) 34 fill/.95rem stretch}
+.slab{border:solid #0000;border-width:1rem;color:var(--ink);border-image:url(/ui/plates/stone.webp) 60 70 fill/1.5rem 1.75rem stretch}
+.sheet{border:solid #0000;border-width:1rem;color:var(--ink);border-image:url(/ui/desk/label.webp) 150 48 48 150 fill/2.55rem .8rem .8rem 2.55rem stretch}

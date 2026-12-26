@@ -1,0 +1,6 @@
+IMAGE: sprite sheet of game icons, square format 1:1, strict 4x4 grid of equal square cells, one item per cell, same scale and light, every item is centred and fills about 80% of its cell, clear empty gaps between items, nothing crosses the cell borders, transparent background, no grid lines, no cast shadows. Extremely simple and bold, must be readable at 26 pixels.
+The first seven items are round enamel medallions of identical size with a thin brass rim and ONE big flat cream-white emblem in the centre:
+Row 1: pale gold enamel (#d9b95c) with a sun with thick rays; orange enamel (#d97b3f) with a hammer; teal enamel (#3e9c8f) with balance scales; purple enamel (#7d57a6) with a crown.
+Row 2: blue enamel (#4a7fc0) with an open book; red enamel (#b8403f) with two crossed swords; green enamel (#7fa646) with one thick ear of wheat; then, without a medallion, a strong clenched stone fist raised upwards, warm limestone.
+Row 3, solid objects without medallions: a short thick wooden log with visible rings; a stack of two terracotta clay bricks; one rough grey stone block; one bluish steel ingot.
+Row 4, solid objects: one thick cream bone; one shiny gold nugget; a golden laurel wreath; a fresh green sprout with two leaves.
