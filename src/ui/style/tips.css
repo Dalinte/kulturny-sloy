@@ -11,10 +11,10 @@
 .tip-building{width:30rem;max-width:30rem;padding-bottom:0;overflow:hidden}
 .tip-building .lives{margin:0 -1.15rem}
 .life{display:grid;grid-template-columns:5.6rem 1fr;gap:.8rem;align-items:center;padding:.35rem 1.15rem .6rem .9rem}
-.life .thumb{width:5.6rem;height:5.6rem;object-fit:contain}
+.life .thumb{width:5.4rem;aspect-ratio:1}
 .life-where{display:flex;justify-content:space-between;gap:1rem;font-weight:700;margin-bottom:.1rem}
 .life-power{display:inline-flex;align-items:center;gap:.15rem;font:400 max(17px,1.7rem)/1 var(--title)}.life-ruin{font:400 max(15px,1.4rem)/1.1 var(--title);text-align:right}
-.life-down{color:var(--soil-ink);background:var(--soil);box-shadow:inset 0 .5rem .6rem -.3rem #0009;border-top:.32rem solid #7c9c46;padding-top:.6rem}
+.life-down{color:var(--soil-ink);background:linear-gradient(90deg,#0000,var(--soil) 34%),var(--tex) 0 0/auto 100% var(--soil);box-shadow:inset 0 .5rem .6rem -.3rem #0009;border-top:.32rem solid #7c9c46;padding-top:.6rem}
 .life-down .term{color:inherit;text-decoration:underline;text-decoration-thickness:.1rem;text-underline-offset:.15rem}
 .life-note{margin-top:.2rem;color:var(--ink-2)}
 .tip-building .tip-foot,.tip-building .sums,.tip-building>div>p{margin:0 -1.15rem;padding:.55rem 1.15rem .75rem;background:#f3e4c2;color:var(--ink)}

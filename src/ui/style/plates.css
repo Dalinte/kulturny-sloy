@@ -14,6 +14,6 @@ button.plate:disabled{filter:grayscale(.75) brightness(.62)}
 .plate.small{min-height:2.9rem;font-size:max(14px,1.35rem)}
 .plate .ic{width:1.9rem;height:1.9rem}
 /* Доска в латунной рамке, каменная плита и лист бумаги под длинный текст. */
-.board{border:solid #0000;border-width:1rem;color:var(--paper);border-image:url(/ui/plates/walnut.webp) 34 fill/.95rem stretch}
+.board{border:solid #0000;border-width:1rem;color:var(--paper);background:url(/ui/plates/wood.webp) center/cover border-box;border-radius:.9rem;border-image:url(/ui/plates/walnut.webp) 34/.95rem stretch}
 .slab{border:solid #0000;border-width:1rem;color:var(--ink);border-image:url(/ui/plates/stone.webp) 60 70 fill/1.5rem 1.75rem stretch}
 .sheet{border:solid #0000;border-width:1rem;color:var(--ink);border-image:url(/ui/desk/label.webp) 150 48 48 150 fill/2.55rem .8rem .8rem 2.55rem stretch}

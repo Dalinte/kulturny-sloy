@@ -1,6 +1,6 @@
 import { BUILDINGS, DOOMS, ERAS, EXHIBITS, FINDS, FIND_SETS, LEGENDS, MATERIALS, OCCUPATIONS, TERRAIN, TRADITIONS, describe } from '../content/index.ts'
 import type { BuildingDef, DoomId, Era, FindDef, LegendDef, Material, Part, Rarity, Ref, Ruin, TerrainId } from '../core/types.ts'
-import { icon, pic, thumb } from './art.ts'
+import { art, icon, pic, thumb } from './art.ts'
 import { h } from './dom.ts'
 import { rich, type Tip } from './tip.ts'
 
@@ -41,7 +41,7 @@ export function lives(b: BuildingDef, o: { star?: boolean; found?: Set<string>; 
     h('div', { class: 'life life-up' },
       thumb(b.id, b.occupation),
       h('div', null, h('div', { class: 'life-where' }, 'Наверху', h('span', { class: 'life-power' }, icon('power'), b.power * (star ? 2 : 1))), h('p', null, rich(lifeText(b, star), o.found)), b.buries && h('p', { class: 'life-note' }, rich('[[погребение|Погребает]]: встаёт поверх любого здания.', o.found)))),
-    h('div', { class: 'life life-down', 'data-era': b.era },
+    h('div', { class: 'life life-down', 'data-era': b.era, style: { '--tex': `url("${art('strata/' + b.era)}")` } },
       thumb(b.id, b.occupation, true),
       h('div', null, h('div', { class: 'life-where' }, 'Под землёй', h('span', { class: 'life-ruin' }, b.ruin.name)), h('p', null, rich(ruinText(b, star), o.found)))))
 }

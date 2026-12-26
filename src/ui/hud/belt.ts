@@ -45,7 +45,7 @@ export function useDeed(c: Ctx, deed: Deed) {
 export function createBelt(): Thing {
   const labor = h('div', { class: 'belt-labor', tabindex: '0' }), pockets = h('div', { class: 'belt-pockets' })
   const coins = h('span', { class: 'purse-coins', tabindex: '0' }), price = h('span', { class: 'hire-price num' })
-  const hire = h('button', { class: 'plate brass hire' }, h('span', { class: 'hire-word' }, 'Нанять рабочих'), price, h('kbd', null, 'H'))
+  const hire = h('button', { class: 'plate enamel hire' }, h('span', { class: 'hire-word' }, 'Нанять рабочих'), price, h('kbd', null, 'H'))
   const purse = h('div', { class: 'purse' }, coins, hire)
   const el = h('section', { class: 'belt', 'aria-label': 'Пояс с инструментами' }, labor, pockets, purse)
   let ctx: Ctx, key = '', shownCoins = -1

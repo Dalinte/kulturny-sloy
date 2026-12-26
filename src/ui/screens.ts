@@ -28,7 +28,9 @@ export class Screens {
     el.setAttribute('role', 'dialog')
     this.root.append(el)
     requestAnimationFrame(() => el.classList.add('on'))
-    ;(el.querySelector<HTMLElement>('[autofocus], button:not(:disabled)') ?? el).focus({ preventScroll: true })
+    // Фокус берёт сам экран: первая кнопка не светится рамкой и не открывает подсказку, Tab ведёт на неё.
+    el.tabIndex = -1
+    ;(el.querySelector<HTMLElement>('[autofocus]') ?? el).focus({ preventScroll: true })
     return el
   }
   close(el?: HTMLElement) {

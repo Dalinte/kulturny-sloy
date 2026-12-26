@@ -13,7 +13,7 @@ Image.MAX_IMAGE_PIXELS = None
 def load(name): return Image.open(f'{SRC}/{name}.png').convert('RGBA')
 def cut_out(name):
     im = load(name)
-    return unkey(im) if solid(im) else im
+    return unkey(im, holes=0 if name == 'props' else 90) if solid(im) else im
 def clean(im, low=10):
     """Убирает еле видимую грязь вокруг предмета и доводит плотные пиксели до непрозрачных."""
     a = np.array(im); al = a[..., 3].astype(int)
@@ -21,7 +21,7 @@ def clean(im, low=10):
     a[..., 3] = al; a[al == 0] = 0
     return Image.fromarray(a.astype('uint8'), 'RGBA')
 def solid(im): return np.array(im)[..., 3].min() > 200
-def unkey(im, white=242):
+def unkey(im, white=242, holes=0):
     """Фон запечён почти белой шашечкой: убираем его заливкой от краёв и смягчаем кромку."""
     from collections import deque
     a = np.array(im); rgb = a[..., :3].astype(int); back = (rgb.min(2) >= white) & (rgb.max(2) - rgb.min(2) < 9)
@@ -31,6 +31,14 @@ def unkey(im, white=242):
     while q:
         y, x = q.popleft()
         if 0 <= y < hgt and 0 <= x < w and back[y, x] and not seen[y, x]: seen[y, x] = True; q.extend(((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)))
+    # Просветы внутри предмета: рама, песочные часы. holes это наименьшая площадь просвета.
+    for y0, x0 in (zip(*np.where(back & ~seen)) if holes else ()):
+        if seen[y0, x0] or not back[y0, x0]: continue
+        part, q = [], deque([(y0, x0)])
+        while q:
+            y, x = q.popleft()
+            if 0 <= y < hgt and 0 <= x < w and back[y, x]: back[y, x] = False; part.append((y, x)); q.extend(((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)))
+        if len(part) >= holes: seen[tuple(zip(*part))] = True
     keep = (~seen).astype('float32')
     grow = lambda m: np.minimum.reduce([m] + [np.roll(m, d, axis) for axis in (0, 1) for d in (1, -1)])
     hard = grow(grow(keep)); soft = sum(np.roll(np.roll(hard, dy, 0), dx, 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1)) / 9
@@ -83,6 +91,7 @@ def wheel():
     im = trim(clean(load('wheel')), 0); s = min(im.size); save(scale(im.resize((s, s), Image.LANCZOS), w=760), 'desk/wheel')
 def plaque():
     save(trim(clean(load('plaque')).crop((0, 70, 1672, 941)), 0), 'desk/plaque')
+    save(scale(load('plaque').crop((126, 302, 1546, 770)), w=1100).convert('RGB'), 'plates/wood', 80)
 def case():
     im = clean(load('case')); x0, y0, x1, y1 = bbox(im.crop((0, 0, im.width, im.height // 2)))
     for part, a, b in (('left', x0, 83), ('cell', 588, 838), ('right', 1592, x1)): save(im.crop((a, y0, b, y1)), f'desk/case-{part}')

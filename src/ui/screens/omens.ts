@@ -41,7 +41,7 @@ export function omensScreen(desk: Desk, end: EpochEnd, finish: () => void): Shee
       h('div', { class: 'laid', 'data-era': r.era, style: { '--tex': `url("${art('strata/' + r.era)}")` } },
         h('div', { class: 'laid-name' }, h('b', null, era(r.era).name), end.laid.length ? `В слой ${plural(end.laid.length, 'легла', 'легли', 'легли')} ${end.laid.length} ${plural(end.laid.length, 'руина', 'руины', 'руин')}` : r.doom === 'plague' ? 'Проклятые дома ждут новых жителей' : 'Слой остался пустым'),
         h('div', { class: 'laid-row' }, end.laid.map(relic)),
-        end.lost.length > 0 && h('div', { class: 'laid-lost' }, h('span', null, `Без следа: ${end.lost.length}`), end.lost.slice(0, 5).map((id) => thumb(id, building(id).occupation, false, 'gone'))))),
+        end.lost.length > 0 && h('div', { class: 'laid-lost' }, h('span', null, `Без следа: ${end.lost.length}`), end.lost.slice(0, 5).map((id) => thumb(id, building(id).occupation, false, 'lost-thumb'))))),
     altar)
 
   function omen(d: DoomPlan, i: number | null) {
