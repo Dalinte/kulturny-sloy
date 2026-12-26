@@ -7,6 +7,7 @@ import { extname, join, normalize } from 'node:path'
 import { homedir } from 'node:os'
 import { build } from 'vite'
 import { chromium, type Page } from 'playwright-core'
+import { pack } from './pack.ts'
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary',
@@ -30,7 +31,11 @@ export interface Session { page: Page; url: string; errors: string[]; finish(): 
 export async function open(o: { page?: string; size?: [number, number]; skipBuild?: boolean; url?: string; mode?: string; keepProfile?: string } = {}): Promise<Session> {
   let base = o.url, close = async () => {}
   if (!base) {
-    if (!o.skipBuild || !existsSync(OUT)) await build({ logLevel: 'warn', mode: o.mode ?? 'work', build: { outDir: OUT, emptyOutDir: true } })
+    if (!o.skipBuild || !existsSync(OUT)) {
+      await build({ logLevel: 'warn', mode: o.mode ?? process.env.MODE ?? 'work', build: { outDir: OUT, emptyOutDir: true } })
+      // PACK=1 проверяет игру со сжатыми моделями, как в выпуске.
+      if (process.env.PACK) pack(OUT)
+    }
     const server = createServer(async (req, res) => {
       const path = normalize(decodeURIComponent(new URL(req.url!, 'http://x').pathname)).replace(/^\/+/, '') || 'index.html'
       try {
