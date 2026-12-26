@@ -117,26 +117,31 @@ function pebbles(era: Era, layout: Layout, g: THREE.Group, upper: number, lower:
   g.add(mesh)
 }
 
-/** Деревья и валуны на полях слоя: у нового слоя полей почти нет, у старых они широкие. */
+/** Деревья на полях слоя: у нового слоя полей почти нет, у старых они широкие. Те, что накрывает склон следующего слоя, лежат отдельно в userData.covered. */
 function grove(era: Era, layout: Layout, g: THREE.Group) {
   const room = margin(era) - 0.2
   if (room < 0.2) return
   let s = era * 977 + layout.w
   const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647 }
-  const spots: { x: number; z: number; k: number }[] = [], n = Math.round((layout.w + layout.h * 2) * room * 2.6)
+  const spots: { x: number; z: number; k: number; out: number }[] = [], n = Math.round((layout.w + layout.h * 2) * room * 2.6)
   for (let i = 0; i < n; i++) {
     const t = rnd() * (layout.w + layout.h * 2), out = 0.28 + rnd() * (room - 0.1)
     const p = t < layout.h ? { x: -layout.w / 2 - out, z: layout.h / 2 - 0.2 - t } : t < layout.h + layout.w ? { x: -layout.w / 2 + (t - layout.h), z: -layout.h / 2 - out } : { x: layout.w / 2 + out, z: -layout.h / 2 + (t - layout.h - layout.w) - 0.2 }
-    if (p.z < layout.h / 2 - 0.1) spots.push({ ...p, k: 0.42 + rnd() * 0.4 })
+    if (p.z < layout.h / 2 - 0.1) spots.push({ ...p, k: 0.42 + rnd() * 0.4, out })
   }
-  const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.34, 0).translate(0, 0.52, 0), leaf, spots.length)
-  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.045, 0.06, 0.34, 5).translate(0, 0.17, 0), bark, spots.length)
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color()
-  spots.forEach((p, i) => {
-    m.compose(new THREE.Vector3(p.x, -0.02, p.z), q.setFromAxisAngle(up, rnd() * 6), new THREE.Vector3(p.k, p.k * (0.9 + rnd() * 0.5), p.k))
-    crown.setMatrixAt(i, m); trunk.setMatrixAt(i, m)
-    crown.setColorAt(i, c.set(rnd() > 0.8 ? '#c07a34' : rnd() > 0.5 ? '#58752f' : '#46652c'))
-  })
-  crown.castShadow = trunk.castShadow = true
-  g.add(crown, trunk)
+  const edge = era === 5 ? 0 : margin((era + 1) as Era) + 0.16, covered = new THREE.Group()
+  g.userData.covered = covered
+  g.add(covered)
+  for (const [list, home] of [[spots.filter((p) => p.out >= edge), g], [spots.filter((p) => p.out < edge), covered]] as const) {
+    if (!list.length) continue
+    const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.34, 0).translate(0, 0.52, 0), leaf, list.length), trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.045, 0.06, 0.34, 5).translate(0, 0.17, 0), bark, list.length)
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color()
+    list.forEach((p, i) => {
+      m.compose(new THREE.Vector3(p.x, -0.02, p.z), q.setFromAxisAngle(up, rnd() * 6), new THREE.Vector3(p.k, p.k * (0.9 + rnd() * 0.5), p.k))
+      crown.setMatrixAt(i, m); trunk.setMatrixAt(i, m)
+      crown.setColorAt(i, c.set(rnd() > 0.8 ? '#c07a34' : rnd() > 0.5 ? '#58752f' : '#46652c'))
+    })
+    crown.castShadow = trunk.castShadow = true
+    home.add(crown, trunk)
+  }
 }

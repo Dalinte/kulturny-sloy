@@ -79,7 +79,7 @@ export class Finale {
     state.plots.forEach((plot, p) => plot.ruins.forEach((r) => {
       const seat = h.seatOf(p, r.uid), piece = h.pieces.get(r.uid)
       if (!piece || !h.models.has(r.id)) return
-      const e = piece.era - 1, m = h.models.make(r.id)
+      const e = piece.era - 1, m = h.shape(r.id, false)
       m.userData.keep = true
       m.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = o.receiveShadow = false; o.material = (o.material as THREE.Material).name === 'glow' ? lamps[e]! : bodies[e]!; o.renderOrder = 4 } })
       const holder = new THREE.Group()

@@ -3,7 +3,7 @@
 import type { Page } from 'playwright-core'
 
 export default async (page: Page, shot: (name: string) => Promise<void>) => {
-  for (const one of (process.env.PLAN ?? 'scene').split(/;(?=scene|journal)/)) {
+  for (const one of (process.env.PLAN ?? 'scene').split(/;(?=scene|journal|run)/)) {
     const [step, ...vars] = one.split('|') as [string, ...string[]], keys = vars.map((v) => v.slice(0, v.indexOf('=')))
     for (const v of vars) process.env[v.slice(0, v.indexOf('='))] = v.slice(v.indexOf('=') + 1)
     const t = Date.now()

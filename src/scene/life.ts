@@ -55,6 +55,8 @@ export class Life {
   private readonly fx: Fx
   private readonly group = new THREE.Group()
   private readonly flock: Birds
+  /** Крылья мельниц. */
+  private sails: THREE.Object3D[] = []
   private spots: { at: THREE.Vector3; color: string; size: number; next: number }[] = []
   private stop: (() => void) | null = null
   private t = 0
@@ -116,11 +118,13 @@ export class Life {
   /** Трубы нового города: самая высокая точка каждой дымящей модели. */
   refresh() {
     this.spots = []
+    this.sails = []
     if (!this.h.state) return
     // Зола ещё дымится.
     this.h.state.plots.forEach((s, p) => { if (s.ash) this.spots.push({ at: this.h.at(p, 0.1), color: '#8f867f', size: 0.12, next: Math.random() }) })
     for (const p of this.h.pieces.values()) {
-      const steam = STEAM[p.id]
+      const steam = STEAM[p.id], sails = p.ruin || p.cursed ? undefined : p.model.children.find((o) => o.name.endsWith('_sails'))
+      if (sails) this.sails.push(sails)
       if (p.ruin || p.cursed || !steam) continue
       const top = this.peak(p.model)
       p.group.updateWorldMatrix(true, false)
@@ -142,6 +146,7 @@ export class Life {
     if (!this.on) return
     this.t += dt
     this.h.world.live(dt)
+    for (const o of this.sails) o.rotation.z -= dt * 0.55
     if (!this.h.dooms.busy) for (const s of this.spots) if ((s.next -= dt) <= 0) {
       s.next = 0.5 + Math.random() * 0.45
       this.fx.burst({ at: s.at, color: s.color, count: 1, spread: 0.02, speed: 0.03, up: 0.34, size: s.size * 1.7, grow: 1.7, life: 2.3, gravity: -0.05, alpha: 0.34, wind: 0.1 })

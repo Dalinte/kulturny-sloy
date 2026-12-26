@@ -92,6 +92,9 @@ export class Floor {
   /** open от 0 до 1: земля под полкой сжимается, чтобы не закрывать нижний этаж. */
   squeeze(open: number) { this.thin = open; if (this.era > 1) this.cover.scale.y = 1 - open * 0.82 }
 
+  /** Деревья у самых участков видны, пока сверху не лежит следующий слой: k от 0 до 1. */
+  wood(k: number) { const g = this.slope.userData.covered as THREE.Object3D | undefined; if (g) { g.visible = k > 0.02; g.scale.y = Math.max(0.01, k) } }
+
   /** Земля нового этажа поднимается снизу: k от 0 до 1. */
   grow(k: number) {
     const s = Math.max(0.001, k)

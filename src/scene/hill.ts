@@ -312,7 +312,12 @@ export class Hill implements HillView {
 
   shape(id: BuildingId, ruin: boolean): THREE.Object3D {
     const name = ruin ? `${id}_ruin` : id
-    if (this.models.has(name)) return this.models.make(name)
+    if (this.models.has(name)) {
+      const m = this.models.make(name)
+      // Крылья мельницы это отдельная модель: их крутит медленная жизнь.
+      if (!ruin && this.models.has(`${id}_sails`)) { const sails = this.models.make(`${id}_sails`); sails.position.set(0, 0.78, 0.2); m.add(sails) }
+      return m
+    }
     // Модели ещё нет: брусок цвета материала.
     const h = ruin ? 0.18 : 0.35 + (id.length % 5) * 0.12, m = new THREE.Mesh(new THREE.BoxGeometry(0.62, h, 0.56).translate(0, h / 2, 0), new THREE.MeshStandardMaterial({ color: TONE[DEF.get(id)!.material], roughness: 0.9 }))
     m.castShadow = m.receiveShadow = true
@@ -435,6 +440,7 @@ export class Hill implements HillView {
       }
     })
     for (const side of state.walls) this.wall(side)
+    this.trim()
     for (const r of state.raids) if (state.phase === 'build' && r.generation >= state.generation) for (const side of r.sides) {
       const line = this.layout.along(side), mid = line[Math.floor(line.length / 2)]!, o = this.outside(side)
       this.prop('raidFlag', this.layout.x(mid) + o.x * 0.66, this.layout.z(mid) + o.z * 0.6)
@@ -459,6 +465,11 @@ export class Hill implements HillView {
   flatten(plot: number) { const m = this.mounds.get(plot); if (m) { this.mounds.delete(plot); void this.tween(0.4, (k) => { m.scale.y = Math.max(0.01, 1 - k) }).then(() => { m.removeFromParent() }) } }
   clearProps() { this.props.clear(); this.deco.clear(); this.mounds.clear() }
 
+  /** Две стены сошлись в углу: лишняя башня убирается. */
+  private trim() {
+    const seen = new Set<string>()
+    for (const o of [...this.props.children]) if (o.name === 'wallTower') { const key = `${o.position.x}:${o.position.z}`; if (seen.has(key)) o.removeFromParent(); else seen.add(key) }
+  }
   outside(side: Side) { return { x: side === 'left' ? -1 : side === 'right' ? 1 : 0, z: side === 'back' ? -1 : side === 'front' ? 1 : 0 } }
   wall(side: Side): THREE.Object3D[] {
     const o = this.outside(side), out: THREE.Object3D[] = []
@@ -468,6 +479,13 @@ export class Hill implements HillView {
       m.rotation.y = o.x ? Math.PI / 2 : 0
       this.props.add(m)
       out.push(m)
+    }
+    // Башни стоят по концам прясла: углы холма видно издалека.
+    if (this.models.has('wallTower')) for (const end of [-1, 1]) {
+      const t = this.models.make('wallTower'), w = this.layout.w / 2 - 0.05, h = this.layout.h / 2 - 0.05
+      t.position.set(o.x ? o.x * w : end * w, 0, o.z ? o.z * h : end * h)
+      this.props.add(t)
+      out.push(t)
     }
     return out
   }
@@ -514,6 +532,7 @@ export class Hill implements HillView {
       if (era < top) y -= LAYER + this.layout.gap * k
       f.group.position.y = this.open ? y + (this.depth - (top - 1)) * -LAYER : this.layout.y(steps, 0)
       f.squeeze(this.part(top - era + 1))
+      f.wood(era === top ? 1 : k)
     }
     this.world.land.position.y = this.floors.get(1)!.group.position.y - LAYER - ROCK + 0.12
     const sun = this.stage.sun, middle = this.floors.get(1)!.group.position.y * 0.5 * this.open, wide = 5.4 + this.open * 3

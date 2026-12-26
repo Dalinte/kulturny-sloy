@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { Game } from '../app/contract.ts'
-import type { BuildingId, Part, Side } from '../core/types.ts'
+import type { BuildingId, Forecast, Part, Side } from '../core/types.ts'
 import { arc, dispose, ray, shaft } from './fx.ts'
 import { LIFT } from './ground.ts'
 import { COLOR, type Hill } from './hill.ts'
@@ -59,7 +59,7 @@ export class Aimer {
     this.clear()
     this.key = key
     if (!aim) return
-    if ('side' in aim) { this.side(aim.side, !!refusal); return }
+    if ('side' in aim) { this.side(aim.side, !!refusal); if (forecast) this.gains(forecast, -1, 0); return }
 
     const plot = aim.plot, place = s.plots[plot]!, x = h.layout.x(plot), z = h.layout.z(plot), y = h.top.group.position.y, open = h.opening
     const color = hand && refusal ? COLOR.bad : hand ? COLOR.good : COLOR.idle
@@ -114,12 +114,15 @@ export class Aimer {
 
     if (hand?.kind === 'tray') this.preview(s.trays[hand.tray]?.id, plot, !!refusal, y + lift)
     if (hand?.kind === 'tool' && hand.tool === 'move' && hand.from !== undefined) this.preview(s.plots[hand.from]!.building?.id, plot, !!refusal, y)
-    if (!forecast) return
-    // Над каждым домом его собственная прибавка. Итог всего города пишет интерфейс на бирке у участка.
-    const sign = (v: number) => (v >= 0 ? '+' : '−') + Math.abs(v).toLocaleString('ru')
+    if (forecast) this.gains(forecast, plot, lift)
+  }
+
+  /** Над каждым домом его собственная прибавка. Итог всего города пишет интерфейс на бирке у участка. */
+  private gains(forecast: Forecast, plot: number, lift: number) {
+    const h = this.h, y = h.top.group.position.y
     for (const c of forecast.changes) {
-      const d = c.after - c.before, up = d > 0 ? 'plus' : 'minus', here = c.plot === plot
-      if (d) this.offs.push(h.marks.add(new THREE.Vector3(h.layout.x(c.plot), y + (here ? lift : 0.72 + h.lift(c.plot)), h.layout.z(c.plot) + (here ? 0.5 : 0)), sign(d), here ? `big ${up}` : up, Infinity))
+      const d = c.after - c.before, up = d > 0 ? 'plus' : 'minus', here = c.plot === plot, at = new THREE.Vector3(h.layout.x(c.plot), y + (here ? lift : 0.72 + h.lift(c.plot)), h.layout.z(c.plot) + (here ? 0.5 : 0))
+      if (d) this.offs.push(h.marks.add(at, `${d > 0 ? '+' : '−'}${Math.abs(d).toLocaleString('ru')}`, here ? `big ${up}` : up, Infinity))
     }
   }
 
