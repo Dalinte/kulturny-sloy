@@ -401,6 +401,8 @@ export interface RunConfig {
   finds: readonly FindId[]
   /** Купленные экспонаты с правилами. */
   exhibits: readonly ExhibitId[]
+  /** Открытые традиции: из них приходят чужие проекты лавки. Без поля подходят все. */
+  known?: readonly TraditionId[]
   /** Сценарий обучения: цели в процентах, катастрофы по эпохам и предложения первых поколений. */
   script?: { goal: number; dooms: readonly DoomId[]; offers: readonly (readonly BuildingId[])[] }
 }
@@ -460,9 +462,15 @@ export type ShopItem =
   /** Реставрация: руина получает звезду. Цена растёт с каждой покупкой. */
   | { kind: 'restore'; price: number }
 
-export interface Shop { items: readonly ShopItem[]; refreshPrice: number }
+export interface Shop {
+  items: readonly ShopItem[]
+  refreshPrice: number
+  /** Сколько раз здесь обновляли прилавок и реставрировали: от этого растут цены. */
+  refreshed: number
+  restored: number
+}
 
-/** Находка ждёт выбора. Пока поле заполнено, доступна только команда takeFind. */
+/** Находка ждёт выбора. Пока поле заполнено, доступна только команда takeFind. more: из скольких находок будет следующий выбор, 0 если его нет. */
 export interface FindChoice { options: readonly FindId[]; from: 'dig' | 'gift' | 'omen' | 'effect'; more: number }
 
 export type Phase = 'build' | 'omen' | 'shop' | 'won' | 'lost'
@@ -485,6 +493,7 @@ export interface GameState {
   width: number
   height: number
   epochs: Era
+  /** На развилке и в лавке это уже номер новой эпохи: витрина расширилась, руины постарели. Слава, цель и поколение ещё прошлые. */
   epoch: Era
   /** Счёт с единицы. */
   generation: number
@@ -516,6 +525,10 @@ export interface GameState {
   hired: number
   /** Чужие здания для мешка следующей эпохи: из лавки и от нашествия. */
   foreign: readonly BuildingId[]
+  /** Купленные чужие проекты: они уже есть в foreign и займут лотки в первом предложении. */
+  projects: readonly BuildingId[]
+  /** Капсула времени в этой эпохе уже спрятана. */
+  capsuled: boolean
   dug: number
   /** Легенды места, которые собраны сейчас: ключ это номер участка. */
   legends: Readonly<Record<number, readonly LegendId[]>>
@@ -688,6 +701,8 @@ export interface Core {
   laborCost(state: GameState, action: 'dig' | 'move' | 'refresh' | 'fortify' | 'capsule' | EraWork): number
   /** Цена следующего найма в монетах. */
   hirePrice(state: GameState): number
+  /** Мест в витрине сейчас. */
+  slots(state: GameState): number
 }
 
 // ───────────────────────────── Профиль игрока ─────────────────────────────
