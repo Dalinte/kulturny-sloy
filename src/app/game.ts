@@ -1,4 +1,4 @@
-import { DOOMS, EXHIBITS, FINDS, FIRST_RUN, HILLS, LEGENDS, OPENS_AFTER_RUNS, STEPS, TICKETS } from '../content/index.ts'
+import { DOOMS, EXHIBITS, FINDS, FIRST_RUN, HILLS, LEGENDS, OPENS_AFTER_RUNS, STEPS, TICKETS, TRADITIONS } from '../content/index.ts'
 import type { Breakdown, Command, Core, DoomId, ExhibitId, Feature, Forecast, GameEvent, GameState, LegendHint, Profile, Refusal, RunConfig } from '../core/types.ts'
 import type { Aim, Game, GameEvents, Hand, HillView, RunResult } from './contract.ts'
 import { slot } from './save.ts'
@@ -198,7 +198,7 @@ export function createGame(core: Core, store: { hill: HillView | null }): Game &
       const lesson = profile.runs === 0 && choice.hill === FIRST_RUN.hill && !profile.guide.includes('finale')
       const config: RunConfig = lesson
         ? { seed: choice.seed ?? newSeed(), ...FIRST_RUN }
-        : { ...choice, seed: choice.seed ?? newSeed(), features: opened, dooms: open(DOOMS, profile) as DoomId[], finds: open(FINDS, profile), exhibits: EXHIBITS.filter((x) => x.effects && profile.exhibits.includes(x.id)).map((x) => x.id) }
+        : { ...choice, seed: choice.seed ?? newSeed(), features: opened, dooms: open(DOOMS, profile) as DoomId[], finds: open(FINDS, profile), known: open(TRADITIONS, profile), exhibits: EXHIBITS.filter((x) => x.effects && profile.exhibits.includes(x.id)).map((x) => x.id) }
       const applied = core.createRun(config)
       game.load(applied.state)
       runs.save(applied.state)
