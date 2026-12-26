@@ -208,7 +208,7 @@ button.tray[aria-pressed=true] .tray-model{translate:0 -.5rem;scale:1.07}
 .aim-legend{display:inline-flex;align-items:center;gap:.3rem;font-weight:650}.aim-legend img{width:2.2rem;height:2.2rem}.aim-no{color:var(--minus-ink);font-weight:600}
 .notices{position:absolute;left:30rem;right:26rem;top:.6rem;display:flex;justify-content:center}
 .notice{display:flex;align-items:center;gap:.8rem;max-width:44rem;padding:.55rem 1.3rem .6rem .7rem;color:var(--ink);background:linear-gradient(175deg,#fbf2dc,#e8d5ab);border-radius:.4rem;box-shadow:0 .35rem 1rem #0009,inset 0 0 0 1px #a98b55;opacity:0;translate:0 -4rem;transition:opacity .2s,translate .35s cubic-bezier(.3,1.2,.5,1);line-height:1.2}
-.notice.on{opacity:1;translate:0}.notice img{width:3.6rem;height:3.6rem;object-fit:contain}.notice b{font:400 max(16px,1.55rem)/1.1 var(--title)}.notice p{font-size:var(--fs-s)}
+.notice.on{opacity:1;translate:0}.notice img{width:3.6rem;height:3.6rem;object-fit:contain}.notice b:not(.term){font:400 max(16px,1.55rem)/1.1 var(--title)}.notice p{font-size:var(--fs-s)}
 .ask{position:absolute;z-index:60;width:max-content;max-width:25rem;padding:1rem 1.2rem 1.1rem;color:var(--ink);background:linear-gradient(175deg,#fbf2dc,#e8d5ab);border-radius:.4rem;box-shadow:0 .6rem 1.8rem #000b,inset 0 0 0 1px #a98b55;animation:ask .16s ease-out}
 @keyframes ask{from{opacity:0;translate:0 .5rem}}
 .ask-row{display:flex;gap:.7rem;margin-top:.8rem}
