@@ -696,6 +696,15 @@ export interface Forecast {
   parts: readonly Part[]
 }
 
+/** Судьба здания в катастрофе: погибнет без следа, станет руиной, станет руиной со звездой, останется проклятым домом. */
+export type Fate = 'lost' | 'ruin' | 'star' | 'cursed'
+export interface Aftermath {
+  /** Слава, которую принесут последние слова зданий и финал забега. */
+  glory: number
+  /** Судьба каждого здания по номеру участка. */
+  fates: Readonly<Record<number, Fate>>
+}
+
 /** Легенда, до которой не хватает немного: для подсказки в керне. */
 export interface LegendHint { id: LegendId; have: number; need: number }
 
@@ -708,8 +717,8 @@ export interface Core {
   forecast(state: GameState, command: Command): Forecast
   /** Что принесёт каждое здание, если закончить поколение сейчас: после утреннего роста и набега. */
   city(state: GameState): readonly Breakdown[]
-  /** Слава катастрофы, если она придёт в конце этого поколения: последние слова зданий и финал забега. С командой: после неё. */
-  aftermath(state: GameState, command?: Command): number
+  /** Что сделает катастрофа, если придёт в конце этого поколения. С командой: после неё. */
+  aftermath(state: GameState, command?: Command): Aftermath
   hints(state: GameState, plot: number): readonly LegendHint[]
   /** Текущее значение правила со всеми поправками. */
   rule(state: GameState, key: RuleKey): number

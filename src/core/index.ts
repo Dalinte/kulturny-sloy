@@ -1,5 +1,5 @@
 import { DIG_CHOICE_MAX, DIG_EMPTY_COINS } from '../content/index.ts'
-import type { Applied, Breakdown, Command, Core, Forecast, GameState, LegendId } from './types.ts'
+import type { Aftermath, Applied, Breakdown, Command, Core, Fate, Forecast, GameState, LegendId } from './types.ts'
 import { check, freeKey, hirePrice, laborCost, type Action } from './check.ts'
 import { city, hints } from './count.ts'
 import { strike } from './doom.ts'
@@ -96,8 +96,8 @@ export function perform(w: World, c: Command) {
 }
 const done = (w: World): Applied => ({ state: w.s as unknown as GameState, ...timeline(w.log!) })
 
-/** Чем кончится поколение, если больше ничего не делать. Считается один раз на состояние: мышь спрашивает прогноз часто. doom: слава катастрофы, пока не спросили, null. */
-interface Evening { glory: number; w: World; rows: readonly Breakdown[]; doom: number | null }
+/** Чем кончится поколение, если больше ничего не делать. Считается один раз на состояние: мышь спрашивает прогноз часто. doom считаем, только когда спросят. */
+interface Evening { glory: number; w: World; rows: readonly Breakdown[]; doom: Aftermath | null }
 const evenings = new WeakMap<object, Evening>()
 export function evening(state: GameState): Evening {
   let e = evenings.get(state)
@@ -129,13 +129,23 @@ function forecast(state: GameState, command: Command): Forecast {
   return { before: now.glory, after: then.glory, glory: next.glory - state.glory, coins: next.coins - state.coins, changes, legends, parts: then.rows.find((r) => r.plot === target)?.parts ?? [] }
 }
 
-function aftermath(state: GameState, command?: Command): number {
-  if (state.phase !== 'build') return 0
+function aftermath(state: GameState, command?: Command): Aftermath {
+  if (state.phase !== 'build') return { glory: 0, fates: {} }
   let s = state
   if (command) { const w = open(state, false); perform(w, command); s = w.s as unknown as GameState }
   const e = evening(s)
-  if (e.doom === null) { const w = open(e.w.s as unknown as GameState, false); strike(w, e.rows, false); e.doom = w.s.glory - e.w.s.glory }
-  return e.doom
+  if (e.doom) return e.doom
+  // Катастрофу проигрываем на копии с журналом: из него видно, что стало с каждым домом.
+  const w = open(e.w.s as unknown as GameState), fates: Record<number, Fate> = {}
+  strike(w, e.rows, false)
+  for (const x of w.log!) {
+    if (x.type === 'buildingLost') fates[x.plot] = 'lost'
+    if (x.type === 'buried' && x.reason === 'doom') fates[x.plot] = x.ruin.star ? 'star' : 'ruin'
+    // Лёгкую руину у правого края уносит потоп.
+    if (x.type === 'ruinLost' && x.reason === 'swept') fates[x.plot] = 'lost'
+    if (x.type === 'cursed') for (const p of x.plots) fates[p] = 'cursed'
+  }
+  return (e.doom = { glory: w.s.glory - e.w.s.glory, fates })
 }
 
 const look = (state: GameState) => open(state, false)

@@ -80,7 +80,19 @@ function truthful(s: GameState, c: Command) {
   for (const e of evening.slice(0, end)) if (e.type === 'scored' && e.n > 0) scored.set(e.plot, (scored.get(e.plot) ?? 0) + e.n)
   assert.deepEqual(core.city(after).filter((r) => r.glory > 0).map((r) => [r.plot, r.glory]), [...scored])
   const over = evening.findIndex((e) => e.type === 'epochEnded')
-  if (over >= 0) { assert.equal(core.aftermath(after), glory(end, over)); assert.equal(core.aftermath(s, c), glory(end, over)) }
+  if (over >= 0) {
+    // Судьба домов: погибшие, руины со звездой и без, проклятые дома чумы.
+    const fates: Record<number, string> = {}
+    for (const e of evening.slice(end, over)) {
+      if (e.type === 'buildingLost') fates[e.plot] = 'lost'
+      if (e.type === 'buried' && e.reason === 'doom') fates[e.plot] = e.ruin.star ? 'star' : 'ruin'
+      if (e.type === 'ruinLost' && e.reason === 'swept') fates[e.plot] = 'lost'
+      if (e.type === 'cursed') for (const p of e.plots) fates[p] = 'cursed'
+    }
+    const want = { glory: glory(end, over), fates }
+    assert.deepEqual([core.aftermath(after), core.aftermath(s, c)], [want, want])
+    assert.deepEqual(Object.keys(fates), after.plots.flatMap((p, i) => (p.building ? [String(i)] : [])))
+  }
   return true
 }
 

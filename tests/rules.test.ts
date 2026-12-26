@@ -211,9 +211,9 @@ test('итог эпохи помнит, сколько славы добавил
 })
 test('финал виден заранее: укрепление спасает здание, и его слава приходит ещё раз', () => {
   const s = town({ hill: 'knoll', at: { 5: ['^totem'] }, epoch: 3, generation: 8, doom: { id: 'fire' } }), once = core.city(s)[0]!.once
-  assert.equal(core.aftermath(s), 0)
-  assert.equal(core.aftermath(s, { type: 'fortify', plot: 5 }), once)
-  assert.equal(core.aftermath({ ...s, epoch: 2 }, { type: 'fortify', plot: 5 }), 0)
+  assert.deepEqual(core.aftermath(s), { glory: 0, fates: { 5: 'lost' } })
+  assert.deepEqual(core.aftermath(s, { type: 'fortify', plot: 5 }), { glory: once, fates: { 5: 'ruin' } })
+  assert.deepEqual(core.aftermath({ ...s, epoch: 2 }, { type: 'fortify', plot: 5 }), { glory: 0, fates: { 5: 'ruin' } })
 })
 test('набеги приходят в каждом третьем поколении Средневековья', () => {
   const s = run({ ...town({ at: {} }), phase: 'shop', epoch: 3 }, { type: 'leaveShop' })

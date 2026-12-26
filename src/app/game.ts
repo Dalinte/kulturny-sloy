@@ -1,5 +1,5 @@
 import { DOOMS, EXHIBITS, FINDS, FIRST_RUN, HILLS, LEGENDS, OPENS_AFTER_RUNS, STEPS, TICKETS, TRADITIONS } from '../content/index.ts'
-import type { Breakdown, Command, Core, ExhibitId, Feature, Forecast, GameEvent, GameState, LegendHint, Profile, Refusal, RunConfig } from '../core/types.ts'
+import type { Aftermath, Breakdown, Command, Core, ExhibitId, Feature, Forecast, GameEvent, GameState, LegendHint, Profile, Refusal, RunConfig } from '../core/types.ts'
 import type { Aim, Game, GameEvents, Hand, HillView, RunResult } from './contract.ts'
 import { slot } from './save.ts'
 
@@ -38,7 +38,7 @@ export function createGame(core: Core, store: { hill: HillView | null }): Game &
   /** Прицел, где инструмент только что сработал. Пока мышь не ушла, отказ «уже сделано» игроку не показываем. */
   let served: string | null = null
   let show: Promise<void> = Promise.resolve()
-  let cache: { command: Command | null; refusal: Refusal | null; forecast: Forecast | null; city: readonly Breakdown[] | null; hints: readonly LegendHint[] | null; finale: Game['finale'] | undefined } | null = null
+  let cache: { command: Command | null; refusal: Refusal | null; forecast: Forecast | null; city: readonly Breakdown[] | null; hints: readonly LegendHint[] | null; doom: { before: Aftermath; after: Aftermath } | null | undefined } | null = null
 
   const emit = <K extends keyof GameEvents>(kind: K, payload: GameEvents[K]) => { for (const l of listeners.get(kind) ?? []) (l as (p: GameEvents[K]) => void)(payload) }
   const change = () => { cache = null; store.hill?.update(game); emit('change', undefined) }
@@ -57,19 +57,19 @@ export function createGame(core: Core, store: { hill: HillView | null }): Game &
   const view = () => {
     if (!cache) {
       const command = served !== null && served === JSON.stringify(aim) ? null : wanted(), refusal = command && state ? core.check(state, command) : null
-      cache = { command, refusal, forecast: command && !refusal ? core.forecast(state!, command) : null, city: null, hints: null, finale: undefined }
+      cache = { command, refusal, forecast: command && !refusal ? core.forecast(state!, command) : null, city: null, hints: null, doom: undefined }
     }
     return cache
   }
 
-  /** Финал считаем только по просьбе: он вдвое дороже обычного прогноза. */
-  function finale(): Game['finale'] {
+  /** Катастрофу считаем только по просьбе: она вдвое дороже обычного прогноза. */
+  function doom() {
     const v = view()
-    if (v.finale === undefined) {
-      const before = state?.phase === 'build' && state.epoch === state.epochs ? core.aftermath(state) : null
-      v.finale = before === null ? null : { before, after: v.forecast && v.command ? core.aftermath(state!, v.command) : before }
+    if (v.doom === undefined) {
+      const before = state?.phase === 'build' ? core.aftermath(state) : null
+      v.doom = before && { before, after: v.forecast && v.command ? core.aftermath(state!, v.command) : before }
     }
-    return v.finale
+    return v.doom
   }
 
   /** Что из события запомнит справочник. */
@@ -140,7 +140,8 @@ export function createGame(core: Core, store: { hill: HillView | null }): Game &
     get refusal() { return view().refusal },
     get forecast() { return view().forecast },
     get city() { const v = view(); return (v.city ??= state ? core.city(state) : []) },
-    get finale() { return finale() },
+    get finale() { const d = state && state.epoch === state.epochs ? doom() : null; return d && { before: d.before.glory, after: d.after.glory } },
+    get fates() { const d = doom(); return d && { before: d.before.fates, after: d.after.fates } },
     get hints() { const v = view(); return (v.hints ??= state && aim && 'plot' in aim ? core.hints(state, aim.plot) : []) },
     get hasSave() { return runs.load() !== null },
 

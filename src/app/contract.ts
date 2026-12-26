@@ -9,7 +9,7 @@
 //
 // Пока Game.playing равно true, на экране показаны числа из событий журнала: в каждом есть новый итог.
 // Когда журнал доигран, приходит change, и всё рисуется из state.
-import type { Applied, Breakdown, Command, Core, Era, ExhibitId, Forecast, GameEvent, GameState, LegendHint, Profile, Ref, Refusal, RunConfig, Side } from '../core/types.ts'
+import type { Aftermath, Applied, Breakdown, Command, Core, Era, ExhibitId, Forecast, GameEvent, GameState, LegendHint, Profile, Ref, Refusal, RunConfig, Side } from '../core/types.ts'
 import type { Place } from '../ui/tip.ts'
 
 export type Tool = 'dig' | 'move' | 'fortify' | 'capsule' | 'wall' | 'station' | 'shaft' | 'restore'
@@ -66,6 +66,8 @@ export interface Game {
   readonly city: readonly Breakdown[]
   /** Слава, которую добавит финал забега, если катастрофа придёт этим вечером: сейчас и после команды. До последней эпохи null. */
   readonly finale: { before: number; after: number } | null
+  /** Что останется от каждого здания, если катастрофа придёт этим вечером: сейчас и после команды. Ключ это номер участка. */
+  readonly fates: { before: Aftermath['fates']; after: Aftermath['fates'] } | null
   /** Легенды, до которых участку под мышью не хватает немного. */
   readonly hints: readonly LegendHint[]
 
