@@ -41,7 +41,7 @@ export function createWheel(confirm: (text: string, ok: string, act: () => void,
   const button = h('button', { class: 'wheel' }, face, h('span', { class: 'wheel-pointer' }), hub, plate)
   const sign = h('div', { class: 'doom', tabindex: '0' })
   const summon = h('button', { class: 'plate enamel summon' }, icon('refresh'), h('span', null, 'Призвать катастрофу'))
-  const el = h('section', { class: 'wheel-box', 'aria-label': 'Колесо эпох' }, sign, summon, button, flags)
+  const el = h('section', { class: 'wheel-box', 'aria-label': 'Колесо эпох' }, h('div', { class: 'doom-stack' }, summon, sign), button, flags)
   let ctx: Ctx
 
   function end() {

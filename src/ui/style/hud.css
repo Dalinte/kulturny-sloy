@@ -146,7 +146,9 @@ button.tray[aria-pressed=true] .tray-model{translate:0 -.5rem;scale:1.07}
 .raid-side{position:absolute;left:50%;top:50%;width:0;height:0;border:.42rem solid #0000;border-bottom:.62rem solid #ffd06b;margin:-.62rem -.42rem;filter:drop-shadow(0 0 .1rem #000) drop-shadow(0 0 .1rem #000)}
 .raid-side.back{translate:0 -1.5rem}.raid-side.right{translate:1.5rem 0;rotate:90deg}.raid-side.front{translate:0 1.6rem;rotate:180deg}.raid-side.left{translate:-1.5rem 0;rotate:-90deg}
 
-.doom{position:absolute;right:.9rem;bottom:23.9rem;width:20.4rem;min-height:8.7rem;display:flex;gap:.7rem;align-items:center;padding:.9rem 1.2rem .9rem 6.9rem;color:var(--ink);border:solid #0000;border-width:0;border-image:url(/ui/plates/stone.webp) 60 70 fill/1.5rem 1.7rem stretch;filter:drop-shadow(0 .35rem .45rem #000a)}
+/* Знак растёт вверх от колеса, кнопка призыва всегда лежит над ним: у разных катастроф он разной высоты. */
+.doom-stack{position:absolute;right:.9rem;bottom:23.9rem;display:flex;flex-direction:column;align-items:center;gap:.35rem}
+.doom{position:relative;width:20.4rem;min-height:8.7rem;display:flex;gap:.7rem;align-items:center;padding:.9rem 1.2rem .9rem 6.9rem;color:var(--ink);border:solid #0000;border-width:0;border-image:url(/ui/plates/stone.webp) 60 70 fill/1.5rem 1.7rem stretch;filter:drop-shadow(0 .35rem .45rem #000a)}
 .doom-pic{position:absolute;left:.5rem;top:50%;width:6rem;height:8.6rem;margin-top:-4.4rem;object-fit:contain;rotate:-3deg;filter:drop-shadow(0 .25rem .3rem #000a)}
 .doom-name{font-family:var(--title);font-size:max(17px,1.75rem);line-height:1}
 .doom-when{font-size:var(--fs-s);font-weight:600;line-height:1.2;color:#6b3410;margin:.15rem 0 .3rem}
@@ -156,7 +158,7 @@ button.tray[aria-pressed=true] .tray-model{translate:0 -.5rem;scale:1.07}
 .fate-sign{display:flex;align-items:center;font-weight:800;font-size:max(15px,1.4rem)}.fate-sign .ic{width:1.35rem;height:1.35rem}
 .fate.lose .fate-sign{color:var(--minus-ink)}.fate.lose .fate-sign .ic{filter:grayscale(1) brightness(.7)}.fate.gain .fate-sign{color:var(--plus-ink)}
 .fate-mat{display:inline-flex;align-items:center;gap:.2rem}
-.summon{position:absolute;right:1.2rem;bottom:32.7rem;min-height:3.2rem;font-size:max(15px,1.45rem);white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .25s,filter .15s,translate .15s}
+.summon{min-height:3.2rem;font-size:max(15px,1.45rem);white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .25s,filter .15s,translate .15s}
 .summon.on{opacity:1;visibility:visible}.summon .ic{width:2rem;height:2rem}
 
 /* ── Табличка славы ── */
