@@ -129,7 +129,7 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
       homes.forEach((p, i) => { const dx = Math.abs((i % s.width) - col), dy = Math.abs(Math.floor(i / s.width) - row); if (dx + dy === 1 || (wide && dx === 1 && dy === 1)) add(p, s.plots[i]!.building ? 8 : 1.5) })
       add(union(layers.map((p) => p && { x: p.x + ((p.w ?? 0) * col) / s.width, y: p.y, w: (p.w ?? 0) / s.width, h: p.h })), 5)
     }
-    for (const [name, cost] of [['.plaque', 5], ['.core-tube', 4], ['.core', 1.5], ['.doom', 3], ['.summon.on', 2], ['.wheel', 3], ['.corner', 2], ['.case.on', 1], ['.trays', 1], ['.belt', 1]] as const) {
+    for (const [name, cost] of [['.plaque', 5], ['.finale-tag.on', 5], ['.core-tube', 4], ['.core', 1.5], ['.doom', 3], ['.summon.on', 2], ['.wheel', 3], ['.corner', 2], ['.case.on', 1], ['.trays', 1], ['.belt', 1]] as const) {
       const r = el.querySelector(name)?.getBoundingClientRect()
       if (r) add({ x: r.x, y: r.y, w: r.width, h: r.height }, cost)
     }
