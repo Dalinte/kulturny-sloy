@@ -1,11 +1,14 @@
 import type { Page } from 'playwright-core'
 import { GUIDE } from '../../src/content/tutorial.ts'
+import { POCKETS } from '../../src/ui/lessons.ts'
 
 // Подсказки обучения по одной: все остальные помечены показанными. HINTS=wall,hire выбирает часть.
 // HINT_TIPS=1 наводит мышь на предметы стола: подсказка предмета и карточки терминов не должны закрывать урок.
 const CASES: Record<string, { state?: string; act?: string; key?: string }> = {
   goal: { state: 'stone-4' }, labor: { state: 'stone-4' }, layers: { state: 'antiquity-3' }, core: { state: 'antiquity-3' }, above: { state: 'antiquity-3', key: 'Digit1' }, dig: { state: 'antiquity-3' },
   legend: { state: 'medieval-5' }, wall: { state: 'medieval-5' }, finale: { state: 'atom-7' }, gifts: { state: 'medieval-5' }, shop: { state: 'shop' }, omens: { state: 'omen' },
+  reached: { state: 'stone-4', act: `window.game.load({ ...window.game.state, glory: window.game.state.goal })` }, summon: { state: 'steam-6', act: `window.game.load({ ...window.game.state, glory: window.game.state.goal })` },
+  pocketStation: { state: 'steam-6' }, pocketShaft: { state: 'atom-7' },
   hire: { state: 'medieval-5', act: `(() => { const s = structuredClone(window.game.state); s.labor = 0; window.game.load(s) })()` },
 }
 export default async (page: Page, shot: (name: string) => Promise<void>) => {
@@ -13,7 +16,7 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
   for (const id of (process.env.HINTS ?? Object.keys(CASES).join()).split(',')) {
     const c = CASES[id]!
     await page.waitForFunction('window.ready === true')
-    await page.evaluate((guide) => localStorage.setItem('sloy.profile', JSON.stringify({ v: 1, data: { version: 1, tickets: 5, exhibits: [], runs: 1, hills: {}, guide, seen: { buildings: [], ruins: [], finds: [], legends: [], dooms: [] } } })), GUIDE.map((g) => g.id).filter((x) => x !== id))
+    await page.evaluate((guide) => localStorage.setItem('sloy.profile', JSON.stringify({ v: 1, data: { version: 1, tickets: 5, exhibits: [], runs: 0, hills: {}, guide, seen: { buildings: [], ruins: [], finds: [], legends: [], dooms: [] } } })), [...GUIDE, ...POCKETS].map((g) => g.id).filter((x) => x !== id))
     await page.reload(); await page.waitForFunction('window.ready === true')
     await page.evaluate(`window.openState('${c.state}')`); await page.waitForTimeout(500)
     if (c.act) await page.evaluate(c.act)

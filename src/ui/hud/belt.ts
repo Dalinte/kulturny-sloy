@@ -1,4 +1,4 @@
-import { ERAS, REFUSALS } from '../../content/index.ts'
+import { ERAS, HIRE, REFUSALS } from '../../content/index.ts'
 import type { Tool } from '../../app/contract.ts'
 import type { Command, GameState, Refusal } from '../../core/types.ts'
 import { icon, pic } from '../art.ts'
@@ -63,7 +63,7 @@ export function useDeed(c: Ctx, deed: Deed) {
 export function createBelt(): Thing {
   const labor = h('div', { class: 'belt-labor', tabindex: '0' }), pockets = h('div', { class: 'belt-pockets' })
   const coins = h('span', { class: 'purse-coins', tabindex: '0' }), price = h('span', { class: 'hire-price num' })
-  const hire = h('button', { class: 'plate enamel hire' }, h('span', { class: 'hire-word' }, 'Нанять рабочих'), price, h('kbd', null, 'H'))
+  const hire = h('button', { class: 'plate enamel hire' }, h('span', { class: 'hire-word' }, 'Нанять рабочих'), h('span', { class: 'hire-gain num' }, '+1', icon('labor')), price, h('kbd', null, 'H'))
   const purse = h('div', { class: 'purse' }, coins, hire)
   const el = h('section', { class: 'belt', 'aria-label': 'Пояс с инструментами' }, labor, pockets, purse)
   let ctx: Ctx, key = '', shownCoins = -1
@@ -71,7 +71,7 @@ export function createBelt(): Thing {
   hire.addEventListener('click', () => void ctx.game.send({ type: 'hire' }))
   tip(labor, () => ({ title: 'Труд', text: 'Уходит на раскопки, переносы и другие дела. К следующему поколению остаток сгорает.', foot: ctx.state.config.features.includes('shop') && ctx.game.core.rule(ctx.state, 'laborCoins') > 0 ? 'Останется хотя бы одна единица, и город получит монету.' : undefined }))
   tip(coins, () => ({ title: 'Кошелёк', text: 'На монеты можно нанять рабочих сразу или купить вещи у антиквара между эпохами.' }))
-  tip(hire, () => { const no = ctx.game.core.check(ctx.state, { type: 'hire' }), n = ctx.game.core.hirePrice(ctx.state); return { title: 'Нанять рабочих', text: no ? REFUSALS[no] : `Плата ${n} ${plural(n, 'монета', 'монеты', 'монет')}. Получишь единицу [[труд|труда]]. Следующий наём в этом поколении дороже на монету.`, foot: 'Клавиша H' } })
+  tip(hire, () => { const no = ctx.game.core.check(ctx.state, { type: 'hire' }), n = ctx.game.core.hirePrice(ctx.state); return { title: 'Нанять рабочих', text: no ? REFUSALS[no] : `Плата ${n} ${plural(n, 'монета', 'монеты', 'монет')}. Город сразу получит единицу [[труд|труда]]. Каждый наём дороже прошлого на монету, а в новом поколении цена снова станет ${HIRE.price}.`, foot: 'Клавиша H' } })
 
   function pocket(s: Slot) {
     const btn = h('button', { class: 'pocket', 'data-deed': s.deed }, pic('desk/pocket', 'pocket-back'), icon(s.deed, 'pocket-tool'), pic('desk/pocket-front', 'pocket-front'), h('span', { class: 'pocket-name' }, s.name), h('span', { class: 'pocket-cost' }), h('kbd', null, s.key))

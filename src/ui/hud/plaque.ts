@@ -1,4 +1,4 @@
-import { h, num } from '../dom.ts'
+import { h, num, plural } from '../dom.ts'
 import { icon } from '../art.ts'
 import { termTip, tip } from '../tip.ts'
 import { eraName } from '../view.ts'
@@ -13,14 +13,26 @@ export function createPlaque(): Thing {
   const now = h('i', { class: 'bar-now' }), next = h('i', { class: 'bar-next' }), more = h('i', { class: 'bar-more' })
   const bar = h('div', { class: 'bar' }, more, next, now, h('i', { class: 'bar-glass' }))
   const gain = h('b', { class: 'num' }), delta = h('span', { class: 'plaque-delta num' }), coins = h('span', { class: 'plaque-coins num' })
-  const line = h('div', { class: 'plaque-gain' }, h('span', null, 'Поколение принесёт'), gain, delta, coins)
+  const word = h('span'), need = h('span', { class: 'plaque-need num' })
+  const line = h('div', { class: 'plaque-gain' }, word, gain, delta, coins, need)
   const el = h('section', { class: 'plaque', 'aria-label': 'Слава', tabindex: '0' },
     h('div', { class: 'plaque-in' }, h('div', { class: 'plaque-head' }, name), h('div', { class: 'plaque-count' }, icon('glory'), odo.el, goal), bar, line))
   let ctx: Ctx
+  /** Сколько ещё нужно и по сколько выходит за каждое оставшееся поколение, считая это. В последней эпохе часть закроет финал. */
+  const rest = ({ view, game }: Ctx) => {
+    const left = Math.max(0, view.goal - view.glory), finale = game.finale?.before ?? 0, n = view.generations - view.generation + 1
+    return { left, finale, n, each: Math.ceil(Math.max(0, left - finale) / Math.max(1, n)) }
+  }
+  const pace = (c: Ctx) => {
+    const { left, finale, n, each } = rest(c)
+    if (!left) return 'Цель достигнута, город войдёт в историю.'
+    const last = n === 1 ? 'Осталось одно поколение.' : `Это по ${num(each)} за каждое из ${n} ${plural(n, 'поколения', 'поколений', 'поколений')}.`
+    return `До цели осталось ${num(left)}. ${finale ? `Финал добавит ${num(finale)}. ${each ? last.replace('Это', 'Остальное') : 'Этого хватит.'}` : last}`
+  }
   tip(el, () => {
     const { view, state } = ctx
     return {
-      title: 'Слава эпохи', text: `Набрано ${num(view.glory)} из ${num(view.goal)}. Набери цель раньше катастрофы, и город войдёт в историю.`,
+      title: 'Слава эпохи', text: `Набрано ${num(view.glory)} из ${num(view.goal)}. ${state.phase === 'build' ? pace(ctx) : ''}`,
       foot: state.history.length ? state.history.map((r) => `${eraName(r.era)}: ${num(r.glory)}`).join('\n') : undefined,
     }
   })
@@ -46,6 +58,10 @@ export function createPlaque(): Thing {
       const d = f ? after - base + f.glory : 0
       delta.textContent = signed(d)
       delta.className = `plaque-delta num ${d > 0 ? 'up' : 'down'}${d ? ' on' : ''}`
+      // Нужно вдвое больше, чем приносит город: говорим об этом прямо на табличке, пока рука пуста. Новичка в первой эпохе не пугаем.
+      const { each, n } = rest(c), late = !quiet && n > 1 && each > base * 2 && view.generation > 1 && !(state.config.script && view.epoch === 1)
+      word.textContent = late ? 'Принесёт' : 'Поколение принесёт'
+      need.textContent = late && !f ? `нужно ${num(each)}` : ''
       coins.replaceChildren(...(f?.coins ? [`${f.coins > 0 ? '+' : '−'}${Math.abs(f.coins)}`, icon('coin')] : []))
       line.classList.toggle('off', quiet)
     },

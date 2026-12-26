@@ -23,9 +23,9 @@ export function findScreen(desk: Desk): Sheet {
     }
     if (taken === null) {
       const one = choice.options.length === 1
-      const from = one ? { dig: 'Под землёй лежала находка', gift: 'Вместе со зданием тебе достался дар', omen: 'Предзнаменование принесло дар', effect: 'В гробнице лежала находка' }[choice.from]
+      const from = one ? { dig: 'Нашлась одна вещь', gift: 'Вместе со зданием тебе достался дар', omen: 'Предзнаменование принесло дар', effect: 'В гробнице лежала находка' }[choice.from]
         : { dig: 'Под землёй лежали вещи. Возьми одну.', gift: 'Дар ждёт тебя. Возьми одну вещь.', omen: 'Предзнаменование принесло дар. Возьми одну вещь.', effect: 'В гробнице нашлись вещи. Возьми одну.' }[choice.from]
-      body.replaceChildren(h('h2', null, from, one && choice.from === 'dig' && h('small', { class: 'find-note' }, 'Чем старше руина, тем больше вещей на выбор.')), h('div', { class: 'find-row', 'data-n': choice.options.length }, choice.options.map(pick)),
+      body.replaceChildren(h('h2', null, from, one && choice.from === 'dig' && h('small', { class: 'find-note' }, 'Чем старше руина, тем больше выбор.')), h('div', { class: 'find-row', 'data-n': choice.options.length }, choice.options.map(pick)),
         ...(one ? [plate('enamel', 'Взять находку', () => body.querySelector<HTMLElement>('.find-item')!.click(), { cls: 'big' })] : []),
         plate('leather', shop ? `Не брать и получить ${DIG_EMPTY_COINS} ${plural(DIG_EMPTY_COINS, 'монету', 'монеты', 'монет')}` : 'Ничего не брать', () => take(null), { cls: 'find-skip' }))
     } else {

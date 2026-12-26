@@ -106,14 +106,16 @@ button.niche:hover:not(:disabled) .find-pic img{scale:1.08}button.niche:hover:no
 .result-foot{position:absolute;left:4.2%;right:4.2%;bottom:1.1%;height:14.6%;display:grid;grid-template-columns:1.2fr .95fr 1.75fr 1fr;gap:2.4rem;align-items:center;font-size:var(--fs-s)}
 .result-best{display:flex;align-items:center;gap:1rem}.best-pic{flex:none;width:8.6rem}.best-pic img{width:100%;aspect-ratio:1;filter:drop-shadow(0 .4rem .4rem #000a)}
 .result-best div,.result-sum div{display:grid;gap:.1rem;justify-items:start}.result-best b{font:400 max(18px,1.85rem)/1.05 var(--title);color:#ffe7b0}.result-best .num{display:inline-flex;align-items:center;gap:.2rem;font-size:max(18px,1.8rem)}
-.result-sum{display:grid;gap:.55rem}.result-sum>div{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;line-height:1}.result-sum b{font-size:max(22px,2.3rem);font-weight:400;color:#ffe7b0}.result-sum small{font-size:.65em}.record{font-style:normal;padding:.15rem .7rem .2rem;border-radius:1rem;color:#3a2203;background:linear-gradient(#ffe9ae,#eeb244);font-weight:650}
+.result-sum{display:grid;gap:.45rem}.result-sum .result-heritage{white-space:nowrap;font-size:var(--fs-s);color:#f0d9ad}.result-sum>div{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;line-height:1}.result-sum b{font-size:max(22px,2.3rem);font-weight:400;color:#ffe7b0}.result-sum small{font-size:.65em}.record{font-style:normal;padding:.15rem .7rem .2rem;border-radius:1rem;color:#3a2203;background:linear-gradient(#ffe9ae,#eeb244);font-weight:650}
 .result-tickets ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:.1rem 2rem}.result-tickets li{display:flex;justify-content:space-between;align-items:center;gap:.6rem;line-height:1.15;animation:line .35s calc(.5s + var(--i)*.16s) backwards}@keyframes line{from{opacity:0;translate:-1rem 0}}
 .result-tickets b{font-weight:400;font-size:max(17px,1.6rem);color:#ffe08a}
 .tickets-total{display:flex;justify-content:space-between;align-items:center;margin-top:.45rem;padding-top:.35rem;border-top:.1rem solid #b98a3d;font:400 var(--fs-m)/1 var(--title)}.tickets-total b{display:inline-flex;align-items:center;gap:.3rem;font-size:max(26px,2.8rem)}.tickets-total .ic{width:3rem;height:3rem}
 .result-go{display:grid;gap:.6rem}.plate.big{min-height:4.4rem;font-size:max(18px,1.9rem)}
 .instant{opacity:1;transition:none}
 .result-head:has(.result-face){padding-left:5.6rem}.result-face{position:absolute;left:-4.6rem;top:50%;width:9.4rem;height:9.4rem;margin-top:-4.7rem;filter:drop-shadow(0 .4rem .5rem #000a)}
-.peek-go{position:absolute;right:2.2%;top:3%;z-index:3}.omens .peek-go{right:13.5%}
+.peek-go{position:absolute;right:2.2%;top:3%;z-index:3}
+/* На развилке кнопка стоит рядом с выбором: наверху её перекрыл бы длинный заголовок. */
+.omens .peek-go{right:13.5%;top:36.4%}
 .screen.peek{opacity:0;pointer-events:none!important}.screen.peek *{pointer-events:none!important}
 .peek-back{position:absolute;left:50%;top:1rem;transform:translateX(-50%);z-index:70}
 #ui:has(.screen.peek) :is(.trays,.belt,.wheel,.summon,.corner) *,#ui:has(.screen.peek) :is(.wheel,.summon){pointer-events:none!important}

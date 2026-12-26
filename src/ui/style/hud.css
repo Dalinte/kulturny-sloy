@@ -114,6 +114,7 @@ button.tray[aria-pressed=true] .tray-model{translate:0 -.5rem;scale:1.07}
 
 /* ── Кошелёк ── */
 .hire{gap:.35rem;padding:0 .1rem;min-height:3.9rem;font-size:max(14px,1.35rem);line-height:.95}
+.hire-gain{display:flex;align-items:center;font-size:max(15px,1.5rem);color:#bfeccf}.hire-gain .ic{width:1.7rem;height:1.7rem}
 .hire-word{max-width:5.4rem;text-align:left}.hire-price{display:flex;align-items:center;font-size:max(17px,1.7rem)}.hire-price .ic{width:1.8rem;height:1.8rem}
 
 /* ── Колесо эпох ── */
@@ -183,6 +184,7 @@ button.tray[aria-pressed=true] .tray-model{translate:0 -.5rem;scale:1.07}
 .plaque-gain{display:flex;align-items:baseline;justify-content:center;gap:.45rem;font-size:var(--fs-s);line-height:1;color:#e6d0a6;transition:opacity .2s}.plaque-gain.off{opacity:0}
 .plaque-gain b{font-size:max(17px,1.7rem);color:#fff1cf;font-weight:400}
 .plaque-delta{opacity:0;font-size:max(17px,1.7rem)}.plaque-delta.on{opacity:1}.plaque-delta.up{color:var(--plus)}.plaque-delta.down{color:#ff9a80}
+.plaque-need{font-size:var(--fs-s);color:#ffb08e}
 .plaque-coins{color:#ffd976;display:inline-flex;align-items:center;font-size:max(15px,1.4rem)}
 .plaque.hit{animation:hit .16s}@keyframes hit{50%{filter:brightness(1.12)}}
 .plaque.reached{animation:reached .9s}@keyframes reached{20%{rotate:2.4deg}45%{rotate:-1.8deg;filter:brightness(1.35)}70%{rotate:1deg}}
@@ -240,3 +242,16 @@ button.tray[aria-pressed=true] .tray-model{translate:0 -.5rem;scale:1.07}
 .finale-tag.on{translate:0 0;opacity:1;visibility:visible}.playing .finale-tag{opacity:0}
 .finale-tag::before,.finale-tag::after{content:"";position:absolute;bottom:calc(100% - .5rem);width:.16rem;height:1.6rem;background:#7c4f24;z-index:-1}.finale-tag::before{left:20%}.finale-tag::after{right:20%}
 .finale-tag div{display:flex;align-items:center;gap:.3rem;white-space:nowrap}.finale-tag .ic{width:1.8rem;height:1.8rem}.finale-tag b{font-size:max(18px,1.8rem);line-height:1;font-weight:400}.finale-tag .up{color:var(--plus-ink)}.finale-tag .down{color:var(--minus-ink)}
+
+/* ── Судьба зданий: знаки над домами и строка в карточке ── */
+.fate-mark{position:absolute;left:0;top:0;will-change:transform}
+.fate-mark span{position:relative;display:grid;place-items:center;width:3.1rem;height:3.1rem;margin-bottom:.55rem;border-radius:50%;background:radial-gradient(circle at 40% 30%,#fff3cf,#e2bf7c);box-shadow:0 0 0 .2rem #6b4a22,0 .3rem .6rem #000a;animation:mark .28s cubic-bezier(.3,1.5,.5,1) backwards}
+.fate-mark span::after{content:"";position:absolute;left:50%;bottom:-.75rem;margin-left:-.5rem;border:.5rem solid #0000;border-bottom:0;border-top-color:#6b4a22}
+.fate-mark .ic{width:2.2rem;height:2.2rem}
+.fate-mark.lost span{background:radial-gradient(circle at 40% 30%,#ffb69c,#c2321c);box-shadow:0 0 0 .2rem #6e130a,0 0 1.3rem #ff4a22,0 .3rem .6rem #000a;animation:mark .28s cubic-bezier(.3,1.5,.5,1) backwards,doomed 1.3s .3s ease-in-out infinite}.fate-mark.lost span::after{border-top-color:#6e130a}
+.fate-mark.star span{background:radial-gradient(circle at 40% 30%,#8fe0b0,#24724a);box-shadow:0 0 0 .2rem #123f28,0 .3rem .6rem #000a}.fate-mark.star span::after{border-top-color:#123f28}
+.fate-mark.cursed span{background:radial-gradient(circle at 40% 30%,#d9b8f5,#6b3d94);box-shadow:0 0 0 .2rem #3a1d55,0 .3rem .6rem #000a}.fate-mark.cursed span::after{border-top-color:#3a1d55}
+@keyframes mark{from{scale:0;opacity:0}}@keyframes doomed{50%{scale:1.13}}
+.layers-open .fate-marks,.finale .fate-marks{opacity:0}
+.fate-line{display:flex;align-items:center;gap:.45rem}.fate-line .ic{width:1.8rem;height:1.8rem;flex:none}.fate-line.lost b,.aim-fate.lost{color:var(--minus-ink)}.fate-line.star b,.aim-fate.star,.aim-fate.ruin{color:var(--plus-ink)}.fate-line.cursed b,.aim-fate.cursed{color:#65358f}
+.aim-fate{display:inline-flex;align-items:center;gap:.35rem;font-weight:650}.aim-fate .ic{width:1.9rem;height:1.9rem}

@@ -2,7 +2,7 @@ import type { DoomPlan, EpochRecord, Ruin } from '../../core/types.ts'
 import { art, icon, pic, thumb } from '../art.ts'
 import { h, num, plural } from '../dom.ts'
 import { GIFT_ICON, giftText } from '../hud/trays.ts'
-import { building, doom, doomSigns, doomTip, era, ruinTip } from '../info.ts'
+import { building, doom, doomSigns, doomTip, era, heritageText, ruinTip } from '../info.ts'
 import { tip } from '../tip.ts'
 import { byNumber, peek, plate, stage, type Desk, type Sheet } from './sheet.ts'
 
@@ -16,7 +16,7 @@ export interface EpochEnd {
 
 const ENDING: Record<string, string> = {
   fire: 'Город сгорел и стал слоем истории', eruption: 'Пепел укрыл город, и он стал слоем истории', flood: 'Вода ушла, город стал слоем истории', invasion: 'Город сдался пришельцам и стал слоем истории',
-  quake: 'Земля сомкнулась над городом, он стал слоем истории', plague: 'Город опустел, но дома остались стоять', meteor: 'Город стал слоем истории, а на холме появился кратер',
+  quake: 'Земля сомкнулась, город стал слоем истории', plague: 'Город опустел, но дома остались стоять', meteor: 'Метеорит оставил от города руины и кратер',
 }
 /** Место удара или трещина: словами, потому что холма здесь не видно. */
 function where(d: DoomPlan, width: number) {
@@ -31,7 +31,7 @@ export function omensScreen(desk: Desk, end: EpochEnd, finish: () => void): Shee
   const relic = (x: Ruin) => { const b = building(x.id), el = h('span', { class: 'relic', tabindex: '0' }, thumb(b.id, true), x.star && icon('star', 'star')); tip(el, () => ruinTip(x), 60); return el }
   /** Здания, от которых не осталось руин. */
   function gone() {
-    const n = end.lost.length, el = h('div', { class: 'laid-lost', tabindex: '0' }, h('span', null, n === 1 ? `Без следа пропало здание «${building(end.lost[0]!).name}»` : `Без следа пропали здания: ${n}`), end.lost.slice(0, 5).map((id) => thumb(id, false, 'lost-thumb')))
+    const n = end.lost.length, el = h('div', { class: 'laid-lost', tabindex: '0' }, h('span', null, n === 1 ? `Без следа пропало здание «${building(end.lost[0]!).name}»` : n === 2 ? `Без следа пропали «${end.lost.map((id) => building(id).name).join('» и «')}»` : `Без следа пропали здания: ${n}`), end.lost.slice(0, 5).map((id) => thumb(id, false, 'lost-thumb')))
     tip(el, () => ({ title: [...new Set(end.lost.map((id) => building(id).name))].join(', '), text: 'Катастрофа отнимает звезду у зданий из своих материалов. Если звезды не было, руины не останется.' }), 60)
     return el
   }
@@ -43,7 +43,8 @@ export function omensScreen(desk: Desk, end: EpochEnd, finish: () => void): Shee
         h('span', { class: 'ending-glory' }, icon('glory'), h('b', { class: 'num' }, num(r.glory)), ` из ${num(r.goal)}`),
         over >= r.goal * 0.2 && h('span', null, `цель перевыполнена на ${Math.floor((over * 100) / r.goal)}%`),
         end.coins > 0 && h('span', { class: 'ending-coins' }, icon('coin'), h('b', { class: 'num' }, `+${end.coins}`), plural(end.coins, 'монета', 'монеты', 'монет')),
-        h('span', null, `${r.built} ${plural(r.built, 'постройка', 'постройки', 'построек')} за эпоху`)),
+        h('span', null, `${r.built} ${plural(r.built, 'постройка', 'постройки', 'построек')} за эпоху`),
+        r.heritage > 0 && h('span', { class: 'ending-heritage' }, heritageText(r.heritage, r.glory))),
       h('div', { class: 'laid', 'data-era': r.era, style: { '--tex': `url("${art('strata/' + r.era)}")` } },
         h('div', { class: 'laid-name' }, h('b', null, era(r.era).name), end.laid.length ? `В слой ${plural(end.laid.length, 'легла', 'легли', 'легли')} ${end.laid.length} ${plural(end.laid.length, 'руина', 'руины', 'руин')}` : r.doom === 'plague' ? 'Проклятые дома ждут новых жителей' : 'Слой остался пустым'),
         h('div', { class: 'laid-row' }, end.laid.map(relic)),

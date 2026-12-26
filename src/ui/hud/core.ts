@@ -4,6 +4,7 @@ import { h, plural } from '../dom.ts'
 import { building, buildingTip, era, legend, legendTip, partText, refName, ruinTip, terrain, terrainTip, yields } from '../info.ts'
 import { tip } from '../tip.ts'
 import { keyed, type Ctx, type Thing } from './ctx.ts'
+import { fateKnown } from './fates.ts'
 
 /** Расчёт здания строками: что прибавило силу, что проценты и сколько вышло. */
 export function sums(b: Breakdown, c: Ctx, parts: readonly Part[] = b.parts) {
@@ -71,7 +72,7 @@ export function createCore(): Thing {
         if (shown) {
           const t = thumb(shown.id, false, ghost ? 'ghost' : '')
           const box = h('div', { class: `core-building${ghost && game.refusal ? ' refused' : ''}` }, t, (p.building?.star || raises) && icon('star', 'star'))
-          tip(box, () => { const now = ctx.game.city.find((b) => b.plot === plot); return buildingTip(shown.id, { star: !!p.building?.star || !!raises, foot: now && !ghost ? yields(now) : undefined }) })
+          tip(box, () => { const now = ctx.game.city.find((b) => b.plot === plot), fates = fateKnown(ctx) ? ctx.game.fates : null; return buildingTip(shown.id, { star: !!p.building?.star || !!raises, fate: fates?.[ghost ? 'after' : 'before'][plot], foot: now && !ghost ? yields(now) : undefined }) })
           out.push(box)
         } else out.push(h('div', { class: 'core-empty' }, aimed ? 'Участок свободен' : 'Наведи на участок'))
         if (p.terrain) { const t = p.terrain, b = h('div', { class: 'core-terrain' }, icon(t), h('span', null, terrain(t).name)); tip(b, () => terrainTip(t)); out.push(b) }

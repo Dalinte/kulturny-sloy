@@ -3,7 +3,7 @@ import type { GameEvent, LegendId } from '../../core/types.ts'
 import type { Tool } from '../../app/contract.ts'
 import { art, icon, pic } from '../art.ts'
 import { h, num } from '../dom.ts'
-import { building, doom, findSet, landText, legend, legendText, partText, terrain, tradition } from '../info.ts'
+import { FATE, building, doom, fateChange, findSet, landText, legend, legendText, partText, terrain, tradition } from '../info.ts'
 import { rich } from '../tip.ts'
 import { SIDE_NAME } from './wheel.ts'
 import type { Ctx, Thing } from './ctx.ts'
@@ -30,6 +30,11 @@ export function createConfirm(root: HTMLElement) {
 
 export type Confirm = ReturnType<typeof createConfirm>
 
+/** Эти дела берегут будущую руину: табличка говорит о судьбе здания. */
+const SAVES = new Set<string>(['fortify', 'capsule'])
+/** Пользу от этих дел видно не сразу. */
+const LATER = new Set<string>([...SAVES, 'station', 'shaft'])
+
 /** Бирка у участка под мышью: сколько прибавит щелчок или почему он не сработает. */
 export function createAim(): Thing {
   const el = h('div', { class: 'aim', 'aria-hidden': 'true' })
@@ -51,11 +56,20 @@ export function createAim(): Thing {
         else if (f) {
           const d = f.after - f.before + f.glory, last = game.finale, extra = last ? last.after - last.before : 0
           const sum = (word: string, n: number) => h('span', { class: `aim-glory num ${n > 0 ? 'up' : n < 0 ? 'down' : ''}` }, h('small', null, word), icon('glory'), `${n > 0 ? '+' : n < 0 ? '−' : ''}${num(Math.abs(n))}`)
+          const type = game.command.type, spot = ('plot' in game.command ? game.command.plot : undefined) ?? -1
+          const fates = SAVES.has(type) ? game.fates : null, was = fates?.before[spot], will = fates?.after[spot], saved = !!was && !!will && was !== will
+          if (saved) out.push(h('span', { class: `aim-fate ${will}` }, icon(FATE[will].icon), fateChange(was, will, !!c.state.plots[spot]!.building?.star)))
           // Прибавку одного здания сцена пишет сама. Здесь итог города, когда меняется не только оно.
-          if (f.changes.length > 1 || f.glory || (d === 0 && !f.coins && !f.legends.length && !extra)) out.push(sum('Весь город', d))
+          const idle = d === 0 && !f.coins && !f.legends.length && !extra && !saved
+          if (f.changes.length > 1 || f.glory || (idle && !LATER.has(type))) out.push(sum('Весь город', d))
+          else if (idle) out.push(h('span', null, 'Пока ничего не меняет'))
           if (extra) out.push(sum('Финал', extra))
           if (f.coins) out.push(h('span', { class: 'aim-coins num' }, icon('coin'), `${f.coins > 0 ? '+' : '−'}${Math.abs(f.coins)}`))
-          for (const l of f.legends) out.push(h('span', { class: `aim-legend ${l.formed ? 'up' : 'down'}` }, pic(`seals/${l.id}`), l.formed ? legend(l.id).name : `${legend(l.id).name} распадётся`))
+          // Одна легенда в двух столбцах сразу: называем её один раз.
+          for (const formed of [true, false]) for (const id of new Set(f.legends.filter((l) => l.formed === formed).map((l) => l.id))) {
+            const n = f.legends.filter((l) => l.formed === formed && l.id === id).length
+            out.push(h('span', { class: `aim-legend ${formed ? 'up' : 'down'}` }, pic(`seals/${id}`), `${legend(id).name}${n > 1 ? ` ×${n}` : ''}${formed ? '' : ' распадётся'}`))
+          }
           // Рельеф меняет число, поэтому называет себя: и тот, на который встанет здание, и тот, что рядом.
           const at = game.command.type === 'build' ? game.command.plot : game.command.type === 'move' ? game.command.to : -1, own = c.state.plots[at]?.terrain
           if (own) land.push(h('span', { class: 'aim-land' }, h('b', null, `${terrain(own).name}. `), rich(landText(own))))

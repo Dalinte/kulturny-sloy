@@ -1,5 +1,5 @@
 import { BUILDINGS, DOOMS, ERAS, EXHIBITS, FINDS, FIND_SETS, LEGENDS, MATERIALS, OCCUPATIONS, TERRAIN, TRADITIONS, describe } from '../content/index.ts'
-import type { Breakdown, BuildingDef, DoomId, DoomTwist, Era, FindDef, LegendDef, Material, Part, Rarity, Ref, Ruin, TerrainId } from '../core/types.ts'
+import type { Breakdown, BuildingDef, DoomId, DoomTwist, Era, Fate, FindDef, LegendDef, Material, Part, Rarity, Ref, Ruin, TerrainId } from '../core/types.ts'
 import { art, icon, pic, thumb } from './art.ts'
 import { h, num, plural } from './dom.ts'
 import { rich, termsTip, type Tip } from './tip.ts'
@@ -49,18 +49,29 @@ export function lives(b: BuildingDef, o: { star?: boolean; found?: Set<string>; 
   return all
 }
 
-export function buildingTip(id: string, o: { star?: boolean; foot?: string; under?: boolean } = {}): Tip {
-  const b = building(id)
-  return { title: b.name, kind: 'building', body: (found) => h('div', null, starMark(!!o.star), tags(b), lives(b, { star: o.star, found, under: o.under })), foot: o.foot }
+/** Что катастрофа сделает со зданием. */
+export const FATE: Record<Fate, { icon: string; text: string }> = {
+  lost: { icon: 'ash', text: 'погибнет без следа' }, ruin: { icon: 'layers', text: 'станет руиной' }, star: { icon: 'star', text: 'станет руиной со звездой' }, cursed: { icon: 'curse', text: 'останется проклятым домом' },
 }
+export const fateLine = (fate: Fate) => h('p', { class: `fate-line ${fate}` }, icon(FATE[fate].icon), h('span', null, 'Катастрофа: ', h('b', null, FATE[fate].text)))
+/** Чем поможет укрепление или капсула. star: у здания уже есть звезда. */
+export const fateChange = (was: Fate, will: Fate, star: boolean) => (was === 'ruin' && will === 'star' ? `Руина ${star ? 'сохранит' : 'получит'} звезду` : `${was === 'lost' ? 'Погибнет' : cap(FATE[was].text)} → ${FATE[will].text}`)
+
+export function buildingTip(id: string, o: { star?: boolean; foot?: string; under?: boolean; fate?: Fate } = {}): Tip {
+  const b = building(id)
+  return { title: b.name, kind: 'building', body: (found) => h('div', null, starMark(!!o.star), tags(b), lives(b, { star: o.star, found, under: o.under }), o.fate && fateLine(o.fate)), foot: o.foot }
+}
+
+/** «Руины добавили 320 славы, это 17%». Пусто, пока руины молчат. word: рядом с числом славы её можно не называть. */
+export const heritageText = (n: number, all: number, word = ' славы') => (n > 0 ? `Руины добавили ${num(n)}${word}, это ${Math.max(1, Math.round((n * 100) / Math.max(1, all)))}%` : '')
 
 /** Что здание принесёт в конце этого поколения. */
 export const yields = (row: Breakdown) => (row.robbed ? 'Этим вечером придёт набег и заберёт славу здания.' : `Сейчас приносит ${num(row.glory)} славы за поколение.`)
 
 /** Коротко о здании, когда слои раздвинуты: столбец, лучи и суммы по слоям показывает сама сцена. */
-export function buildingGlance(id: string, star: boolean, row: Breakdown | undefined): Tip {
+export function buildingGlance(id: string, star: boolean, row: Breakdown | undefined, fate?: Fate): Tip {
   const b = building(id)
-  return { title: b.name, kind: 'glance', terms: false, body: () => h('div', null, starMark(star), tags(b), h('p', null, rich(lifeText(b, star)))), foot: row && yields(row) }
+  return { title: b.name, kind: 'glance', terms: false, body: () => h('div', null, starMark(star), tags(b), h('p', null, rich(lifeText(b, star))), fate && fateLine(fate)), foot: row && yields(row) }
 }
 
 export function ruinTip(ruin: Ruin, foot?: string): Tip {
@@ -136,5 +147,5 @@ export function refName(ref: Ref, plots: readonly { ruins: readonly Ruin[]; buil
     case 'curse': return 'Проклятие'
   }
 }
-/** «+5», «+30%», «ещё раз». */
-export const partText = (p: Pick<Part, 'verb' | 'n'>) => p.verb === 'repeat' ? (p.n === 1 ? 'ещё раз' : `ещё ${p.n} ${plural(p.n, 'раз', 'раза', 'раз')}`) : `${p.n < 0 ? '−' : '+'}${Math.abs(p.n)}${p.verb === 'bonus' ? '%' : ''}`
+/** «+5», «+30%», «ещё раз». Проклятый дом не приносит славу ни разу. */
+export const partText = (p: Pick<Part, 'verb' | 'n'>) => p.verb === 'repeat' ? (p.n < 0 ? 'ни разу' : p.n === 1 ? 'ещё раз' : `ещё ${p.n} ${plural(p.n, 'раз', 'раза', 'раз')}`) : `${p.n < 0 ? '−' : '+'}${Math.abs(p.n)}${p.verb === 'bonus' ? '%' : ''}`

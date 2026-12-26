@@ -3,7 +3,7 @@ import { LEGENDS } from '../../content/index.ts'
 import type { EpochRecord, Era } from '../../core/types.ts'
 import { icon, pic, thumb } from '../art.ts'
 import { h, num, plural } from '../dom.ts'
-import { building, doom, era } from '../info.ts'
+import { building, doom, era, heritageText } from '../info.ts'
 import { plate, type Desk, type Sheet } from './sheet.ts'
 
 const COUNT: Record<number, string> = { 1: 'одну', 2: 'две', 3: 'три', 4: 'четыре', 5: 'пять' }
@@ -13,8 +13,8 @@ export interface Best { id: string; glory: number; era: Era }
 export function resultScreen(desk: Desk, result: RunResult, best: Best | null): Sheet {
   const { game, hill } = desk, s = game.state!, won = result.won
   // Сдался посреди эпохи: недостроенный город тоже получает бирку.
-  const history: readonly EpochRecord[] = s.history.some((r) => r.era === s.epoch) ? s.history : [...s.history, { era: s.epoch, glory: s.glory, goal: s.goal, doom: s.doom.id, built: 0, ruined: 0, lost: 0, heritage: 0 }], last = s.history.at(-1)
-  const total = history.reduce((a, r) => a + r.glory, 0), short = last && last.glory < last.goal ? last.goal - last.glory : 0
+  const history: readonly EpochRecord[] = s.history.some((r) => r.era === s.epoch) ? s.history : [...s.history, { era: s.epoch, glory: s.glory, goal: s.goal, doom: s.doom.id, built: 0, ruined: 0, lost: 0, heritage: s.stats.heritage - s.history.reduce((a, r) => a + r.heritage, 0) }], last = s.history.at(-1)
+  const heritage = history.reduce((a, r) => a + r.heritage, 0), total = history.reduce((a, r) => a + r.glory, 0), short = last && last.glory < last.goal ? last.goal - last.glory : 0
   const tags = history.map((r) => {
     const ok = r.glory >= r.goal
     return h('div', { class: `city-tag${ok ? '' : ' failed'}`, 'data-era': r.era },
@@ -35,6 +35,7 @@ export function resultScreen(desk: Desk, result: RunResult, best: Best | null): 
           : h('div', null, h('span', null, 'Лучшее здание принесло'), h('b', { class: 'num' }, icon('glory'), num(s.stats.bestScore)))),
       h('div', { class: 'result-sum' },
         h('div', null, h('span', null, 'Слава всех эпох'), h('b', { class: 'num' }, num(total)), result.record && h('i', { class: 'record' }, 'Новый рекорд')),
+        heritage > 0 && h('div', { class: 'result-heritage' }, heritageText(heritage, total, '')),
         h('div', null, h('span', null, 'Сложилось легенд места'), h('b', { class: 'num' }, legends, h('small', null, ` из ${LEGENDS.length}`)))),
       h('div', { class: 'result-tickets' },
         h('ul', null, result.tickets.map((t, i) => h('li', { style: { '--i': i } }, h('span', null, t.reason), h('b', { class: 'num' }, `+${t.n}`)))),

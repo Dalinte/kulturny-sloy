@@ -4,8 +4,8 @@ import { POCKETS } from '../../src/ui/lessons.ts'
 import { home } from './seen.ts'
 
 // Щелчок ставит здание в любой точке, над которой показан прогноз: на клетке, по крыше выше клетки и при открытом уроке.
-// Заодно: прогноз не гаснет, если мышь дрогнула, урок не лежит на лотках, кнопках и участке под мышью, а с экрана выбора холм отвечает на мышь.
-// CLICKS=1600 или CLICKS=1366 проверяет одно окно.
+// Заодно: прогноз не гаснет, пока мышь стоит на месте, урок не лежит на лотках, кнопках и участке под мышью, а с экрана выбора холм отвечает на мышь.
+// CLICKS=1600 или CLICKS=1366 проверяет одно окно, CLICKS_LESSON=star,none берёт часть уроков: так проверка помещается на быструю дорожку.
 type Box = { x: number; y: number; w: number; h: number }
 const cross = (a: Box, b: Box) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 3 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 3
 
@@ -18,44 +18,46 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
   const say = (name: string, list: string[], good: string) => { bad += list.length ? 1 : 0; console.log(`${list.length ? 'НЕТ' : 'да '} ${name}: ${list.length ? `${list.length}. ${[...new Set(list)].slice(0, 8).join('; ')}` : good}`) }
 
   /** Чистый профиль: все уроки пройдены, кроме названного. */
-  const prepare = async (lesson: string | null, runs = 1) => {
-    await page.evaluate(([guide, runs, hints]) => {
+  const prepare = async (lesson: string | null) => {
+    await page.evaluate(([guide, hints]) => {
       localStorage.clear()
       localStorage.setItem('settings', JSON.stringify({ music: 0, sfx: 0, speed: 4, calm: true, hints }))
-      localStorage.setItem('sloy.profile', JSON.stringify({ v: 1, data: { version: 1, tickets: 0, exhibits: [], runs, hills: {}, guide, seen: { buildings: [], ruins: [], finds: [], legends: [], dooms: [] } } }))
-    }, [[...GUIDE, ...POCKETS].map((g) => g.id).filter((x) => x !== lesson), runs, !!lesson] as const)
+      localStorage.setItem('sloy.profile', JSON.stringify({ v: 1, data: { version: 1, tickets: 0, exhibits: [], runs: 0, hills: {}, guide, seen: { buildings: [], ruins: [], finds: [], legends: [], dooms: [] } } }))
+    }, [[...GUIDE, ...POCKETS].map((g) => g.id).filter((x) => x !== lesson), !!lesson] as const)
     await page.goto(home(page)); await ready()
   }
   const cases: { name: string; lesson: string | null; wide?: true; open: () => Promise<void> }[] = [
     { name: 'без урока, полный город', lesson: null, open: () => state('medieval-5', true) },
     { name: 'урок «поставь»', lesson: 'place', open: async () => { await get(`window.game.start({ hill: 'knoll', step: 0, traditions: ['priests', 'smiths'], seed: 'щелчок' })`); await wait(200); await idle(); await wait(300); if (await page.locator('.epoch-screen').count()) await page.mouse.click(960, 540); await wait(400) } },
     { name: 'урок «вплотную»', lesson: 'beside', wide: true, open: () => state('stone-4', false) },
-    { name: 'урок «такое же на такое же»', lesson: 'star', wide: true, open: () => state('stone-4', true) },
+    { name: 'урок «такое же на такое же»', lesson: 'star', wide: true, open: () => state('find', true) },
     { name: 'урок о труде', lesson: 'labor', open: () => state('stone-4', false) },
   ]
-  /** Записанный город. twin: в первом лотке лежит то же, что стоит в дальнем ряду без звезды. */
+  /** Записанный город. Для урока о звезде нужен город, где звёзд ещё нет, это find. twin: в первом лотке лежит то же, что стоит в дальнем ряду без звезды. */
   async function state(name: string, twin: boolean) {
     await get(`window.openState('${name}')`); await wait(300)
-    if (twin) await get(`(() => { const s = structuredClone(window.game.state), b = s.plots.find((p) => p.building)?.building; b.star = false; s.trays[0] = { id: b.id, gift: null }; window.game.load(s) })()`)
+    if (twin) await get(`(() => { const s = structuredClone(window.game.state), b = s.plots.find((p) => p.building)?.building; for (const p of s.plots) if (p.building) p.building.star = false; s.choice = null; s.trays[0] = { id: b.id, gift: null }; window.game.load(s) })()`)
     await wait(400)
   }
   for (const [width, height] of ([[1600, 900], [1366, 768]] as const).filter(([w]) => !process.env.CLICKS || process.env.CLICKS === String(w))) {
     await page.setViewportSize({ width, height })
-    for (const c of cases.filter((x) => width === 1600 || !x.wide)) {
-      await prepare(c.lesson, c.lesson === 'place' ? 0 : 1)
+    for (const c of cases.filter((x) => (width === 1600 || !x.wide) && (!process.env.CLICKS_LESSON || process.env.CLICKS_LESSON.split(',').includes(x.lesson ?? 'none')))) {
+      await prepare(c.lesson)
       await c.open()
       const lost: string[] = [], covered: string[] = [], n = await get<number>('window.game.state.plots.length')
       let points = 0, shown = 0
       for (let plot = 0; plot < n; plot++) {
         await get(`window.game.take(null); window.game.take({ kind: 'tray', tray: 0 })`)
         const b = await get<Box>(`(() => { const p = window.hill.place(window.game.state.plots[${plot}].building ? { at: 'building', plot: ${plot} } : { at: 'plot', plot: ${plot} }); return { x: p.x, y: p.y, w: p.w, h: p.h } })()`)
-        for (const [fx, fy] of [[0.5, 0.03], [0.3, 0.12], [0.5, 0.3], [0.2, 0.55], [0.8, 0.6], [0.5, 0.92]] as const) {
-          const x = b.x + b.w * fx, y = b.y + b.h * fy
-          // Как живая рука: подвели со стороны и чуть дрогнули к середине, чтобы не сойти с края крыши.
+        // В полном городе важна каждая крыша, а рядом с уроком хватает трёх точек на участок.
+        for (const [fx, fy] of c.lesson ? ([[0.5, 0.12], [0.2, 0.55], [0.5, 0.92]] as const) : ([[0.5, 0.03], [0.3, 0.12], [0.5, 0.3], [0.2, 0.55], [0.8, 0.6], [0.5, 0.92]] as const)) {
+          // Щелчок приходит в целых пикселях, а движение в дробных: на границе клеток они разошлись бы.
+          const x = Math.round(b.x + b.w * fx), y = Math.round(b.y + b.h * fy)
+          // Как живая рука: подвели со стороны, потом мышь прислала ещё одно событие с того же места. Сдвинуть её нельзя: у акведука в арках пусто.
           const look = () => get<{ plot: number; built: number } | null>(`(() => { const g = window.game; return g.forecast && g.command?.type === 'build' ? { plot: g.command.plot, built: g.state.stats.built + g.state.stats.upgraded } : null })()`)
           await page.mouse.move(4, 4); await page.mouse.move(x, y); await wait(30)
           const first = await look()
-          await page.mouse.move(x + Math.sign(b.x + b.w / 2 - x), y + Math.sign(b.y + b.h / 2 - y)); await wait(30)
+          await page.mouse.move(x, y); await wait(30)
           const seen = await look()
           if (first && !seen) lost.push(`прогноз погас, участок ${first.plot}, точка ${Math.round(x)} ${Math.round(y)}`)
           if (!seen) continue

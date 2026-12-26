@@ -10,6 +10,7 @@ import { patch, slotsOf, viewOf, type View } from '../view.ts'
 import { ARRIVES, ON_DESK, PIECES, type Lessons, type Piece } from './arrive.ts'
 import { createBelt, blocked, slots, useDeed } from './belt.ts'
 import { createCore, sums } from './core.ts'
+import { createFates, fateKnown } from './fates.ts'
 import { pulse, type Ctx, type Thing } from './ctx.ts'
 import { createAim, createHand, createNotices, type Confirm } from './notes.ts'
 import { createFinaleTag, createPlaque } from './plaque.ts'
@@ -33,7 +34,7 @@ export interface Hud {
 export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm: Confirm): Hud {
   const notices = createNotices(), aim = createAim(), hand = createHand(), core = createCore(), trays = createTrays(), belt = createBelt()
   const wheel = createWheel(confirm), plaque = createPlaque(), showcase = createShowcase(confirm)
-  const things: Thing[] = [showcase, core, trays, belt, wheel, createFinaleTag(), plaque, aim, hand, notices as unknown as Thing]
+  const fates = createFates(), things: Thing[] = [fates, showcase, core, trays, belt, wheel, createFinaleTag(), plaque, aim, hand, notices as unknown as Thing]
   const speed = h('button', { class: 'round speed', 'aria-label': 'Скорость показа' }), undo = h('button', { class: 'round undo', 'aria-label': 'Отменить' }), menu = h('button', { class: 'round menu', 'aria-label': 'Пауза' })
   const el = h('div', { class: 'hud' }, h('div', { class: 'desk' }), things.map((t) => t.el), h('div', { class: 'corner' }, undo, speed, menu),
     h('div', { class: 'finale-line', role: 'status' }, h('b', null, 'Финал'), h('span', null, 'Каждая руина ещё раз приносит славу')))
@@ -142,12 +143,16 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
       if (!b) { const place = land && game.state && cell(hill, game.state, at); if (place) showTip(terrainTip(land), place, hud, zones(at)); return }
       const place = hill.place({ at: 'building', plot: at }), row = game.city.find((x) => x.plot === at)
       if (!place || !game.state) return
-      const t = buildingTip(b.id, { star: b.star, under: has('core') }), card: Tip = open
-        ? buildingGlance(b.id, b.star, row)
+      const fate = fateKnown(ctx) ? game.fates?.before[at] : undefined, t = buildingTip(b.id, { star: b.star, under: has('core'), fate }), card: Tip = open
+        ? buildingGlance(b.id, b.star, row, fate)
         : { ...t, body: (found) => h('div', null, t.body!(found), row && sums(row, ctx), land && h('p', null, h('b', null, `${terrain(land).name}. `), rich(landText(land), found)), b.cursed && h('p', null, 'Дом проклят: славы не приносит, но соседям помогает.')) }
       showTip(card, place, hud, zones(at))
     }, open ? 760 : 480)
   })
+
+  // Мышь на карточке катастрофы: над каждым домом видно, что его ждёт.
+  const doom = wheel.el.querySelector<HTMLElement>('.doom')!
+  for (const [kind, on] of [['pointerenter', true], ['pointerleave', false], ['focus', true], ['blur', false]] as const) doom.addEventListener(kind, () => fates.watch(on))
 
   // ───── Клавиши ─────
   undo.addEventListener('click', () => game.undo())
