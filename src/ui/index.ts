@@ -4,6 +4,7 @@ import { TERMS } from '../content/index.ts'
 import { art, icon } from './art.ts'
 import { createHud } from './hud/hud.ts'
 import { createConfirm } from './hud/notes.ts'
+import { hideLoading } from './loading.ts'
 import { Screens } from './screens.ts'
 import { campScreen } from './screens/camp.ts'
 import { catalogScreen } from './screens/catalog.ts'
@@ -68,4 +69,5 @@ export const createUi: CreateUi = (root, game, hill) => {
   // Большие фоны загружаем заранее, пока игрок смотрит на фасад: экран не должен проявляться кусками.
   setTimeout(() => { for (const x of ['screens/camp', 'screens/museum', 'screens/catalog', 'screens/omens', 'screens/shop', 'screens/crate', 'screens/victory', 'desk/desk', 'desk/core', 'desk/tray', 'desk/wheel', 'desk/plaque']) new Image().src = art(x) }, 1200)
   tutor.look()
+  hideLoading(root)
 }

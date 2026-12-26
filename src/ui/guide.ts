@@ -57,7 +57,7 @@ export class Guide {
     if (this.now) return
     const step = (this.now = this.queue.shift() ?? null)
     if (!step) return
-    this.bubble.replaceChildren(...(step.face ? [h('img', { class: 'hint-face', src: step.face, alt: '' })] : []), h('p', null, rich(step.text)), h('div', { class: 'hint-row' }, step.until ? null : h('button', { class: 'hint-ok', onclick: () => this.done() }, 'Понятно'), h('button', { class: 'hint-off', onclick: () => this.onQuiet() }, 'Не подсказывать')))
+    this.bubble.replaceChildren(...(step.face ? [h('img', { class: 'hint-face', src: step.face, alt: '' })] : []), h('p', null, rich(step.text)), h('div', { class: 'hint-row' }, step.until ? null : h('button', { class: 'plate brass small hint-ok', onclick: () => this.done() }, 'Понятно'), h('button', { class: 'hint-off', onclick: () => this.onQuiet() }, 'Не подсказывать')))
     this.ring.classList.toggle('dim', !!step.spot)
     document.body.append(this.ring, this.bubble)
     const follow = () => {

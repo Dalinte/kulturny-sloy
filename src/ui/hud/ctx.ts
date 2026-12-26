@@ -7,6 +7,8 @@ export interface Ctx {
   readonly hill: HillView
   readonly state: GameState
   readonly view: View
+  /** Идёт подсчёт поколения или катастрофа: показ длинный, его можно пропустить. */
+  readonly scoring: boolean
 }
 /** Предмет стола. draw рисует его заново, event оживляет по событию журнала. */
 export interface Thing {

@@ -11,7 +11,7 @@
 .desk::after{content:"";position:absolute;inset:8.2rem 0 0;background:linear-gradient(#12080300,#120803b0)}
 
 /* ── Керн ── */
-.core{position:absolute;isolation:isolate;left:.5rem;top:6.5rem;width:19.4rem;height:45.95rem}
+.core{position:absolute;isolation:isolate;left:.5rem;bottom:15.05rem;width:19.4rem;height:45.95rem}
 .core::before,.core::after{content:"";position:absolute;top:82.6%;width:9rem;height:9rem;margin:-4.5rem;border-radius:50%;background:radial-gradient(circle,#ffd98aa0,#ffb84a38 40%,#ffb84a00 68%);mix-blend-mode:screen;pointer-events:none;z-index:2;animation:flicker 3.4s ease-in-out infinite}.core::before{left:6.3%}.core::after{left:93.4%;animation-delay:-1.3s}
 .core-glass{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .core-tube{position:absolute;left:21.6%;right:21.6%;top:19.9%;bottom:20.6%;overflow:hidden;border-radius:0 0 50% 50%/0 0 1.5rem 1.5rem;background:linear-gradient(90deg,#0b1412cc,#22302bb0 22%,#2a3a34a0 60%,#0b1412cc)}
@@ -81,7 +81,7 @@ button.tray[aria-pressed=true] .tray-box{filter:drop-shadow(0 0 .22rem #74dba6) 
 button.tray[aria-pressed=true] .tray-model{translate:0 -.5rem;scale:1.07}
 .trays.built{translate:0 3.4rem}.trays.built .tray{filter:brightness(.62) saturate(.8)}
 .playing .trays button{pointer-events:none}
-.playing .trays{translate:0 2.4rem}.playing .trays .tray{filter:brightness(.72)}
+.scoring .trays{translate:0 3.4rem}.scoring .trays .tray{filter:brightness(.62) saturate(.8)}
 .layers-open .trays,.layers-open .belt,.layers-open .desk{translate:0 24rem;opacity:0}
 .trays.deal .tray{animation:deal .42s calc(var(--i)*.09s) cubic-bezier(.2,1.1,.4,1) backwards}
 @keyframes deal{from{translate:0 16rem;rotate:4deg;opacity:0}}
@@ -156,8 +156,8 @@ button.tray[aria-pressed=true] .tray-model{translate:0 -.5rem;scale:1.07}
 .fate-sign{display:flex;align-items:center;font-weight:800;font-size:max(15px,1.4rem)}.fate-sign .ic{width:1.35rem;height:1.35rem}
 .fate.lose .fate-sign{color:var(--minus-ink)}.fate.lose .fate-sign .ic{filter:grayscale(1) brightness(.7)}.fate.gain .fate-sign{color:var(--plus-ink)}
 .fate-mat{display:inline-flex;align-items:center;gap:.2rem}
-.summon{position:absolute;right:1rem;bottom:32.9rem;display:flex;align-items:center;gap:.4rem;padding:.35rem 1rem .45rem .5rem;font-family:var(--title);font-size:max(15px,1.42rem);color:#fff0dc;background:linear-gradient(#a53a26,#6d1c14);border-radius:1.6rem;box-shadow:0 .25rem .5rem #000a,inset 0 0 0 .12rem #e5a24f;opacity:0;visibility:hidden;transition:opacity .25s,filter .15s,scale .15s}
-.summon.on{opacity:1;visibility:visible}.summon .ic{width:2.1rem;height:2.1rem}.summon:hover{filter:brightness(1.15);scale:1.03}.summon:active{scale:.97}
+.summon{position:absolute;right:1.2rem;bottom:32.7rem;min-height:3.2rem;font-size:max(15px,1.45rem);white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .25s,filter .15s,translate .15s}
+.summon.on{opacity:1;visibility:visible}.summon .ic{width:2rem;height:2rem}
 
 /* ── Табличка славы ── */
 .plaque{position:absolute;right:.35rem;top:-.35rem;width:23rem;height:14.6rem;background:url(/ui/desk/plaque.webp) 0 0/100% 100%;transform-origin:50% 0}
@@ -215,5 +215,5 @@ button.tray[aria-pressed=true] .tray-model{translate:0 -.5rem;scale:1.07}
 .hand-tool{position:fixed;left:0;top:0;width:3.6rem;height:3.6rem;margin:.5rem 0 0 .7rem;object-fit:contain;filter:drop-shadow(0 .25rem .25rem #000a);will-change:transform}
 .hand-text{position:absolute;left:50%;top:1.4rem;translate:-50% 0;margin-left:2rem;padding:.55rem 1.6rem .65rem;color:var(--ink);font-size:var(--fs-m);font-family:var(--title);border-image:url(/ui/plates/strip.webp) 30 60 fill/.8rem 1.3rem stretch;filter:drop-shadow(0 .3rem .4rem #0009)}
 .fresh img{animation:fresh .7s cubic-bezier(.2,1.2,.4,1)}@keyframes fresh{0%{translate:0 -5rem;scale:1.9;filter:drop-shadow(0 0 1.4rem #ffe08a) brightness(1.5)}60%{translate:0;scale:.92}}
-.aside .trays,.aside .belt{translate:0 24rem;opacity:0}.aside .doom,.aside .wheel-flags{opacity:0;visibility:hidden}
+.aside .trays,.aside .belt{translate:0 24rem;opacity:0}.aside .doom,.aside .wheel-flags,.aside .plaque{opacity:0;visibility:hidden}
 .core-top:has(.core-terrain) .core-empty{padding-bottom:2.6rem}

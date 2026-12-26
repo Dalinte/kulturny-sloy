@@ -6,6 +6,7 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
   const prefix = process.env.SHOT_PREFIX ?? '', wait = (ms: number) => page.waitForTimeout(ms), idle = () => page.waitForFunction('!window.game.playing')
   const at = async (plot: number) => (await page.evaluate(`(() => { const p = window.hill.place({ at: 'plot', plot: ${plot} }); return p && { x: p.x + (p.w ?? 0) / 2, y: p.y + (p.h ?? 0) / 2 } })()`)) as { x: number; y: number }
   const over = async (plot: number) => { const p = await at(plot); await page.mouse.move(p.x - 4, p.y); await page.mouse.move(p.x, p.y); await wait(160) }
+  await page.evaluate('localStorage.clear()'); await page.goto(new URL('/', page.url()).href)
   await page.waitForFunction('window.ready === true')
   await page.getByRole('button', { name: 'Новый забег' }).click()
   await wait(900); await shot(`${prefix}ui-first-epoch`)

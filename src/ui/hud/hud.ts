@@ -30,9 +30,9 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
   const things: Thing[] = [showcase, core, trays, belt, wheel, plaque, aim, hand, notices as unknown as Thing]
   const speed = h('button', { class: 'round speed', 'aria-label': 'Скорость показа' }), undo = h('button', { class: 'round undo', 'aria-label': 'Отменить' }), menu = h('button', { class: 'round menu', 'aria-label': 'Пауза' })
   const el = h('div', { class: 'hud' }, h('div', { class: 'desk' }), things.map((t) => t.el), h('div', { class: 'corner' }, undo, speed, menu))
-  let view: View | null = null, playingWas = false
+  let view: View | null = null, playingWas = false, scoring = false
 
-  const ctx: Ctx = { game, hill, get state() { return game.state! }, get view() { return view! } }
+  const ctx: Ctx = { game, hill, get state() { return game.state! }, get view() { return view! }, get scoring() { return scoring } }
   const hud: Hud = { el, covered: () => false, onPause: () => {}, onCatalog: () => {}, view: () => view }
 
   function draw() {
@@ -41,7 +41,9 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
     if (!s) { view = null; return }
     // Пока журнал идёт, числа меняют события, а не новое состояние.
     if (!view || !game.playing) view = viewOf(game, s)
+    if (!game.playing) scoring = false
     el.classList.toggle('playing', game.playing)
+    el.classList.toggle('scoring', scoring)
     el.classList.toggle('layers-open', game.layersOpen)
     // Между эпохами холм открыт только ради реставрации: лотки и пояс не нужны.
     el.classList.toggle('aside', s.phase !== 'build' && !game.playing)
@@ -53,6 +55,7 @@ export function createHud(root: HTMLElement, game: Game, hill: HillView, confirm
   game.on('change', draw)
   game.on('journal', ({ event, skipped }: { event: GameEvent; skipped: boolean }) => {
     if (!view) return
+    if (event.type === 'generationEnded') { scoring = true; draw() }
     const changed = patch(view, event)
     if (changed && event.type !== 'scored') for (const t of things) if (t !== plaque) t.draw(ctx)
     if (event.type === 'epochStarted') plaque.draw(ctx)

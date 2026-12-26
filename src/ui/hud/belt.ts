@@ -1,6 +1,6 @@
 import { ERAS, REFUSALS } from '../../content/index.ts'
 import type { Tool } from '../../app/contract.ts'
-import type { Command, Refusal } from '../../core/types.ts'
+import type { Command, GameState, Refusal } from '../../core/types.ts'
 import { icon, pic } from '../art.ts'
 import { h, num, plural } from '../dom.ts'
 import { tip } from '../tip.ts'
@@ -23,8 +23,16 @@ export function slots(c: Ctx): Slot[] {
     ...(work.work ? [{ deed: work.work, key: 'T', code: 'KeyT', name: WORK_NAME[work.work], text: work.workText! }] : [])]
 }
 
+/** Ответ зависит только от состояния, а спрашивают его на каждое движение мыши. */
+const answers = new WeakMap<GameState, Map<Deed, Refusal | null>>()
 /** Почему дело сейчас недоступно, если участок ещё не выбран. */
 export function blocked(c: Ctx, deed: Deed): Refusal | null {
+  const known = answers.get(c.state) ?? new Map<Deed, Refusal | null>()
+  answers.set(c.state, known)
+  if (!known.has(deed)) known.set(deed, reason(c, deed))
+  return known.get(deed)!
+}
+function reason(c: Ctx, deed: Deed): Refusal | null {
   const { game, state } = c, plots = state.plots.map((_, i) => i)
   if (deed === 'refresh') return game.core.check(state, { type: 'refresh' })
   const all: Command[] = deed === 'wall' ? (['back', 'right', 'front', 'left'] as const).map((side) => ({ type: 'wall', side }))
@@ -87,8 +95,9 @@ export function createBelt(): Thing {
       const now = list.map((s) => s.deed).join()
       if (now !== key) { key = now; pockets.replaceChildren(...list.map(pocket)) }
       for (const btn of pockets.children as unknown as HTMLElement[]) {
-        const deed = btn.dataset.deed as Deed, no = game.playing ? 'wrongPhase' : blocked(c, deed)
-        btn.setAttribute('aria-disabled', String(!!no))
+        const deed = btn.dataset.deed as Deed
+        // Короткий показ постройки пояс не гасит, иначе он мигает после каждого щелчка.
+        if (!game.playing || c.scoring) btn.setAttribute('aria-disabled', String(c.scoring || !!blocked(c, deed)))
         btn.setAttribute('aria-pressed', String(game.hand?.kind === 'tool' && game.hand.tool === deed))
         const cost = game.core.laborCost(state, deed as 'dig'), box = btn.querySelector<HTMLElement>('.pocket-cost')!
         keyed(box, String(cost), () => (cost ? [icon('labor')] : [h('i', null, 'даром')]))
@@ -104,7 +113,7 @@ export function createBelt(): Thing {
           shownCoins = view.coins
           coins.replaceChildren(icon('purse', 'purse-pic'), h('b', { class: 'num' }, num(view.coins)))
         }
-        const n = game.core.hirePrice(state), no = game.playing || !!game.core.check(state, { type: 'hire' })
+        const n = game.core.hirePrice(state), no = c.scoring || (!game.playing && !!game.core.check(state, { type: 'hire' }))
         keyed(price, String(n), () => [String(n), icon('coin')])
         hire.toggleAttribute('disabled', no)
       }

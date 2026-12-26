@@ -40,7 +40,7 @@ export function createWheel(confirm: (text: string, ok: string, act: () => void,
   const word = plate.firstElementChild as HTMLElement
   const button = h('button', { class: 'wheel' }, face, h('span', { class: 'wheel-pointer' }), hub, plate)
   const sign = h('div', { class: 'doom', tabindex: '0' })
-  const summon = h('button', { class: 'summon' }, icon('refresh'), h('span', null, 'Призвать катастрофу'))
+  const summon = h('button', { class: 'plate enamel summon' }, icon('refresh'), h('span', null, 'Призвать катастрофу'))
   const el = h('section', { class: 'wheel-box', 'aria-label': 'Колесо эпох' }, sign, summon, button, flags)
   let ctx: Ctx
 
@@ -75,9 +75,9 @@ export function createWheel(confirm: (text: string, ok: string, act: () => void,
       const { view, game, state } = c, left = view.generations - view.generation, last = left <= 0
       keyed(face, `${view.epoch}/${view.generation}/${view.generations}`, () => [disc(view.epoch), rim(view.generation, view.generations) as unknown as Node])
       hub.replaceChildren(h('b', null, view.generation), h('small', null, `из ${view.generations}`))
-      word.textContent = game.playing ? 'Пропустить показ' : state.phase === 'shop' ? 'Вернуться в лавку' : last ? 'Встретить катастрофу' : 'Завершить поколение'
+      word.textContent = c.scoring ? 'Пропустить показ' : state.phase === 'shop' ? 'Вернуться в лавку' : last ? 'Встретить катастрофу' : 'Завершить поколение'
       button.classList.toggle('ready', !game.playing && view.built)
-      button.classList.toggle('busy', game.playing)
+      button.classList.toggle('busy', c.scoring)
 
       keyed(sign, JSON.stringify([view.doom.id, left]), () => {
         sign.classList.toggle('near', left <= 1)

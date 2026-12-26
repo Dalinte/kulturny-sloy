@@ -14,6 +14,12 @@
 .sign:hover{rotate:-1.6deg;filter:drop-shadow(0 1cqh .9cqh #0009) brightness(1.28)}.sign:nth-child(2n):hover{rotate:1.6deg}.sign:active{rotate:0deg;filter:brightness(.92)}
 .sign-tickets{display:inline-flex;align-items:center;font-weight:400;color:#ffd976}.sign-tickets .ic{width:3.6cqh;height:3.6cqh}
 
+/* Загрузка: тот же фасад до открытия. --k это доля загруженного. */
+.loading{position:fixed;inset:0;z-index:200;background:#0e0a12;transition:opacity .6s}.loading.open{opacity:0}
+.loading .stage{filter:brightness(calc(.3 + .55*var(--k))) saturate(calc(.6 + .4*var(--k)));transition:filter .8s}
+.loading .lantern,.loading .door-light{opacity:0;animation:none;transition:opacity .6s}.loading .lantern.lit{opacity:1;animation:flicker 3.1s ease-in-out infinite}.loading .door-light{opacity:var(--k)}
+.loading-word{position:absolute;left:0;right:0;top:89.5%;text-align:center;font:400 max(18px,3cqh)/1 var(--title);color:#ffe9bd;text-shadow:0 .2cqh .4cqh #000}
+
 /* ── Сборы ── */
 .banner{position:absolute;top:12.4%;width:9.5%;aspect-ratio:.452;translate:-50% 0;filter:drop-shadow(0 .8cqh .8cqh #0009);transform-origin:50% 0;transition:translate .3s cubic-bezier(.3,1.3,.5,1),filter .25s,rotate .4s cubic-bezier(.3,1.8,.5,1)}
 .banner>img{width:100%;height:100%;object-fit:contain;object-position:top}
@@ -74,11 +80,11 @@
 .pad-title{position:absolute;left:28.6%;top:2.4%;height:7.4%;display:flex;align-items:baseline;gap:1.4rem;color:#ffe7b5;text-shadow:0 .15rem .3rem #000}.pad-title h1{font-size:max(26px,3.2rem)}.pad-title span{font-size:var(--fs-m);opacity:.85}
 .drawer:hover{background:#ffd98a1f}.drawer[aria-pressed=true]{background:linear-gradient(90deg,#ffcf7a40,#ffcf7a18);box-shadow:inset 0 0 0 .14rem #ffcf7a,0 0 1.3rem #ffb84a70}
 .pad{position:absolute;left:28.6%;top:13.2%;width:36.6%;height:77%;display:grid;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:.7rem}
-.mini{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;padding:.5rem .4rem .55rem;color:var(--ink);background:linear-gradient(172deg,#fcf4e0,#e8d4a8);border-radius:.3rem;box-shadow:0 .25rem .5rem #0009,inset 0 0 0 1px #a98b55;transition:translate .15s,filter .15s}
+.mini{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;padding:.7rem .6rem .75rem;color:var(--ink);border-image:url(/ui/desk/paper.webp) 36 fill/.62rem stretch;background:linear-gradient(#f6dda9,#f6dda9) center/calc(100% - 1rem) calc(100% - 1rem) no-repeat;filter:drop-shadow(0 .2rem .3rem #0009);transition:translate .15s,filter .15s}
 .mini-face{flex:1;min-height:0;display:grid;place-items:center;width:100%}.mini-face img{height:100%;max-height:8.6rem;max-width:100%;object-fit:contain}.mini-face .thumb{aspect-ratio:1}.mini-face .ic{width:auto}
 .mini-name{font:400 max(13px,1.3rem)/1.05 var(--title);text-align:center;padding-top:.3rem}
-.mini:hover{translate:0 -.25rem;filter:brightness(1.05)}.mini[aria-pressed=true]{box-shadow:0 .3rem .7rem #000a,inset 0 0 0 .2rem #c98f2e}
-.mini.unknown{background:linear-gradient(172deg,#cdbf9f,#ab9871)}.mini.unknown .mini-face img{filter:brightness(0) opacity(.34)}.mini.unknown .mini-name{font:500 var(--fs-s)/1.05 var(--text);color:#4e3d28}
+.mini:hover{translate:0 -.25rem;filter:drop-shadow(0 .35rem .4rem #0009) brightness(1.06)}.mini[aria-pressed=true]{filter:drop-shadow(0 0 .7rem #ffcf70) brightness(1.05)}
+.mini.unknown{filter:brightness(.72) saturate(.55)}.mini.unknown[aria-pressed=true]{filter:drop-shadow(0 0 .6rem #ffcf70) brightness(.82) saturate(.6)}.mini.unknown .mini-face img{filter:brightness(0) opacity(.34)}.mini.unknown .mini-name{font:500 var(--fs-s)/1.05 var(--text);color:#4e3d28}
 .pad.words{width:36.6%;gap:.45rem}.words .mini{justify-content:center}.words .mini-face{display:none}.words .mini-name{padding:0}
 .index-card{position:absolute;left:67%;top:32.5%;width:29.2%;max-height:59%;padding:.9rem 1rem 1.1rem 1.1rem;font-size:var(--fs);line-height:1.38;overflow:hidden}
 .index-card h2{font-size:max(22px,2.35rem);margin-bottom:.35rem;padding-left:1.5rem}.index-card p+p{margin-top:.55rem}.index-card .fates{margin:.2rem 0 .6rem}
@@ -99,7 +105,9 @@
 .fader::-webkit-slider-thumb{appearance:none;width:1.5rem;height:2.5rem;border-radius:.35rem;background:linear-gradient(90deg,#8a5e22,#ffe5a6 45%,#b17f33);box-shadow:0 .2rem .4rem #000a,inset 0 0 0 .1rem #5f4015}
 .fader::-moz-range-thumb{width:1.5rem;height:2.5rem;border:0;border-radius:.35rem;background:linear-gradient(90deg,#8a5e22,#ffe5a6 45%,#b17f33)}
 .fader:hover{filter:brightness(1.12)}
-.speeds{display:flex;gap:.6rem;grid-column:2/4}.speed-key{flex:1;height:2.9rem;font:400 max(17px,1.65rem)/1 var(--title);color:#ecd6ab;background:linear-gradient(#3b2415,#24140b);border-radius:.4rem;box-shadow:inset 0 0 0 .12rem #7a5a2c}.speed-key:hover{filter:brightness(1.25)}.speed-key[aria-checked=true]{color:#2c1804;background:linear-gradient(#ffe6a9,#cf9a45);box-shadow:inset 0 0 0 .12rem #7a5219,0 0 .8rem #ffc65c80}
+.speeds{display:flex;gap:.6rem;grid-column:2/4}
+.speed-key{flex:1;height:3.1rem;font:400 max(17px,1.65rem)/1 var(--title);color:#ffeccd;border-image:url(/ui/plates/leather.webp) 48 50 fill/1rem 1.1rem stretch;transition:filter .15s}.speed-key:hover{filter:brightness(1.25)}
+.speed-key[aria-checked=true]{color:#241302;border-image:url(/ui/plates/brass.webp) 62 82 fill/1.1rem 1.45rem stretch;filter:drop-shadow(0 0 .5rem #ffc65c90)}
 .lever{position:relative;width:4.6rem;height:2.3rem;border-radius:1.2rem;background:#170b06;box-shadow:inset 0 0 0 .14rem #8d6630;transition:background .2s}.lever::after{content:"";position:absolute;left:.2rem;top:.2rem;width:1.9rem;height:1.9rem;border-radius:50%;background:radial-gradient(circle at 35% 28%,#ffe9b0,#c99745 50%,#7a531f);transition:translate .2s cubic-bezier(.3,1.4,.5,1)}
 [aria-checked=true]>.lever{background:#c98a2a}[aria-checked=true]>.lever::after{translate:2.3rem 0}.switch:hover .lever{filter:brightness(1.15)}
 .prefs>.plate{justify-self:start}.prefs-go{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-top:.6rem}.prefs-go .big{grid-column:1/3}
