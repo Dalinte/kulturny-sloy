@@ -17,7 +17,7 @@ export const DOOMS: readonly DoomDef[] = [
     upside: 'Течение складывает две руины в один столбец.',
   },
   {
-    id: 'invasion', name: 'Нашествие', stars: { gold: -1 }, twist: 'loot', from: 'doomInvasion',
+    id: 'invasion', name: 'Нашествие', stars: { gold: -1 }, twist: 'loot', era: 3, from: 'doomInvasion',
     text: 'Золотые здания и все здания у края холма, где нет стены, [[потеря звезды|теряют звезду]]. Враги уносят половину монет.',
     upside: 'Пришельцы остаются жить: в следующей эпохе в лотках появятся здания чужой традиции.',
   },

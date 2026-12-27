@@ -65,6 +65,11 @@ test('чумы не бывает в последней эпохе', () => {
     assert.deepEqual(state.omens!.map((o) => o.doom.id), ['eruption'])
   }
 })
+test('нашествие не приходит раньше Средневековья: стен ещё нет', () => {
+  const next = (epoch: 1 | 2, i: number) => strike({ id: 'fire' }, { at: { 8: ['^totem'] }, epoch, config: { seed: `стены-${i}`, dooms: ['invasion', 'eruption'] } }).state.omens!.map((o) => o.doom.id).sort()
+  for (let i = 0; i < 20; i++) assert.deepEqual([next(1, i), next(2, i)], [['eruption'], ['eruption', 'invasion']])
+  for (let i = 0; i < 20; i++) assert.equal(core.createRun({ ...town({ at: {} }).config, seed: `старт-${i}`, dooms: ['invasion', 'fire'] }).state.doom.id, 'fire')
+})
 test('метеорит: исчезает всё, даже укреплённое, остаётся кратер', () => {
   const { state: s, events } = strike({ id: 'meteor', plot: 8 }, { at: { 8: ['totem', 'arena', '^castle'], 7: ['^totem'] }, land: { 8: 'cave' }, shafts: [8] })
   assert.deepEqual(s.plots[8], { terrain: 'crater', ash: false, shaft: false, ruins: [], building: null })

@@ -21,7 +21,7 @@ export const HILLS: readonly HillDef[] = [
   ...second<HillDef>([
     {
       id: 'peat', name: 'Торфяной холм', text: 'Пять эпох на болоте. Торф хранит руины так хорошо, что они действуют дважды.',
-      width: 5, height: 4, epochs: 5, generations: 8, goals: [160, 520, 1800, 5500, 30000],
+      width: 5, height: 4, epochs: 5, generations: 8, goals: [160, 520, 1850, 5700, 32000],
       terrain: ['bog', 'bog', 'bog', 'bog', 'spring', 'cave'], tickets: 11, from: 'hillPeat',
     },
     {
