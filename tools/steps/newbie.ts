@@ -4,7 +4,7 @@ import { POCKETS } from '../../src/ui/lessons.ts'
 import { home } from './seen.ts'
 
 // На чём споткнулся игрок, который видит игру впервые. Каждая строка это замечание из docs/QA-player.md.
-// NEWBIE=wheel,land,calm,pocket,tag,fates,robbed,card,frames,ending,pace,hire,places,find,finale,won,again,meteor,station,step,camp,vow,sums,wide выбирает часть. NEWBIE_SIZE=1366x768 проверяет в маленьком окне, снимки тогда с припиской.
+// NEWBIE=wheel,land,calm,pocket,tag,fates,robbed,card,frames,ending,pace,hire,places,find,finale,won,again,meteor,station,step,camp,vow,sums,wide,guests,quiet выбирает часть. NEWBIE_SIZE=1366x768 проверяет в маленьком окне, снимки тогда с припиской.
 export default async (page: Page, snap: (name: string) => Promise<void>) => {
   page.setDefaultTimeout(5000)
   const size = process.env.NEWBIE_SIZE ? process.env.NEWBIE_SIZE.split('x').map(Number) : null, shot = (name: string) => snap(size ? `${name}-${size[0]}` : name)
@@ -185,6 +185,17 @@ export default async (page: Page, snap: (name: string) => Promise<void>) => {
     const hit = (a: string, b: string) => get<boolean>(`(() => { const box = (s) => document.querySelector(s)?.getBoundingClientRect(), a = box('${a}'), b = box('${b}'); return !!a && !!b && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2 })()`)
     say(!(await hit('.core-legends.on', '.belt')), 'пояс не закрывает список легенд'); await shot('newbie-wide'); await get('window.game.point(null)')
     await page.locator('[data-tray="1"]').hover(); await wait(700); say(!(await hit('.tips.on > .tip', '[data-tray="2"]')) && !(await hit('.tips.on > .tip', '.belt')), 'карточка второго лотка не закрывает третий и пояс'); await shot('newbie-tray')
+  })
+  await part('guests', async () => {
+    await prepare(); await get(`void window.playJournal('doom-invasion')`); await page.waitForFunction('window.game.playing'); await wait(300); await get('window.game.skip()'); await wait(1500)
+    const said = await text('.ending-guests'), name = await get<string | undefined>(`window.game.state.foreign[0]`); say(/^Пришельцы остались жить\. В новой эпохе встретятся здания [а-яё]+\.$/.test(said ?? ''), `итог эпохи после нашествия: ${said} (в запасе ${name})`); await shot('newbie-guests')
+    const over = await get<string[]>(`(() => { const box = (s) => document.querySelector(s)?.getBoundingClientRect(), laid = box('.laid'), head = box('.altar h2'), back = box('.peek-go'); return [laid && head && laid.bottom > head.top && 'слой лёг на заголовок', laid && back && laid.bottom > back.top && 'слой лёг на кнопку'].filter(Boolean) })()`); say(!over.length, `итог эпохи помещается${over.length ? `: ${over.join()}` : ''}`)
+  })
+  await part('quiet', async () => {
+    // Урок молчит, когда дело сейчас бесполезно.
+    await prepare(['labor']); await open('antiquity-3', `s.plots.forEach((p) => { p.building = null }); s.labor = 2`); await wait(400); say(!(await text('.hint.on p')), `на пустом холме урока о труде нет: ${(await text('.hint.on p')) ?? 'тихо'}`)
+    await prepare(['labor']); await open('antiquity-3', 's.labor = 2'); await wait(400); say((await text('.hint.on p'))?.includes('труда'), `на холме есть дом, урок о труде пришёл: ${await text('.hint.on p')}`)
+    for (const [doom, there] of [['plague', false], ['quake', true]] as const) { await prepare(['pocketCapsule']); await open('steam-6', `s.labor = 2; s.capsuled = false; s.generation = window.game.core.rule(s, 'generations') - 1; s.doom = { ...s.doom, id: '${doom}', crack: 0 }; s.plots.forEach((p) => { if (p.building) { p.building.star = false; p.building.capsule = false } })`); await wait(400); const hint = await text('.hint.on p'); say(!!hint?.includes('капсул') === there, `${doom}: реплика о капсуле ${hint ? 'пришла' : 'молчит'}`) }
   })
   await part('find', async () => {
     await prepare(); await open('find', 's.finds = []; s.choice = { ...s.choice, from: "dig", options: s.choice.options.slice(0, 1) }'); await wait(500)

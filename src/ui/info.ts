@@ -1,5 +1,5 @@
 import { BUILDINGS, DOOMS, ERAS, EXHIBITS, FINDS, FIND_SETS, LEGENDS, MATERIALS, OCCUPATIONS, STEPS, TERRAIN, TRADITIONS, describe } from '../content/index.ts'
-import type { Breakdown, BuildingDef, DoomId, DoomPlan, DoomTwist, Era, Fate, FindDef, LegendDef, Material, Part, Rarity, Ref, Ruin, TerrainId } from '../core/types.ts'
+import type { Breakdown, BuildingDef, DoomId, DoomPlan, DoomTwist, Era, Fate, FindDef, LegendDef, Material, Part, Rarity, Ref, Ruin, TerrainId, TraditionId } from '../core/types.ts'
 import { art, icon, pic, thumb } from './art.ts'
 import { h, num, plural } from './dom.ts'
 import { rich, termsTip, type Tip } from './tip.ts'
@@ -18,6 +18,9 @@ export const tradition = index(TRADITIONS)
 export const exhibit = index(EXHIBITS)
 export const findSet = index(FIND_SETS)
 export const era = (n: Era) => ERAS[n - 1]!
+
+/** «Здания мудрецов». */
+export const TRADITION_OF: Record<TraditionId, string> = { priests: 'жрецов', smiths: 'кузнецов', merchants: 'купцов', undertakers: 'гробовщиков', builders: 'строителей', farmers: 'землепашцев', warriors: 'воинов', sages: 'мудрецов' }
 
 /** Насколько ступень подняла цели, вместе с прошлыми ступенями. */
 const stepGoal = (step: number) => STEPS.filter((s) => s.step <= step).flatMap((s) => s.effects).reduce((a, e) => a + ('rule' in e && e.rule === 'goal' ? e.n : 0), 0)

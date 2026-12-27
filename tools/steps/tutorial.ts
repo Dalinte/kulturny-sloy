@@ -5,8 +5,12 @@ import { POCKETS } from '../../src/ui/lessons.ts'
 
 // Обучение целиком: послушный игрок проходит первый забег по подсказкам. Каждая приходит один раз и в своём порядке,
 // а предметы стола появляются вместе со своим уроком. LESSON_SHOTS=pick,goal,labor снимает эти моменты.
+// LAZY=1: игрок никогда не тратит труд и не берёт инструменты. Уроки, которым труд не нужен, всё равно приходят, а предметы стола не опаздывают.
+const LAZY = !!process.env.LAZY
+/** Дела, за которые платят трудом: ленивый игрок их видит и ничего не делает. */
+const WORK = new Set(['labor', 'dig', 'fortify', 'wall'])
 // Без этих подсказок урок неполный. star, fortify и legend зависят от того, что выпало.
-const MUST = ['pick', 'place', 'end', 'beside', 'goal', 'labor', 'doom', 'layers', 'core', 'above', 'dig', 'wall', 'finale', 'museum']
+const MUST = LAZY ? ['pick', 'place', 'end', 'beside', 'goal', 'labor', 'star', 'doom', 'layers', 'core', 'above', 'wall', 'finale'] : ['pick', 'place', 'end', 'beside', 'goal', 'labor', 'doom', 'layers', 'core', 'above', 'dig', 'wall', 'finale', 'museum']
 const plain = (s: string) => s.replace(/\[\[([^\]|]+)\|?([^\]]*)\]\]/g, (_, a: string, b: string) => b || a)
 
 /** Какой это урок. У урока укрепления три текста: дом погибнет, потеряет звезду или погибнет перед финалом. */
@@ -41,7 +45,7 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
     let top = null, v = -1e9
     s.trays.forEach((_, tray) => s.plots.forEach((p, plot) => {
       const c = { type: 'build', tray, plot }
-      if (g.core.check(s, c) || ('${only}' === 'near' && (!near(plot) || p.building)) || ('${only}' === 'ruins' && !p.ruins.length)) return
+      if (g.core.check(s, c) || (${LAZY} && '${only}' !== 'near' && p.building) || ('${only}' === 'near' && (!near(plot) || p.building)) || ('${only}' === 'ruins' && !p.ruins.length)) return
       const f = g.core.forecast(s, c), n = f.after + f.glory
       if (n > v) { v = n; top = { tray, plot } }
     }))
@@ -59,15 +63,27 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
     fortify: async () => { const n = await plotOf(`p.building && !window.game.core.check(window.game.state, { type: 'fortify', plot: window.game.state.plots.indexOf(p) })`); await send(`{ type: 'fortify', plot: ${n} }`) },
     wall: async () => send(`{ type: 'wall', side: window.game.state.raids.flatMap((r) => r.sides).find((x) => !window.game.state.walls.includes(x)) }`),
   }
+  /** Обычный ход. В Древности сначала берём здание, потом ставим: с ним в руке появляется подсказка о руинах. */
+  const move = async () => {
+    if (await get<boolean>('!window.game.state.built && window.game.state.trays.length > 0')) {
+      if (await get<boolean>(`window.game.state.epoch === 2 && window.game.hand === null`)) { const b = await best(''); return void (await get(`window.game.take({ kind: 'tray', tray: ${b?.tray ?? 0} })`)) }
+      await build('')
+    } else { await page.keyboard.press('Space'); await idle() }
+  }
   const came: string[] = [], log: string[] = [], table: string[] = [], shots = (process.env.LESSON_SHOTS ?? '').split(',')
   let was = '', reloaded = false
   let left = 0
+  const late = new Set<string>()
   for (let i = 0; i < 170 && !left; i++) {
     await wait(380)
     if (await page.locator('.result.on').count()) break
     if (await page.locator('.epoch-screen.on').count()) { await page.mouse.click(960, 540); continue }
     if (await page.locator('.omen-go').count()) { await page.locator('.omen-go').click(); continue }
     if (await page.locator('.find-screen.on').count()) { await page.keyboard.press('Digit1'); await idle(); continue }
+    if (LAZY && (await get<boolean>(`window.game.state?.phase === 'build' && !window.game.playing && !document.querySelector('.epoch-screen')`))) {
+      const [e, g] = await get<[number, number]>('[window.game.state.epoch, window.game.state.generation]'), desk = (await get<string[]>(DESK)).join(', ')
+      for (const [due, what] of [[e > 1 || g >= 4, 'move+refresh'], [e > 1, 'керн'], [e > 2 || (e === 2 && g >= 3), 'dig'], [e > 1 || g >= 3, 'катастрофа'], [e > 2, 'wall']] as const) if (due && !desk.includes(what)) late.add(`${what}: эпоха ${e}, поколение ${g}`)
+    }
     const text = await get<string | null>(`document.querySelector('.hint.on p')?.textContent ?? null`), id = lesson(text)
     if (id) {
       const where = await get<string>('`эпоха ${window.game.state.epoch}, поколение ${window.game.state.generation}`')
@@ -76,10 +92,10 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
       if (shots.includes(id)) { await wait(420); await shot(`lesson-${id}`) } else if (shots[0]) await wait(700)
       const desk = await get<string[]>(DESK), all = desk.join(', ') || 'пусто'
       if (all !== was) { log.push(`[${all}]`); was = all }
-      const t = TABLE[id], lost = (t?.yes ?? []).filter((x) => !all.includes(x)), early = (t?.no ?? []).filter((x) => all.includes(x))
+      const t = LAZY ? undefined : TABLE[id], lost = (t?.yes ?? []).filter((x) => !all.includes(x)), early = (t?.no ?? []).filter((x) => all.includes(x))
       if (lost.length || early.length) table.push(`${id}: ${[lost.length && `нет: ${lost.join(', ')}`, early.length && `рано: ${early.join(', ')}`].filter(Boolean).join('; ')}`)
       // Перезагрузка посреди урока: всё, что въехало, уже лежит на месте и второй раз не выезжает.
-      if (id === 'dig' && !reloaded) {
+      if (id === 'dig' && !reloaded && !LAZY) {
         reloaded = true
         await page.reload(); await page.waitForFunction('window.ready === true'); await page.getByRole('button', { name: 'Продолжить' }).click(); await wait(150)
         const moved = await get<number>(`document.querySelectorAll('.arrive, .sewn:not([data-deed="dig"])').length`); await wait(700)
@@ -87,16 +103,13 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
         if (now !== all) table.push(`после перезагрузки стол другой: ${now}`)
         if (moved) table.push(`после перезагрузки предметы выехали снова: ${moved}`)
       }
-      if (came.filter((x) => x === id).length > 3) { log.push(`${id} повторяется`); break }
+      if (!LAZY && came.filter((x) => x === id).length > 3) { log.push(`${id} повторяется`); break }
+      if (LAZY && WORK.has(id)) { await move(); continue }
       if (act[id]) await act[id]!()
       else await page.locator('.hint-ok').click()
       continue
     }
-    // Подсказки нет: обычный ход. С зданием в руке появляется подсказка о руинах.
-    if (await get<boolean>('!window.game.state.built && window.game.state.trays.length > 0')) {
-      if (await get<boolean>(`window.game.state.epoch === 2 && window.game.hand === null`)) { const b = await best(''); await get(`window.game.take({ kind: 'tray', tray: ${b?.tray ?? 0} })`); continue }
-      await build('')
-    } else { await page.keyboard.press('Space'); await idle() }
+    await move()
   }
   await wait(500)
   const end = await get<string>(`window.game.state?.phase ?? 'нет забега'`)
@@ -109,7 +122,10 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
   const missing = MUST.filter((x) => !came.includes(x)), twice = [...new Set(came)].filter((x) => came.filter((y) => y === x).length > 1)
   console.log(`Порядок: ${log.join(' → ')}`)
   console.log(`${table.length ? 'НЕТ' : 'да '} предметы приходят со своими уроками${table.length ? '\n     ' + table.join('\n     ') : ''}`)
+  if (LAZY) console.log(`${late.size ? 'НЕТ' : 'да '} предметы стола приходят в срок и без уроков${late.size ? `: ${[...late].slice(0, 6).join('; ')}` : ''}`)
   console.log(`Конец забега: ${end}`)
   console.log(`${missing.length ? 'НЕТ' : 'да '} все уроки пришли${missing.length ? `, пропали: ${missing.join(', ')}` : ''}`)
-  console.log(`${twice.length ? 'НЕТ' : 'да '} ни один урок не повторился${twice.length ? `: ${twice.join(', ')}` : ''}`)
+  // Ленивому игроку уроки о труде возвращаются, это их работа.
+  const again = LAZY ? twice.filter((x) => !WORK.has(x)) : twice
+  console.log(`${again.length ? 'НЕТ' : 'да '} ни один урок не повторился${again.length ? `: ${again.join(', ')}` : ''}`)
 }

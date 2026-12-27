@@ -84,8 +84,8 @@ export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; 
     end: { on: (s) => s.epoch === 1 && s.generation === 1 && s.built, at: () => union([box('.wheel'), box('.wheel-plate')]) },
     beside: { on: (s) => s.epoch === 1 && s.generation >= 2 && !s.built && yard(s).home >= 0, at: (s) => { const { home, places } = yard(s); return union(cells(s, [home, ...places])) }, marks: (s) => cells(s, yard(s).places) },
     goal: { on: (s) => s.epoch === 1 && s.generation >= 2, at: () => box('.plaque') },
-    // Кто дошёл до третьей эпохи, про труд уже знает.
-    labor: { on: (s) => (s.epoch === 2 || (s.epoch === 1 && s.generation >= 4)) && s.labor > 0, at: () => box('.belt-pockets') },
+    // Кто дошёл до третьей эпохи, про труд уже знает. На пустом холме переносить нечего.
+    labor: { on: (s) => (s.epoch === 2 || (s.epoch === 1 && s.generation >= 4)) && s.labor > 0 && s.plots.some((p) => p.building), at: () => box('.belt-pockets') },
     star: { on: (s) => !s.built && twin(s) >= 0, at: (s) => plot(same(s)) ?? box(`[data-tray="${twin(s)}"]`) },
     doom: { on: (s) => s.epoch === 1 && left(s) === 1 && s.doom.id === 'eruption', at: () => box('.doom') },
     reached: { on: (s) => s.glory >= s.goal && left(s) >= 1, at: () => box('.plaque') },
@@ -103,7 +103,8 @@ export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; 
     gifts: { on: (s) => s.trays.some((t) => t.gift), at: () => box('.tray-gift') },
     hire: { on: (s) => shop(s) && s.labor === 0 && s.coins >= game.core.hirePrice(s), at: () => box('.hire') },
     pocketFortify: pocket('fortify', (s) => s.epoch > 1 && left(s) <= 1 && !guide.has('fortify')),
-    pocketCapsule: pocket('capsule', (s) => s.plots.some((p) => p.building)),
+    // После чумы руин не остаётся: капсуле нечего беречь.
+    pocketCapsule: pocket('capsule', (s) => s.doom.id !== 'plague' && s.plots.some((p) => p.building)),
     pocketStation: pocket('station', (s) => s.epoch === 4),
     pocketShaft: pocket('shaft', (s) => s.epoch === 5),
   }
@@ -138,6 +139,18 @@ export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; 
     return out
   }
 
+  /** Сколько поколений урок провисел впустую. Он уступает место тем, кого игрок ещё не видел, и возвращается после них. */
+  const late = new Map<string, number>(), rank = (id: string) => late.get(id) ?? 0
+  /** Уроки, которые висели в этом поколении. */
+  const hung = new Set<string>()
+  let turn = ''
+  function yieldTurn() {
+    const s = game.state, now = s ? `${s.config.seed}/${s.epoch}/${s.generation}` : ''
+    if (now === turn) return
+    turn = now
+    for (const id of hung) if (!guide.has(id)) late.set(id, rank(id) + 1)
+    hung.clear()
+  }
   function look() {
     choose()
     // Предметы стола выезжают вместе со своим уроком.
@@ -145,13 +158,20 @@ export function createTutor(o: { game: Game; hill: HillView; root: HTMLElement; 
   }
   function choose() {
     guide.enabled = settings.hints
+    yieldTurn()
     // Подсказка стоит у здания, а инструмент лежит в кармане: карман светится.
     queueMicrotask(() => root.querySelector('[data-deed="fortify"]')?.classList.toggle('wanted', guide.active === 'fortify' && !holds('fortify')))
-    if (guide.active) { if (!settings.hints || !due(guide.active)) guide.drop(); else return }
+    if (guide.active && (!settings.hints || !due(guide.active))) guide.drop()
     if (!settings.hints) return
     // Звезда уже есть, хоть в подарок: рассказывать о ней поздно.
     if (game.state?.plots.some((p) => p.building?.star)) guide.pass('star')
-    const step = LINE.find((g) => !guide.has(g.id) && due(g.id)), marks = step && cues[step.id]?.marks
+    const step = LINE.filter((g) => !guide.has(g.id) && due(g.id)).sort((a, b) => rank(a.id) - rank(b.id))[0], marks = step && cues[step.id]?.marks
+    if (guide.active) {
+      // Урок уже висел впустую, а у другого наступил повод: например, в руке здание, которому поможет руина.
+      if (!step || rank(step.id) >= rank(guide.active)) return
+      guide.drop()
+    }
+    if (step) hung.add(step.id)
     if (step) guide.add({ id: step.id, text: step.id === 'fortify' ? danger(game.state!) ?? step.text : step.text, until: step.until, at: () => where(step.id), marks: marks && (() => (game.state ? marks(game.state) : [])), avoid: () => avoid(step.id), side: SIDE[step.id], face: art(`keeper/${MOOD[step.id] ?? 'talk'}`) })
   }
   game.on('did', (action) => {

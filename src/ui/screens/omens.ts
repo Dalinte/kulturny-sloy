@@ -2,7 +2,7 @@ import type { DoomPlan, EpochRecord, Ruin } from '../../core/types.ts'
 import { art, icon, pic, thumb } from '../art.ts'
 import { h, num, plural } from '../dom.ts'
 import { GIFT_ICON, giftText } from '../hud/trays.ts'
-import { building, doom, doomPlace, doomSigns, doomTip, era, heritageText, ruinTip } from '../info.ts'
+import { TRADITION_OF, building, doom, doomPlace, doomSigns, doomTip, era, heritageText, ruinTip } from '../info.ts'
 import { tip } from '../tip.ts'
 import { byNumber, peek, plate, stage, type Desk, type Sheet } from './sheet.ts'
 
@@ -31,6 +31,8 @@ export function omensScreen(desk: Desk, end: EpochEnd, finish: () => void): Shee
     tip(el, () => ({ title: [...new Set(end.lost.map((id) => building(id).name))].join(', '), text: 'Катастрофа отнимает звезду у зданий из своих материалов. Если звезды не было, руины не останется.' }), 60)
     return el
   }
+  /** Нашествие оставило на холме чужую традицию: её здания лежат в состоянии до начала новой эпохи. */
+  const guests = r.doom === 'invasion' ? game.state!.foreign.map(building).find((b) => b.tradition)?.tradition : null
   const altar = h('div', { class: 'altar' })
   const el = stage('omens',
     h('div', { class: 'ending' },
@@ -41,7 +43,8 @@ export function omensScreen(desk: Desk, end: EpochEnd, finish: () => void): Shee
         end.coins > 0 && h('span', { class: 'ending-coins' }, icon('coin'), h('b', { class: 'num' }, `+${end.coins}`), plural(end.coins, 'монета', 'монеты', 'монет'))),
       h('div', { class: 'ending-row small' },
         h('span', null, `${r.built} ${plural(r.built, 'постройка', 'постройки', 'построек')} за эпоху`),
-        r.heritage > 0 && h('span', { class: 'ending-heritage' }, heritageText(r.heritage, r.glory))),
+        r.heritage > 0 && h('span', { class: 'ending-heritage' }, heritageText(r.heritage, r.glory)),
+        guests && h('span', { class: 'ending-guests' }, pic(`banners/${guests}`), `Пришельцы остались жить. В новой эпохе встретятся здания ${TRADITION_OF[guests]}.`)),
       h('div', { class: 'laid', 'data-era': r.era, style: { '--tex': `url("${art('strata/' + r.era)}")` } },
         h('div', { class: 'laid-name' }, h('b', null, era(r.era).name), end.laid.length ? `В слой ${plural(end.laid.length, 'легла', 'легли', 'легли')} ${end.laid.length} ${plural(end.laid.length, 'руина', 'руины', 'руин')}` : r.doom === 'plague' ? 'Проклятые дома ждут новых жителей' : 'Слой остался пустым'),
         h('div', { class: 'laid-row' }, end.laid.map(relic)),
