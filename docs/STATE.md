@@ -16,7 +16,7 @@
 
 ## Дальше
 Ждать слов пользователя. Первым делом спросить, где ему стало скучно или непонятно, и сверить с планами ниже.
-Публикует главный координатор скриптом `/srv/projects/city-builder/tools/publish kulturny-sloy <коммит>`. После публикации: `npm run shot -- --url https://dalinte.github.io/kulturny-sloy/ --steps tools/steps/live.ts`.
+Публикует главный координатор скриптом `/srv/projects/city-builder/tools/publish kulturny-sloy <коммит>`. Код с 27.12.2026 лежит в `main` открытого репозитория https://github.com/Dalinte/kulturny-sloy, его отправляет `/srv/projects/city-builder/tools/push-source kulturny-sloy`. После публикации: `npm run shot -- --url https://dalinte.github.io/kulturny-sloy/ --steps tools/steps/live.ts`.
 
 ## Планы на потом
 1. **Место часто выбирает самый глубокий столбец, а не игрок:** в поздних эпохах 9 ходов из 24. Нужны ещё здания, которым глубина вредна или не нужна.
