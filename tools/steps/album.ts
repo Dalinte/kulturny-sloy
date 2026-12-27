@@ -6,7 +6,7 @@ import { home, openProfile } from './seen.ts'
 export default async (page: Page, shot: (name: string) => Promise<void>) => {
   const ready = () => page.waitForFunction('window.ready === true'), wait = (ms: number) => page.waitForTimeout(ms), go = async (name: RegExp) => { await page.getByRole('button', { name }).first().click(); await page.mouse.move(960, 1070); await wait(1100) }
   const back = async () => { await page.keyboard.press('Escape'); await wait(500) }
-  await page.evaluate(`localStorage.clear(); localStorage.setItem('settings', JSON.stringify({ music: 0, sfx: 0, speed: 1, calm: false, hints: false }))`)
+  await page.evaluate(`localStorage.clear(); localStorage.setItem('sloy.settings', JSON.stringify({ music: 0, sfx: 0, speed: 1, calm: false, hints: false }))`)
   await openProfile(page, 60, EXHIBITS.map((x) => x.id)); await ready()
   const seen = { buildings: BUILDINGS.map((b) => b.id), ruins: BUILDINGS.map((b) => b.id), finds: FINDS.map((f) => f.id), legends: LEGENDS.map((l) => l.id), dooms: DOOMS.map((d) => d.id) }
   await page.evaluate((seen) => localStorage.setItem('sloy.profile', JSON.stringify({ v: 1, data: { ...window.game.profile, seen } })), seen); await page.goto(home(page)); await ready()

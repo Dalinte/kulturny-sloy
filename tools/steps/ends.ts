@@ -9,7 +9,7 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
   const part = async (name: string, act: () => Promise<void>) => { if (!only || only.includes(name)) { await act(); await shot(`${prefix}ui-${name}`) } }
   // Финал до экрана итога: лотки и пояс ушли вниз, табличка славы на месте.
   await part('finale', async () => {
-    await page.evaluate(`localStorage.setItem('settings', JSON.stringify({ music: 0, sfx: 0, speed: 4, calm: false, hints: false }))`); await page.reload(); await page.waitForFunction('window.ready === true')
+    await page.evaluate(`localStorage.setItem('sloy.settings', JSON.stringify({ music: 0, sfx: 0, speed: 4, calm: false, hints: false }))`); await page.reload(); await page.waitForFunction('window.ready === true')
     await page.evaluate(`void window.playJournal('finale')`); await page.waitForFunction('window.game.playing'); await page.waitForFunction(`document.querySelector('.hud.finale') || !window.game.playing`, undefined, { timeout: 20000 }); await wait(900)
     const seen = await page.evaluate(`(() => { const on = (s) => { const r = document.querySelector('.hud ' + s)?.getBoundingClientRect(); return !!r && r.top < innerHeight - 20 }; return { playing: window.game.playing, trays: on('.trays'), belt: on('.belt'), plaque: on('.plaque') } })()`) as { playing: boolean; trays: boolean; belt: boolean; plaque: boolean }
     console.log(`${seen.playing && !seen.trays && !seen.belt && seen.plaque ? 'да ' : 'НЕТ'} в финале стол убран, табличка на месте: ${JSON.stringify(seen)}`)

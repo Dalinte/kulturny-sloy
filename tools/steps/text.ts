@@ -34,7 +34,7 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
   const look = async (name: string) => { const list = (await page.evaluate(CHECK)) as string[]; bad += list.length; console.log(`${list.length ? 'НЕТ' : 'да '} ${name}${list.length ? '\n     ' + list.slice(0, 12).join('\n     ') : ''}`) }
   await page.setViewportSize({ width: 1366, height: 768 })
   await openProfile(page); await page.waitForFunction('window.ready === true')
-  await page.evaluate(`localStorage.setItem('settings', JSON.stringify({ music: 0, sfx: 0, speed: 1, calm: true, hints: false }))`); await page.reload(); await page.waitForFunction('window.ready === true'); await wait(400)
+  await page.evaluate(`localStorage.setItem('sloy.settings', JSON.stringify({ music: 0, sfx: 0, speed: 1, calm: true, hints: false }))`); await page.reload(); await page.waitForFunction('window.ready === true'); await wait(400)
   await look('фасад')
   for (const [name, button] of [['сборы', 'Новый забег'], ['музей', /^Музей/], ['настройки', 'Настройки']] as const) { await page.getByRole('button', { name: button }).click(); await wait(400); await look(name); await page.keyboard.press('Escape'); await wait(300) }
   // Полный музей: на плане все бирки сразу, и ни одна не лежит на другой.

@@ -8,7 +8,7 @@ const part = (a: Box, b: Box) => { const x = Math.min(a.x + a.w, b.x + b.w) - Ma
 export default async (page: Page, shot: (name: string) => Promise<void>) => {
   page.setDefaultTimeout(4000)
   const wait = (ms: number) => page.waitForTimeout(ms), get = <T>(code: string) => page.evaluate(code) as Promise<T>
-  await get(`localStorage.setItem('settings', JSON.stringify({ music: 0, sfx: 0, speed: 1, calm: false, hints: false }))`); await page.reload(); await page.waitForFunction('window.ready === true')
+  await get(`localStorage.setItem('sloy.settings', JSON.stringify({ music: 0, sfx: 0, speed: 1, calm: false, hints: false }))`); await page.reload(); await page.waitForFunction('window.ready === true')
   const place = (spot: string) => get<Box | null>(`(() => { const p = window.hill.place(${spot}); return p && { x: p.x, y: p.y, w: p.w ?? 0, h: p.h ?? 0 } })()`)
   const card = () => get<Box | null>(`(() => { const t = document.querySelector('.tips.on'); if (!t) return null; const r = t.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })()`)
   let bad = 0

@@ -35,7 +35,7 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
   const wait = (ms: number) => page.waitForTimeout(ms), get = <T>(code: string) => page.evaluate(code) as Promise<T>
   const idle = async () => { await wait(40); await get('window.game.skip()'); await page.waitForFunction('!window.game.playing') }
   const send = async (command: string) => { await get(`void window.game.send(${command})`); await idle() }
-  await get(`localStorage.clear(); localStorage.setItem('settings', JSON.stringify({ music: 0, sfx: 0, speed: 4, calm: ${!process.env.LESSON_SHOTS}, hints: true }))`)
+  await get(`localStorage.clear(); localStorage.setItem('sloy.settings', JSON.stringify({ music: 0, sfx: 0, speed: 4, calm: ${!process.env.LESSON_SHOTS}, hints: true }))`)
   await page.goto(home(page)); await page.waitForFunction('window.ready === true')
   await get(`window.game.start({ hill: 'knoll', step: 0, traditions: ['priests', 'smiths'], seed: 'урок' })`); await idle()
 

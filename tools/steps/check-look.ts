@@ -4,7 +4,7 @@ import type { Page } from 'playwright-core'
 export default async (page: Page, shot: (name: string) => Promise<void>) => {
   const p = process.env.PREFIX ?? 'v-', wait = (ms: number) => page.waitForTimeout(ms)
   await page.waitForFunction('window.ready === true')
-  await page.evaluate(`localStorage.setItem('settings', JSON.stringify({ music: 0, sfx: 0, speed: 1, calm: false, hints: false }))`)
+  await page.evaluate(`localStorage.setItem('sloy.settings', JSON.stringify({ music: 0, sfx: 0, speed: 1, calm: false, hints: false }))`)
   await page.reload(); await page.waitForFunction('window.ready === true')
   const open = async (n: string) => { await page.evaluate(`window.openState('${n}')`); await wait(900); if (await page.locator('.epoch-screen').count()) { await page.mouse.click(960, 400); await wait(500) } }
   const over = async (plot: number) => { const b = (await page.evaluate(`(() => { const p = window.hill.place({ at: 'plot', plot: ${plot} }); return { x: p.x + p.w / 2, y: p.y + p.h * 0.62 } })()`)) as { x: number; y: number }; await page.mouse.move(b.x - 3, b.y); await page.mouse.move(b.x, b.y); await wait(700) }

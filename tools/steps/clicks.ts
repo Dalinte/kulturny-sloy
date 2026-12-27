@@ -21,7 +21,7 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
   const prepare = async (lesson: string | null) => {
     await page.evaluate(([guide, hints]) => {
       localStorage.clear()
-      localStorage.setItem('settings', JSON.stringify({ music: 0, sfx: 0, speed: 4, calm: true, hints }))
+      localStorage.setItem('sloy.settings', JSON.stringify({ music: 0, sfx: 0, speed: 4, calm: true, hints }))
       localStorage.setItem('sloy.profile', JSON.stringify({ v: 1, data: { version: 1, tickets: 0, exhibits: [], runs: 0, hills: {}, guide, seen: { buildings: [], ruins: [], finds: [], legends: [], dooms: [] } } }))
     }, [[...GUIDE, ...POCKETS].map((g) => g.id).filter((x) => x !== lesson), !!lesson] as const)
     await page.goto(home(page)); await ready()

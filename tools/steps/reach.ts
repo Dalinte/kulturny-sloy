@@ -5,7 +5,7 @@ export default async (page: Page) => {
   page.setDefaultTimeout(4000)
   const wait = (ms: number) => page.waitForTimeout(ms), get = <T>(code: string) => page.evaluate(code) as Promise<T>
   type Box = { x: number; y: number; w: number; h: number }
-  await get(`localStorage.setItem('settings', JSON.stringify({ music: 0, sfx: 0, speed: 4, calm: true, hints: false }))`); await page.reload(); await page.waitForFunction('window.ready === true')
+  await get(`localStorage.setItem('sloy.settings', JSON.stringify({ music: 0, sfx: 0, speed: 4, calm: true, hints: false }))`); await page.reload(); await page.waitForFunction('window.ready === true')
   /** Точка предмета, где прицел сцены показывает именно на него. */
   const reach = async (spot: string, aimed: string) => {
     const b = await get<Box | null>(`(() => { const p = window.hill.place(${spot}); return p && { x: p.x, y: p.y, w: p.w ?? 0, h: p.h ?? 0 } })()`)

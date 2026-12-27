@@ -10,7 +10,7 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
   const go = async (name: string | RegExp) => { await page.getByRole('button', { name }).click(); await wait(650) }, back = async () => { await page.keyboard.press('Escape'); await wait(330) }
   const full = EXHIBITS.map((x) => x.id), half = ['hillRiver', 'hillOre', 'hallMerchants', 'hallUndertakers', 'hallBuilders', 'doomFlood', 'doomQuake', 'fundRelics', 'fundTools', 'restorer', 'projects']
   const profile = async (tickets: number, own: readonly string[], all = false) => {
-    await get(`localStorage.clear(); localStorage.setItem('settings', JSON.stringify({ music: 0, sfx: 0, speed: 1, calm: false, hints: false }))`); await openProfile(page, tickets, own); await ready()
+    await get(`localStorage.clear(); localStorage.setItem('sloy.settings', JSON.stringify({ music: 0, sfx: 0, speed: 1, calm: false, hints: false }))`); await openProfile(page, tickets, own); await ready()
     if (!all) return
     const seen = { buildings: BUILDINGS.map((b) => b.id), ruins: BUILDINGS.map((b) => b.id), finds: FINDS.map((f) => f.id), legends: LEGENDS.map((l) => l.id), dooms: DOOMS.map((d) => d.id) }
     await page.evaluate((seen) => localStorage.setItem('sloy.profile', JSON.stringify({ v: 1, data: { ...window.game.profile, seen } })), seen); await page.goto(home(page)); await ready()
@@ -33,7 +33,7 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
     await get(`window.openState('steam-6')`); await wait(500)
     await get(`(() => { const s = structuredClone(window.game.state); s.trays = ['geoSociety', 'worldFair', 'gunFoundry'].map((id) => ({ id, gift: null })); s.finds = ['plumbLine', 'legionEagle', 'writtenStone', 'harvestGoddess']; const p = s.plots.find((x) => x.building); p.building.id = 'geoSociety'; ['shamanHut', 'academy', 'scriptorium'].forEach((id, i) => { p.ruins[i] = { uid: 900 + i, id, star: i === 1, grown: 0 } }); p.ruins.length = 3; window.game.load(s) })()`); await wait(900)
     await page.locator('[data-tray="0"]').hover(); await wait(500); await shot('w2-game')
-    await get(`localStorage.setItem('settings', JSON.stringify({ music: 0, sfx: 0, speed: 1, calm: false, hints: true }))`); await page.goto(home(page)); await ready()
+    await get(`localStorage.setItem('sloy.settings', JSON.stringify({ music: 0, sfx: 0, speed: 1, calm: false, hints: true }))`); await page.goto(home(page)); await ready()
     const others = ['pick', 'place', 'end', 'beside', 'goal', 'labor', 'star', 'doom', 'layers', 'core', 'above', 'dig', 'legend', 'wall', 'finale', 'gifts', 'hire']
     await page.evaluate((ids) => window.game.saveGuide(ids), others); await page.goto(home(page)); await ready()
     await get(`window.openState('medieval-5')`); await wait(400)

@@ -14,7 +14,7 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
   // Экран начала эпохи от прошлого шага остаётся сверху и съел бы первое нажатие.
   const open = async (name: string) => { await get(`window.openState('${name}')`); await wait(500); if (await page.locator('.epoch-screen').count()) { await page.mouse.click(960, 540); await wait(400) } }
   await page.waitForFunction('window.ready === true')
-  await get(`localStorage.setItem('settings', JSON.stringify({ music: 0, sfx: 0, speed: 4, calm: false, hints: false }))`)
+  await get(`localStorage.setItem('sloy.settings', JSON.stringify({ music: 0, sfx: 0, speed: 4, calm: false, hints: false }))`)
   await page.reload(); await page.waitForFunction('window.ready === true')
 
   await step('первый забег', async () => {
@@ -100,7 +100,7 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
     await open('lost'); await get('window.game.abandon()'); await wait(900); await page.getByRole('button', { name: 'Новый забег' }).click(); await wait(700); await ok('из итога попали на сборы', `!window.game.state && !!document.querySelector('.stage.camp.on')`)
   })
   await step('меньше движения', async () => {
-    await get(`localStorage.setItem('settings', JSON.stringify({ music: 0, sfx: 0, speed: 1, calm: true, hints: false }))`); await page.reload(); await page.waitForFunction('window.ready === true')
+    await get(`localStorage.setItem('sloy.settings', JSON.stringify({ music: 0, sfx: 0, speed: 1, calm: true, hints: false }))`); await page.reload(); await page.waitForFunction('window.ready === true')
     await open('omen'); await shot('play-calm-omen'); await open('medieval-5'); await get('window.game.abandon()'); await wait(700)
     await ok('без движения всё видно', `[...document.querySelectorAll('.result h1, .result .city-tag, .result-tickets li, .opened, .result-go button')].every((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))`); await shot('play-calm-end')
   })

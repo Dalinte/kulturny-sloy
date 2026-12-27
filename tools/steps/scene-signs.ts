@@ -22,7 +22,7 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
   await page.waitForFunction('window.ready')
   if (process.env.CHECK) { await check(page); return }
   // Уроки закрывают холм: для снимков они выключены.
-  await page.evaluate(() => localStorage.setItem('settings', JSON.stringify({ hints: false })))
+  await page.evaluate(() => localStorage.setItem('sloy.settings', JSON.stringify({ hints: false })))
   await page.reload(); await page.waitForFunction('window.ready')
   if (!process.env.UI) await page.addStyleTag({ content: '#ui{display:none!important}' })
   const load = (s: GameState, seconds = 1.3) => page.evaluate(async ([state, t]) => {
@@ -46,7 +46,7 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
     await shot(`signs-${one}`)
     if (extra === 'ghost') await page.evaluate(() => { window.game.take(null); window.game.point(null) })
   }
-  await page.evaluate(() => { (window.hill as unknown as Stand).stage.hold = false; localStorage.removeItem('settings') })
+  await page.evaluate(() => { (window.hill as unknown as Stand).stage.hold = false; localStorage.removeItem('sloy.settings') })
 }
 
 /** Знаки переживают отмену и перезагрузку, исчезают вместе с катастрофой и замирают в спокойном режиме. */
@@ -102,11 +102,11 @@ async function check(page: Page) {
     say(back.startsWith(name), `${doom}: возвращается после перезагрузки (${back})`)
   }
   const at = town('meteor', 8).doom.plot!, lively = await trembles(town('meteor', 8), at)
-  await page.evaluate(() => localStorage.setItem('settings', JSON.stringify({ calm: true })))
+  await page.evaluate(() => localStorage.setItem('sloy.settings', JSON.stringify({ calm: true })))
   await page.reload(); await page.waitForFunction('window.ready')
   const still = await trembles(town('meteor', 8), at), crack = await trembles(town('quake', 8), 8)
   say(lively > 0 && still === 0 && crack === 0, `«меньше движения»: в обычном режиме меняется ${lively} точек, в спокойном метеорит ${still}, трещина ${crack}`)
-  await page.evaluate(() => { localStorage.removeItem('settings'); localStorage.removeItem('sloy.run') })
+  await page.evaluate(() => { localStorage.removeItem('sloy.settings'); localStorage.removeItem('sloy.run') })
   await signs()
   if (bad) throw new Error(`Знаки не прошли ${bad} проверок`)
 }

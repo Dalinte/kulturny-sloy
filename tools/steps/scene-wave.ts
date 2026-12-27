@@ -48,11 +48,11 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
     return !!(window.hill as unknown as Stand).aimer.group.getObjectByName('windmill_sails')
   }, [state, free] as const))
   await shot('wave-ghost')
-  await page.evaluate(() => localStorage.setItem('settings', JSON.stringify({ calm: true })))
+  await page.evaluate(() => localStorage.setItem('sloy.settings', JSON.stringify({ calm: true })))
   await page.reload(); await page.waitForFunction('window.ready')
   const mills = read('state-medieval-5')
   mills.plots[7].building = { ...(mills.plots.find((p: { building: unknown }) => p.building).building), uid: 990, id: 'windmill', cursed: false }
   await page.evaluate((s) => (window.game as typeof window.game & { load(s: unknown): void }).load(s), mills)
   console.log('Крылья в спокойном режиме:', JSON.stringify(await turn()))
-  await page.evaluate(() => localStorage.removeItem('settings'))
+  await page.evaluate(() => localStorage.removeItem('sloy.settings'))
 }
