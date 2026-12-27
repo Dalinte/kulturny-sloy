@@ -26,3 +26,16 @@ export function hideLoading(root: HTMLElement) {
   el.classList.add('open')
   setTimeout(() => el.remove(), 700)
 }
+
+const TROUBLES = {
+  graphics: { title: 'Браузер не смог включить трёхмерную графику', text: 'Включи аппаратное ускорение в настройках браузера и обнови страницу. Если не поможет, открой игру в другом браузере.' },
+  files: { title: 'Не все экспонаты доехали до музея', text: 'Проверь соединение с интернетом и обнови страницу.' },
+}
+/** Игра не загрузилась: вместо вечного ожидания говорим, что случилось и что делать. */
+export function showTrouble(root: HTMLElement, what: keyof typeof TROUBLES) {
+  const el = root.querySelector<HTMLElement>('.loading'), { title, text } = TROUBLES[what]
+  if (!el) return
+  el.querySelector('.loading-word')?.remove()
+  el.append(h('div', { class: 'trouble slab', role: 'alert' }, h('h2', null, title), h('p', null, text), h('button', { class: 'plate enamel', onclick: () => location.reload() }, 'Обновить страницу')))
+  el.querySelector('button')!.focus()
+}

@@ -48,10 +48,11 @@ export class Stage {
     this.renderer.shadowMap.autoUpdate = false
     if (o.background !== null) this.scene.background = new THREE.Color(o.background ?? '#101218')
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer)
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    const reflect = () => { const pmrem = new THREE.PMREMGenerator(this.renderer); this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; pmrem.dispose() }
+    reflect()
     this.scene.environmentIntensity = o.ambient ?? 0.55
-    pmrem.dispose()
+    // Видеокарта перезапустилась, например после сна компьютера. Отражения жили только в её памяти, поэтому рисуем их заново.
+    canvas.addEventListener('webglcontextrestored', () => { reflect(); this.invalidate() })
 
     const s = o.sun ?? {}
     this.sun = new THREE.DirectionalLight(s.color ?? '#ffe2b8', s.intensity ?? 3)
