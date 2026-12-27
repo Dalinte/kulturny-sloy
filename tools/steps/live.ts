@@ -1,4 +1,5 @@
 // Проверка 3: учебный забег на готовой ссылке, только мышь, клавиши и то, что видно на экране. Служебных окон в выпуске нет.
+// Игрок просто ставит дома и никогда не тратит труд: остальные уроки обязаны прийти и к нему.
 // npm run shot -- --url https://dalinte.github.io/kulturny-sloy/ --steps tools/steps/live.ts
 import type { Page } from 'playwright-core'
 
@@ -58,7 +59,7 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
   if (moves >= upTo) { console.log(told.join('\n') || 'все щелчки сработали'); return }
   await wait(1600)
   await shot('live-result')
-  console.log(`${told.join('\n')}\nИтог: ${await text('.result-head h1')}, ${(await text('.result-sum')).replace(/\s+/g, ' ')}\nпоколений ${moves}, уроков ${lessons.size}, ${Math.round((Date.now() - start) / 1000)} с`)
+  console.log(`${told.join('\n')}\nИтог: ${await text('.result-head h1')}, ${(await text('.result-sum')).replace(/\s+/g, ' ')}\nпоколений ${moves}, ${Math.round((Date.now() - start) / 1000)} с\nуроков ${lessons.size}: ${[...lessons].map((x) => x.split(' ').slice(0, 4).join(' ')).join('; ')}`)
   await page.getByRole('button', { name: 'В музей' }).click(); await wait(1200)
   const buy = page.locator('.exhibit.yes').first()
   if (await buy.count()) { const name = await buy.getAttribute('data-exhibit'); await buy.click(); await wait(250); await page.locator('.ask .enamel').click(); await wait(2600); console.log(`куплен экспонат ${name}: ${(await page.locator(`[data-exhibit="${name}"]`).getAttribute('class'))?.includes('owned') ? 'да' : 'НЕТ'}`) }
