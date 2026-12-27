@@ -41,8 +41,10 @@ export default async (page: Page, shot: (name: string) => Promise<void>) => {
     for (let tray = 0; tray < Math.min(trays, 3); tray++) {
       await page.mouse.move(960, 1000); await page.keyboard.press(`Digit${tray + 1}`)
       for (const spot of SPOTS[epoch]!) {
-        await page.mouse.move(spot[0], spot[1]); await wait(45)
-        const gain = Number((await text('.plaque-delta.on')).replace('−', '-').replace(/[^\d-]/g, '')) || 0
+        // Мышь доходит до игры вместе с кадром: ждём два, иначе прочтём прогноз прошлого участка. Красный отказ на бирке значит, что сюда нельзя.
+        await page.mouse.move(spot[0], spot[1])
+        const [delta, no] = await page.evaluate(() => new Promise<[string, boolean]>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok([document.querySelector('.plaque-delta.on')?.textContent ?? '', !!document.querySelector('.aim.on .aim-no')])))))
+        const gain = no ? -1 : Number(delta.replace('−', '-').replace(/[^\d-]/g, '')) || 0
         if (gain > best.gain) best = { tray, spot, gain }
       }
       await page.keyboard.press(`Digit${tray + 1}`)
