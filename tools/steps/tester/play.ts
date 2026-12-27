@@ -71,12 +71,20 @@ export default async function (page: Page, shot: (name: string) => Promise<void>
         const tap = async (n: number) => { const at = await spot(n); await page.mouse.move(at[0], at[1], { steps: 3 }); await page.waitForTimeout(120); await page.mouse.down(); await page.mouse.up(); await idle() }
         const key: Record<string, string> = { dig: 'q', move: 'w', refresh: 'e', fort: 'r', station: 't', shaft: 't', cap: 'y', hire: 'h' }
         for (const x of arg.split(',').map((t) => t.trim())) {
-          const [v, a, b] = x.split(/\s+/), before = await page.evaluate(() => JSON.stringify([(window as any).game.state.nextUid, (window as any).game.state.labor, (window as any).game.state.generation, (window as any).game.state.coins, (window as any).game.state.finds, (window as any).game.state.phase, !!(window as any).game.state.choice]))
+          const [v, a, b] = x.split(/\s+/), before = await page.evaluate(() => JSON.stringify([(window as any).game.state.nextUid, (window as any).game.state.walls.length, (window as any).game.state.built, (window as any).game.state.labor, (window as any).game.state.generation, (window as any).game.state.coins, (window as any).game.state.finds, (window as any).game.state.phase, !!(window as any).game.state.choice]))
           if (v === 'b') { await page.keyboard.press(a!); await page.waitForTimeout(150); await tap(+b!) }
           else if (v === 'end') { await page.keyboard.press('Space'); await page.waitForTimeout(300); await idle() }
-          else if (key[v!]) { await page.keyboard.press(key[v!]!); await page.waitForTimeout(150); if (a) await tap(+a); if (b) await tap(+b); await idle(); if (a) { await page.keyboard.press(key[v!]!); await page.waitForTimeout(120) } }
+          else if (v === 'wall') {
+            await page.keyboard.press('t'); await page.waitForTimeout(150)
+            const at = await page.evaluate((side) => { const p = (window as any).hill.place({ at: 'side', side }); return [p.x + (p.w ?? 0) / 2, p.y + (p.h ?? 0) / 2] }, a)
+            await page.mouse.move(at[0], at[1], { steps: 3 }); await page.waitForTimeout(150); await page.mouse.down(); await page.mouse.up(); await idle(); if (await page.evaluate(() => !!(window as any).game.hand)) await page.keyboard.press('Escape'); await page.waitForTimeout(120)
+          } else if (v === 'take') { // take 0 [2]: взять находку, при полной витрине убрать третью
+            if (a === 'no') await page.getByText(/Ничего не брать|Не брать и получить/).filter({ visible: true }).first().click()
+            else { const c = page.locator('.find-item'); await c.nth(+a!).click(); await page.waitForTimeout(500); const y = page.getByText('Взять находку', { exact: true }).filter({ visible: true }); if (await y.count()) await y.first().click(); if (b) { await page.waitForTimeout(500); await page.locator('.find-item').nth(+b).click() } }
+            await page.waitForTimeout(600); await idle()
+          } else if (key[v!]) { await page.keyboard.press(key[v!]!); await page.waitForTimeout(150); if (a) await tap(+a); if (b) await tap(+b); await idle(); if (a) { await page.keyboard.press(key[v!]!); await page.waitForTimeout(120) } }
           else say('НЕ УМЕЮ', x)
-          const after = await page.evaluate(() => JSON.stringify([(window as any).game.state.nextUid, (window as any).game.state.labor, (window as any).game.state.generation, (window as any).game.state.coins, (window as any).game.state.finds, (window as any).game.state.phase, !!(window as any).game.state.choice]))
+          const after = await page.evaluate(() => JSON.stringify([(window as any).game.state.nextUid, (window as any).game.state.walls.length, (window as any).game.state.built, (window as any).game.state.labor, (window as any).game.state.generation, (window as any).game.state.coins, (window as any).game.state.finds, (window as any).game.state.phase, !!(window as any).game.state.choice]))
           if (after === before) { say('НЕ СРАБОТАЛО', x, after); await shot('tester/fail-' + v) }
         }
       } else if (verb === 'reload') { // выйти и открыть игру заново, забег остаётся в браузере
@@ -185,7 +193,7 @@ export default async function (page: Page, shot: (name: string) => Promise<void>
   try {
     try { await run(list) } catch (e) { say('СБОЙ', String(e).slice(0, 300)) }
     await save(); answer()
-    while (Date.now() - start < (quick ? 24_000 : 165_000) && Date.now() - quiet < (quick ? 12_000 : 40_000)) {
+    while ((quick ? process.uptime() < 35 : Date.now() - start < 165_000) && Date.now() - quiet < (quick ? 12_000 : 40_000)) {
       if (!existsSync('.shots/tester/in')) { await page.waitForTimeout(100); continue }
       const next = readFileSync('.shots/tester/in', 'utf8')
       rmSync('.shots/tester/in')
