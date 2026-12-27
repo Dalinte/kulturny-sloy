@@ -9,8 +9,17 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Культурный слой">
 <meta property="og:description" content="Градостроительный рогалик: пять эпох на одном холме, руины прежнего города дают силу новому.">
-<meta property="og:image" content="./ui/cover.jpg">
+<meta property="og:url" content="https://dalinte.github.io/kulturny-sloy/">
+<meta property="og:image" content="https://dalinte.github.io/kulturny-sloy/ui/cover.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<script>
+// Не скачался сам файл игры: сказать об этом может только страница. Отказ моделей и графики объясняет src/ui/loading.ts.
+addEventListener('error', function (e) {
+  var x = e.target
+  if (!x || !(x.tagName === 'SCRIPT' || (x.tagName === 'LINK' && x.rel === 'stylesheet'))) return
+  document.body.innerHTML = '<div role="alert" style="position:fixed;inset:0;display:grid;place-content:center;gap:1.2rem;justify-items:center;padding:2rem;text-align:center;background:#160d12;color:#f6e3b8;font:1.25rem/1.5 Georgia,serif"><h1 style="margin:0;font-weight:400;font-size:2.4rem">Культурный слой</h1><p style="margin:0">Игра скачалась не целиком. Проверь соединение с интернетом и обнови страницу.</p><button onclick="location.reload()" style="cursor:pointer;padding:.7rem 1.6rem;border:2px solid #d9a441;border-radius:.6rem;background:#5a0f1c;color:#fff1cf;font:inherit">Обновить страницу</button></div>'
+}, true)
+</script>
 <link rel="stylesheet" href="/src/ui/base.css">
 </head>
 <body>
